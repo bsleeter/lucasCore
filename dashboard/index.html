@@ -180,6 +180,7 @@ tbody tr:last-child td { border-bottom: 0; }
             <div class="chart" id="c-tec"><h4>Total ecosystem carbon</h4><p class="cap">Live biomass, dead wood, litter and soil.</p></div>
             <div class="chart" id="c-pools"><h4>Carbon by pool</h4><p class="cap" id="c-pools-cap"></p></div>
             <div class="chart" id="c-cap" hidden><h4>Carbon against the carrying capacity</h4><p class="cap" id="c-cap-cap"></p></div>
+            <div class="chart" id="c-chg"><h4>Net change by pool</h4><p class="cap" id="c-chg-cap"></p></div>
           </div>
         </section>
 
@@ -187,6 +188,7 @@ tbody tr:last-child td { border-bottom: 0; }
           <header><h3>Carbon balance</h3><p>Tg C per year</p></header>
           <div class="grid2">
             <div class="chart" id="c-nbp"><h4>Net biome productivity</h4><p class="cap">Above zero, the landscape gains carbon; below zero, it loses carbon.</p></div>
+            <div class="chart" id="c-nbpcum"><h4>Cumulative net biome productivity</h4><p class="cap" id="c-nbpcum-cap"></p></div>
             <div class="chart" id="c-npp"><h4>Productivity and respiration</h4><p class="cap" id="c-npp-cap"></p></div>
             <div class="chart" id="c-loss"><h4>Carbon lost to disturbance and land use</h4><p class="cap" id="c-loss-cap"></p></div>
           </div>
@@ -263,6 +265,16 @@ function series(proj, measure, pred, scale = 1, opt = {}) {
   return pts;
 }
 const at = (pts, y) => pts.find(p => p.y === y);
+// a running total of a flux series from the first year: the history, then each projection iteration carries on from the history's total;
+// each iteration is summed on its own, so the band is the range of the iterations' totals, not a sum of yearly ranges
+function cumulative(pts) {
+  const out = []; let h = 0, acc = null;
+  for (const p of pts) {
+    if (p.hist) { h += p.v; out.push({ y: p.y, v: h, lo: h, hi: h, hist: true }); continue; }
+    acc = (acc || p.vs.map(() => h)).map((a, i) => a + p.vs[i]);
+    out.push({ y: p.y, v: d3.mean(acc), lo: d3.min(acc), hi: d3.max(acc), vs: acc.slice(), hist: false }); }
+  return out;
+}
 function activeCombos() {
   if (S.area === "all") return M.combos.map((_, i) => i);
   const [di, vi] = S.area.split("::").map(Number); return M.combos.map((c, i) => c[di] === vi ? i : -1).filter(i => i >= 0);
@@ -364,6 +376,37 @@ function barChart(id, layers, o = {}) {
     return { title: `${yy} · ${fmt(tot, o.d ?? 2)} total`, items: layers.slice().reverse().filter(l => r[l.name] > 0).map(l => ({ name: l.name, color: l.color, value: fmt(r[l.name], o.d ?? 2) })) }; });
   legend(F, layers.map(l => ({ name: l.name, color: l.color })), true);
 }
+// grouped bars: groups [{name, bars: [{name, color, v, lo, hi}]}], whiskers from lo to hi (the range across iterations)
+function groupBars(id, groups, o = {}) {
+  const F = frame(id, o.h || 230); groups = groups.filter(gr => gr.bars.length); if (!groups.length) { legend(F, []); return; }
+  const names = groups[0].bars.map(b => b.name), x = d3.scaleBand(groups.map(gr => gr.name), [0, F.iw]).padding(.24), xi = d3.scaleBand(names, [0, x.bandwidth()]).padding(.1);
+  const all = groups.flatMap(gr => gr.bars.flatMap(b => [b.v, b.lo, b.hi])), lo = Math.min(0, d3.min(all)), hi = Math.max(0, d3.max(all)), pad = (hi - lo) * .06 || 1;
+  const y = d3.scaleLinear([lo < 0 ? lo - pad : 0, hi > 0 ? hi + pad : 0], [F.ih, 0]).nice();
+  const g = F.s.append("g").attr("transform", `translate(${F.m.l},${F.m.t})`);
+  g.append("g").attr("class", "grid").call(d3.axisLeft(y).ticks(5).tickSize(-F.iw).tickFormat("")).call(a => a.select(".domain").remove());
+  g.append("g").attr("class", "axis").attr("transform", `translate(0,${F.ih})`).call(d3.axisBottom(x).tickSize(0).tickPadding(7)).call(a => a.select(".domain").remove());
+  g.append("g").attr("class", "axis").call(d3.axisLeft(y).ticks(5).tickFormat(d => fmt(d, Math.abs(y.domain()[1] - y.domain()[0]) < 5 ? 1 : 0)).tickSize(0).tickPadding(6)).call(a => a.select(".domain").remove());
+  g.append("line").attr("x1", 0).attr("x2", F.iw).attr("y1", y(0)).attr("y2", y(0)).attr("stroke", css("--zero"));
+  groups.forEach(gr => { const gg = g.append("g").attr("transform", `translate(${x(gr.name)},0)`), bw = xi.bandwidth();
+    gr.bars.forEach(b => { const bx = xi(b.name), cx = bx + bw / 2, cw = Math.min(7, bw / 3);
+      gg.append("rect").attr("x", bx).attr("width", bw).attr("y", y(Math.max(0, b.v))).attr("height", Math.max(.5, Math.abs(y(b.v) - y(0)))).attr("fill", b.color);
+      if (b.lo !== b.hi) { const st = css("--ink-2");
+        gg.append("line").attr("x1", cx).attr("x2", cx).attr("y1", y(b.lo)).attr("y2", y(b.hi)).attr("stroke", st).attr("stroke-width", 1.25);
+        [b.lo, b.hi].forEach(v => gg.append("line").attr("x1", cx - cw).attr("x2", cx + cw).attr("y1", y(v)).attr("y2", y(v)).attr("stroke", st).attr("stroke-width", 1.25)); } });
+    gg.append("rect").attr("width", x.bandwidth()).attr("height", F.ih).attr("fill", "transparent")
+      .on("mousemove", () => { const tip = F.tip.attr("hidden", null).html(""); tip.append("b").text(gr.name);
+        gr.bars.forEach(b => { const d = tip.append("div"), l = d.append("span"); l.append("i").style("background", b.color); l.append("span").text(b.name);
+          d.append("span").attr("class", "v").text(sgn(b.v, o.d ?? 2) + (b.lo === b.hi ? "" : `  (${sgn(b.lo, o.d ?? 2)} to ${sgn(b.hi, o.d ?? 2)})`)); });
+        const tw = F.tip.node().offsetWidth, px = F.m.l + x(gr.name) + x.bandwidth() / 2, left = px + 14 + tw > F.w ? px - x.bandwidth() / 2 - tw - 6 : px + x.bandwidth() / 2 + 6;
+        tip.style("left", left + "px").style("top", (F.box.querySelector("svg").offsetTop + 8) + "px"); })
+      .on("mouseleave", () => F.tip.attr("hidden", "")); });
+  legend(F, groups[0].bars.map(b => ({ name: b.name, color: b.color })), true);
+}
+// the change in a stock series from year a to year b: per iteration when b is in a projection, {v (mean), lo, hi}
+function change(pts, a, b) {
+  const pa = at(pts, a), pb = at(pts, b); if (!pa || !pb) return null;
+  const d = pb.vs ? pb.vs.map(v => v - pa.v) : [pb.v - pa.v]; return { v: d3.mean(d), lo: d3.min(d), hi: d3.max(d) };
+}
 // a horizontal composition bar of the map year
 function compChart(id, parts) {
   const box = el(id); d3.select(box).selectAll("svg,.leg,.tip").remove();
@@ -424,9 +467,19 @@ function drawAll() {
     lineChart("c-cap", runs.map(r => ({ name: short(RUNS[r].label), color: runColor(r), pts: stockOf(r) })), { refs: [{ v: C.cap, name: "Carrying capacity", color: css("--ink") }].concat(C.up ? [{ v: C.up, name: "Upper bound (old growth)", color: css("--muted"), dash: "4 3" }] : []),
       legend: (hasProj() ? [{ name: "Historical", color: css("--hist") }] : []).concat(hasProj() ? runs.map(r => ({ name: short(RUNS[r].label), color: runColor(r) })) : [{ name: "Stock", color: css("--hist") }]) });
     const sp = at(stockOf(main), yy); if (sp && C.cap) kp.splice(2, 0, ["Share of carrying capacity", fmt(100 * sp.v / C.cap, 0), "%", `${fmt(sp.v, 1)} of ${fmt(C.cap, 1)} Tg C${C.cap - sp.v > 0 ? ` · deficit ${fmt(C.cap - sp.v, 1)}` : ""}`]); }
-  el("kpis").innerHTML = kp.map(([l, v, u, s]) => `<div class="kpi"><span class="lab">${l}</span><div class="big">${v}<small>${u}</small></div><div class="sub">${s}</div></div>`).join("");
+  // net change by pool up to the map year: the historical run from its first year (to the projection start at most), then each scenario
+  // from the projection start; whiskers = range across iterations
+  const HE = hasProj() ? Math.min(yy, YS) : yy, inProj = hasProj() && yy > YS;
+  const periods = [{ r: "hist", name: `Historical ${Y0}–${HE}`, a: Y0, b: HE }].concat(inProj ? runs.map(r => ({ r, name: `${short(RUNS[r].label)} ${YS}–${yy}`, a: YS, b: yy })) : []);
+  el("c-chg-cap").textContent = `Tg C gained or lost in each pool up to the map year${inProj ? `: the historical run ${Y0}–${YS}, then each scenario ${YS}–${yy} as the mean of the iterations, with their range as whiskers` : `, ${Y0}–${HE}${hasProj() ? `; move the year past ${YS} to add the scenarios` : ""}`}.`;
+  groupBars("c-chg", POOLS.concat([["Total", "Total Ecosystem"]]).map(([n, k]) => ({ name: n, bars: periods.map(p => { const c = change(series(p.r, "stocks", s => s.startsWith(k + "|"), 1e-6), p.a, p.b);
+    return c && { name: p.name, color: runColor(p.r), ...c }; }).filter(Boolean) })));
+  el("kpis").innerHTML =kp.map(([l, v, u, s]) => `<div class="kpi"><span class="lab">${l}</span><div class="big">${v}<small>${u}</small></div><div class="sub">${s}</div></div>`).join("");
   // balance
-  lineChart("c-nbp", runs.map(r => ({ name: short(RUNS[r].label), color: runColor(r), pts: series(r, "flows", k => k === "Net Biome Productivity", 1e-6, { skipZero: true }) })), { zero: true });
+  const nbpOf = r => series(r, "flows", k => k === "Net Biome Productivity", 1e-6, { skipZero: true });
+  lineChart("c-nbp", runs.map(r => ({ name: short(RUNS[r].label), color: runColor(r), pts: nbpOf(r) })), { zero: true });
+  el("c-nbpcum-cap").textContent = `Tg C gained (above zero) or lost (below zero) since ${Y0}${hasProj() ? `; after ${YS} each iteration carries on from the historical total, and the band is the range of the iterations' totals` : ", historical run"}.`;
+  lineChart("c-nbpcum", runs.map(r => ({ name: short(RUNS[r].label), color: runColor(r), pts: cumulative(nbpOf(r)) })), { zero: true });
   el("c-npp-cap").textContent = `Net primary productivity (NPP), heterotrophic respiration (Rh) and net ecosystem productivity (NEP = NPP − Rh)${after()}.`;
   const NPP = [["NPP", "Net Primary Productivity", "#2f8a57"], ["Rh", "Emission: Total Rh", "#a6611a"], ["NEP", "Net Ecosystem Productivity", "#6250d6"]];
   lineChart("c-npp", NPP.map(([n, k, c]) => ({ name: n, color: c, ownHist: true, band: false, pts: series(main, "flows", s => s === k, 1e-6, { skipZero: true }) })), { zero: true, legend: NPP.map(([n, , c]) => ({ name: n, color: c })) });
