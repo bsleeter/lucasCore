@@ -668,10 +668,13 @@ if (MORT_GROUP %in% unique(sm$TransitionGroupId)) {
     # the record runs from its first mapped year to its last; a year inside it with no map had no event
     rec_y <- if (length(rec)) min(rec):max(rec) else integer()
     mref <- intersect(seq(nz(mo9$ref_start, rs), nz(mo9$ref_end, re)), rec_y)
-    if (!length(mref)) fail("Mortality: the reference years %d-%d hold no year of the mapped record (%s); change them on the projection's Mortality page, or choose Off there",
-                            nz(mo9$ref_start, rs), nz(mo9$ref_end, re), if (length(rec_y)) sprintf("%d-%d", min(rec_y), max(rec_y)) else "no events mapped")
+    # no event in the record, or none in the reference years: a rate of zero, so none in the projection (user 2026-12-01: a transition
+    # with nothing on record projects nothing and the run goes on; it had stopped the setup, Sabine NWR)
+    none_why <- if (!length(rec_y)) "the Build mapped no event in the study area" else if (!length(mref))
+      sprintf("the reference years %d-%d hold no year of the mapped record (%d-%d)", nz(mo9$ref_start, rs), nz(mo9$ref_end, re), min(rec_y), max(rec_y)) else NA_character_
+    if (!is.na(none_why)) elm[] <- FALSE
     unit <- ifelse(elm, vP9 * 1e5 + vS0, NA_real_); us <- sort(unique(unit[elm])); ui <- match(unit, us); nu <- length(us)
-    if (!nu) say("Drought and insect mortality: no cell of the study area is in a softwood class with the pathway: no events in the projection") else {
+    if (!nu) say("Drought and insect mortality: no events in the projection (%s)", if (!is.na(none_why)) none_why else "no cell of the study area is in a softwood class with the pathway") else {
       openm <- function(y) mortality_open(if (whole) evm else rep(NA_integer_, length(land)), elm, age0, mage, y0, y)
       fv <- function(y) { v <- fr_y[[as.character(y)]]; if (is.null(v)) numeric(length(land)) else v }
       wsum <- function(v, k) { s <- as.numeric(tapply(v[k], factor(ui[k], levels = seq_len(nu)), sum)); s[is.na(s)] <- 0; s }
