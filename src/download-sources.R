@@ -560,6 +560,32 @@ download_handlers <- function() {
         ctx$log(sprintf("  DSWE open water %d%s", items$year[i], if (miss) sprintf(" (%d of %d tiles have no file this year)", miss, length(tiles)) else "")) }
       ctx$place })
 
+  # ---- NOAA Sea Level Rise Viewer marsh migration maps (to-do 2: sea-level rise in projections; src/sea-level.R, stage 11) --------
+  # NOAA Office for Coastal Management (public domain): per coastal state of the lower 48, a cloud-optimized GeoTIFF per half foot of rise
+  # above MHHW, 0-10 ft (21 maps), the class each 10 m pixel takes (C-CAP Regional based; developed land fixed). The region is read where
+  # it sits from every state whose map reaches it (defaults/sea-level/noaa-marsh-migration-states.csv); a region no map reaches (inland,
+  # the Great Lakes, Florida for now) is recorded with a note file and no maps, so a Data Download of every dataset does not fail on it.
+  # For a region only: all of CONUS would be 23 states x 21 maps, mostly empty
+  H$SeaLevelMarshFolder <- list(column = "SeaLevelMarshFolder", name = "NOAA SLR Viewer marsh migration", version = "Regional (C-CAP 30 m based, 10 m), 0-10 ft by 0.5 ft", method = "cog", clips = TRUE,
+    note = "The class each 10 m pixel takes at each half foot of sea-level rise above MHHW, 0-10 ft, per coastal state: the region read where it sits",
+    plan = function(ctx) {
+      if (whole_conus(ctx)) stop("NOAA's marsh migration maps are read for a region only (21 maps per coastal state): run the Data Download with a Study Area (Home layout By region)", call. = FALSE)
+      st <- slr_states_for(ctx$region$box)
+      if (!length(st)) return(data.table::data.table(state = NA_character_, step = NA_real_, url = NA_character_, file = SLR_NONE_FILE, out = SLR_NONE_FILE, fetch = FALSE))
+      it <- data.table::CJ(state = st, step = seq(0, 10, 0.5))
+      it[, `:=`(url = sprintf(SLR_MARSH_COG, state, state, round(step * 10)), file = sprintf(SLR_MARSH_FILE, state, round(step * 10)), fetch = FALSE)][, out := file][] },
+    have = function(ctx, items) recorded(ctx, "SeaLevelMarshFolder", file.path(ctx$place, items$out)),
+    finish = function(ctx, items) { dir.create(ctx$place, recursive = TRUE, showWarnings = FALSE); gdal_remote()
+      if (is.na(items$state[1])) { writeLines("No NOAA marsh migration map reaches this region (inland, the Great Lakes, or Florida, whose maps are not yet read): sea-level rise has nothing to change here.",
+                                              file.path(ctx$place, SLR_NONE_FILE)); ctx$log("  NOAA marsh migration: no state's map reaches the region (noted, nothing fetched)"); return(ctx$place) }
+      for (i in seq_len(nrow(items))) { dest <- file.path(ctx$place, items$out[i]); part <- paste0(dest, ".part.tif")
+        for (k in 1:4) { ok <- tryCatch({ clip_raster(paste0("/vsicurl/", items$url[i]), part, ctx$region); TRUE },
+            error = function(e) { ctx$log(sprintf("  NOAA marsh migration %s %.1f ft: %s (try %d)", items$state[i], items$step[i], conditionMessage(e), k)); FALSE }); if (ok) break; unlink(part); Sys.sleep(10 * k) }
+        if (!ok) stop(sprintf("NOAA marsh migration %s %.1f ft could not be read", items$state[i], items$step[i]), call. = FALSE)
+        if (file.exists(dest)) file.remove(dest); file.rename(part, dest) }
+      ctx$log(sprintf("  NOAA marsh migration: %s, %d maps each (0-10 ft)", paste(unique(items$state), collapse = ", "), uniqueN(items$step)))
+      ctx$place })
+
   # ---- RAP partitioned NPP v3 (Robinson et al. 2019; CC0): one 4-band 30 m cloud-optimized GeoTIFF a year from 1986 (annual
   # herbaceous, perennial herbaceous, shrub, tree; value / 1000 = Mg C/ha/yr; 65535 no data), each read for the region where it
   # sits. About 75 GB a year for CONUS, so not fetched whole. Grows like NLCD: a rerun asking for more years fetches only those.
@@ -770,6 +796,12 @@ CDL_YEARS <- 2014:2025   # the years stage 8's Cropland Productivity reads
 # USGS DSWE annual proportions through the WaterMAP catalog (read 2026-11-25: 422 tiles, one item per tile and year; the catalog's own
 # time range stops at 2024 while the bucket holds 2025). A tile's files differ only in the year, so one year's listing gives every year's
 DSWE_STAC <- "https://apps.usgs.gov/watermap/api/v1/stac/collections/dswe-proportions/items"
+# NOAA marsh migration maps (H$SeaLevelMarshFolder): the source, the home's file names (state, half feet x 10), the note of a region no map
+# reaches, and the states whose map reaches a box (EPSG:5070 xmin, ymin, xmax, ymax), from the extents table the package ships
+SLR_MARSH_COG <- "https://chs.coast.noaa.gov/htdata/Inundation/SLR/BulkDownload/Marsh_Migration/Regional/%s/%s_MarshMigration_%02d.tif"
+SLR_MARSH_FILE <- "%s_MarshMigration_%02d.tif"; SLR_NONE_FILE <- "no-marsh-migration-map.txt"
+slr_states_for <- function(box) { e <- data.table::fread(pkg_file("defaults", "sea-level", "noaa-marsh-migration-states.csv"))
+  e[Xmax > box[1] & Xmin < box[3] & Ymax > box[2] & Ymin < box[4], State] }
 DSWE_YEARS_SOURCE <- 1984:2025; DSWE_LIST_YEAR <- 2021L; DSWE_FILE <- "DSWE_open_water_%d.tif"
 CCAP <- "https://ocmgeodatastor1.blob.core.windows.net/ccap/bulk_download/C-CAP_Regional_30-meter_Data/C-CAP_Regional_Land_Cover_Classification/CONUS/conus_2001_ccap_landcover.tif"
 PC_STAC <- "https://planetarycomputer.microsoft.com/api/stac/v1"

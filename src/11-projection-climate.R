@@ -233,6 +233,85 @@ if (fire_linked) {
   fcl <- list(rows = fire_climate_rows(draw), summ = fsum)
 }
 
+# ---- sea-level rise (to-do 2, src/sea-level.R): coastal marsh drowning from NOAA's marsh migration maps -----------------------
+# The Sea Level page (blank = off). The rows go to stsim_TransitionSpatialMultiplier, which hides the Projection Setup's: the setup's
+# rows are carried over (every group but the two this writes after the historical end), so the setup must be a dependency.
+source(pkg_file("src", "sea-level.R"))
+slo <- tryCatch(slr_options(tryCatch(read_ds("SeaLevel"), error = function(e) data.table()), ssp = sc_name), error = function(e) fail("%s", conditionMessage(e)))
+slr <- NULL
+if (slo$on) {
+  L0 <- ssimLibrary(main_library()); dep_tsm <- NULL; nlcd <- NULL
+  full_path <- function(f, id, sheet) ifelse(is.na(f), NA_character_, file.path(paste0(main_library(), ".data"), sprintf("Scenario-%d", id), sheet, basename(f)))
+  setup_id <- NA_integer_
+  for (id in run_dependencies()) { S0 <- rsyncrosim::scenario(L0, id)
+    if (is.null(dep_tsm)) { z <- as.data.table(datasheet(S0, "stsim_TransitionSpatialMultiplier", optional = TRUE, lookupsAsFactors = FALSE))
+      if (nrow(z) && any(z$Timestep > y1 + 1L, na.rm = TRUE)) { dep_tsm <- z[, MultiplierFileName := full_path(MultiplierFileName, id, "stsim_TransitionSpatialMultiplier")]; setup_id <- id } }
+    if (is.null(nlcd)) { z <- as.data.table(datasheet(S0, ds("OutputNlcdAnnual"), optional = TRUE, lookupsAsFactors = FALSE))
+      if (nrow(z)) nlcd <- z[, FileName := full_path(FileName, id, ds("OutputNlcdAnnual"))] } }
+  if (is.null(dep_tsm)) fail("Sea Level: add the Projection Setup result to this scenario's dependencies, below the Build result: its transition spatial multipliers are carried into this result, whose own rows would otherwise hide them")
+  scl <- stsim_list("StateClass"); sid <- function(n) as.integer(scl$Id[match(n, scl$Name)])
+  tr <- dependency_rows("stsim_Transition"); if (is.null(tr)) fail("Sea Level: no dependency has transition pathways: depend on a Build result")
+  wc_groups <- unique(dep_tsm[grepl("^WaterChange-", basename(MultiplierFileName)) | TransitionGroupId %in% SLR$groups, TransitionGroupId])
+  pmap <- setNames(lapply(wc_groups, function(g) { p <- unique(tr[TransitionTypeId == sub(" [Type]", "", g, fixed = TRUE), .(StateClassIdSource, StateClassIdDest)])
+    list(from = sid(p$StateClassIdSource), to = sid(p$StateClassIdDest)) }), wc_groups)
+  pmap <- pmap[vapply(pmap, function(m) length(m$from) > 0, TRUE)]
+  miss <- setdiff(SLR$groups, names(pmap)); if (length(miss)) fail("Sea Level: the Build has no pathways for %s (lucasCore 2.1 or later Builds with water change on)", paste(miss, collapse = ", "))
+  land <- !is.na(values(P, mat = FALSE)); cell_km2 <- prod(res(P)) / 1e6
+  v0 <- values(rast(ic$StateClassFileName[1]), mat = FALSE)
+  cur <- slr_classes_at_end(v0, dep_tsm[grepl("^WaterChange-", basename(MultiplierFileName)) & Timestep <= y1], pmap)
+  # the Data Sources (recorded in Data Sources Used): the Sweet 2022 scenarios (blank = the package copy) and the region's NOAA marsh
+  # migration maps from Data Sources Home (the Data Download's SeaLevelMarshFolder)
+  srcs <- read_data_sources(c("SeaLevelScenarioFile", "SeaLevelMarshFolder"), optional = TRUE)
+  mf <- srcs$SeaLevelMarshFolder
+  if (is.na(mf)) fail("Sea Level: no NOAA marsh migration maps in Data Sources: run a Data Download for this study area with the dataset SeaLevelMarshFolder (NOAA SLR Viewer marsh migration), or set its folder on the Data Sources page")
+  tab <- slr_table(srcs$SeaLevelScenarioFile)
+  xy <- colMeans(xyFromCell(P, which(land))); ll <- project(matrix(xy, 1), crs(P), "EPSG:4326"); site <- slr_point(tab, ll[1], ll[2])
+  lev <- function(yrs) slr_level(tab, site, slo$scenario, yrs)
+  yrs <- (y1 + 1L):last; rise_h <- lev(y1) - lev(SLR$epoch); hy <- y1 - SLR$epoch
+  steps <- slr_steps(max(lev(last) - lev(y1), rise_h))
+  mpath <- function(s, k) file.path(mf, sprintf("%s_MarshMigration_%02d.tif", s, round(k * 10)))
+  ext_tab <- fread(pkg_file("defaults", "sea-level", "noaa-marsh-migration-states.csv")); ext_tab <- ext_tab[file.exists(mpath(State, 0))]
+  miss <- if (nrow(ext_tab)) ext_tab[!vapply(State, function(s) all(file.exists(mpath(s, steps))), TRUE), State] else character()
+  if (length(miss)) fail("Sea Level: the NOAA marsh migration folder (%s) lacks maps up to %.1f ft for %s: run the Data Download again for this study area", mf, max(steps), paste(miss, collapse = ", "))
+  rd <- if (nrow(ext_tab)) slr_read(P, land, steps, ext_tab, say, mpath) else NULL
+  if (is.null(rd)) say("Sea Level: no NOAA marsh migration map covers the study area (%s): nothing written", if (file.exists(file.path(mf, "no-marsh-migration-map.txt"))) "the Data Download found none for this region: inland, the Great Lakes or Florida" else "none in its folder reaches it") else {
+    acc <- slo$accretion; rec <- NA_real_
+    if (is.na(acc)) { if (is.null(nlcd)) fail("Sea Level: accretion from the record needs the Build's annual NLCD (Build result, stage 5); or set an accretion rate")
+      rec <- slr_record_change(nlcd, land, cell_km2, SLR$epoch, y1)
+      acc0 <- slr_hindcast(rd$px$lm, rise_h, hy, max(0, -rec) / rd$px_km2, steps); acc <- acc0 * slo$percent / 100
+      say("Sea Level: accretion from the record %.1f mm a year: %d-%d relative sea level rose %.0f cm (%.1f mm a year); the annual NLCD's emergent wetland changed %+.1f km2, where the maps with no accretion imply %+.1f km2%s",
+          acc0, SLR$epoch, y1, 100 * rise_h, 1000 * rise_h / hy, rec, -slr_changed(rd$px$lm, 0, rise_h, steps) * rd$px_km2,
+          if (slo$percent != 100) sprintf(". At %.0f%% of it (the Sea Level page): %.1f mm a year", slo$percent, acc) else "") }
+    else if (slo$percent != 100) say("Sea Level: the accretion percentage (%.0f%%) is ignored: the page sets a rate, %.1f mm a year", slo$percent, acc)
+    net <- cummax(pmax(0, (lev(yrs) - lev(y1)) - acc / 1000 * (yrs - y1))); lo <- c(0, head(net, -1))
+    npx <- cell_km2 / rd$px_km2; nc <- ncell(P)
+    shares <- list(); shares[[SLR$groups[["water"]]]] <- vapply(seq_along(yrs), function(j) pmin(1, slr_cell_share(rd$px$lw, rd$px$cell, lo[j], net[j], steps, nc, npx)), numeric(nc))
+    shares[[SLR$groups[["barren"]]]] <- vapply(seq_along(yrs), function(j) pmin(1, slr_cell_share(rd$px$ls, rd$px$cell, lo[j], net[j], steps, nc, npx)), numeric(nc))
+    pl <- slr_place(shares, cur, land, pmap[SLR$groups], cell_km2, yrs)
+    off <- write_raster(mask(init(P, 0), P), "SeaLevel-Off.tif", "INT1U"); rows <- list()
+    for (y in yrs) for (g in SLR$groups) { v <- pl$sel[[paste(y, g)]]; f <- off
+      if (any(v > 0)) { v[!land] <- NA_integer_; f <- write_raster(setValues(rast(P), v), sprintf("SeaLevel-%s_%d.tif", gsub("[^A-Za-z0-9]+", "-", sub(" [Type]", "", g, fixed = TRUE)), y), "INT1U") }
+      rows[[length(rows) + 1]] <- data.table(Timestep = y, TransitionGroupId = g, MultiplierFileName = f) }
+    keep <- dep_tsm[!(TransitionGroupId %in% SLR$groups & Timestep > y1)]
+    slr <- list(tsm = rbind(keep[, setdiff(names(keep), c("TransitionSpatialMultiplierId", "ScenarioId")), with = FALSE], rbindlist(rows), fill = TRUE))
+    # a projection lists this result above the setup (tools/new-projection.R), so this result's initial conditions must be the setup's
+    # hand-over (the historical run's final maps), not the Build's start maps a Projection Climate result otherwise holds
+    sic <- as.data.table(datasheet(rsyncrosim::scenario(L0, setup_id), "stsim_InitialConditionsSpatial", optional = TRUE, lookupsAsFactors = FALSE))
+    if (nrow(sic)) { for (k in grep("FileName$", names(sic), value = TRUE)) sic[[k]] <- full_path(sic[[k]], setup_id, "stsim_InitialConditionsSpatial")
+      slr$ic <- sic[, setdiff(names(sic), c("InitialConditionsSpatialId", "ScenarioId")), with = FALSE] }
+    ps <- dcast(pl$summ, Timestep ~ TransitionGroupId, value.var = "Placed"); fl <- dcast(pl$summ, Timestep ~ TransitionGroupId, value.var = "Flagged")
+    slr$summ <- data.table(Timestep = yrs, Scenario = slo$scenario, Site = site, RiseCm = round(100 * (lev(yrs) - lev(y1)), 1), AccretionMm = round(acc, 2), NetCm = round(100 * net, 1),
+      ToWater = round(fl[[SLR$groups[["water"]]]], 3), ToBarren = round(fl[[SLR$groups[["barren"]]]], 3), PlacedWater = ps[[SLR$groups[["water"]]]], PlacedBarren = ps[[SLR$groups[["barren"]]]])
+    say("Sea Level: %s at %s, %d-%d: rise %.0f cm, accretion %.1f mm a year, net %.0f cm; NOAA's maps change %.1f km2 to water and %.1f km2 to shore; placed on the model grid %.1f and %.1f km2 (left over %.2f and %.2f)",
+        slo$scenario, site, y1, last, 100 * (lev(last) - lev(y1)), acc, 100 * max(net), sum(slr$summ$ToWater), sum(slr$summ$ToBarren), sum(slr$summ$PlacedWater), sum(slr$summ$PlacedBarren),
+        pl$carry[[SLR$groups[["water"]]]] * cell_km2, pl$carry[[SLR$groups[["barren"]]]] * cell_km2)
+    check(STAGE, "sea level: the area placed and left over equals the area flagged less the area dropped and held back, by group", all(vapply(SLR$groups, function(g) { z <- pl$summ[TransitionGroupId == g]
+      abs(sum(z$Placed) + pl$carry[[g]] * cell_km2 - (sum(z$Flagged) - sum(z$Dropped) - sum(z$Held))) < 1e-6 * max(1, sum(z$Flagged)) + 1e-6 }, TRUE)),
+      paste(vapply(SLR$groups, function(g) { z <- pl$summ[TransitionGroupId == g]; sprintf("%s: placed %.2f + left %.2f against %.2f flagged - %.2f dropped - %.2f held", g, sum(z$Placed),
+        pl$carry[[g]] * cell_km2, sum(z$Flagged), sum(z$Dropped), sum(z$Held)) }, ""), collapse = "; "))
+    check(STAGE, "sea level: the setup's transition spatial multipliers are all carried over", nrow(keep) == nrow(dep_tsm[!(TransitionGroupId %in% SLR$groups & Timestep > y1)])) }
+}
+
 # ---- outputs: the projection years only (the Build's summary rows are not carried into this result) ------------------------
 if (nrow(out$rows) && "Climate" %in% stsim_list("FlowMultiplierType")$Name) out$rows[, FlowMultiplierTypeId := "Climate"]
 # this scenario's rows hide the Build's, so the Build's Site Productivity and Grass and Shrub Productivity multipliers (stage 8) come along
@@ -261,6 +340,10 @@ if (!is.null(co2)) {
                       EcmShare, Beta, Source, LastMultiplier)], "OutputCo2Beta")
   write_ds(co2$ser[, .(Timestep, Scenario = sc_name, Co2 = CO2, Co2Used = Used, Reference = Ref, LnRatio = round(LnRatio, 5))], "OutputCo2Series")
 }
+if (!is.null(slr)) { write_stsim(slr$tsm, "TransitionSpatialMultiplier"); write_ds(slr$summ, "OutputSeaLevel")
+  if (!is.null(slr$ic)) write_stsim(slr$ic, "InitialConditionsSpatial")
+  say("Sea Level: %d transition spatial multiplier rows written (the Projection Setup's, with sea level's from %d)%s. A projection lists this result ABOVE the Projection Setup (tools/new-projection.R does)",
+      nrow(slr$tsm), y1 + 1L, if (!is.null(slr$ic)) ", and the setup's hand-over initial conditions" else "") }
 progressBar()
 finish_checks()
 progressBar(type = "end")

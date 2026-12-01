@@ -71,7 +71,11 @@ nr <- function(id, sheet, keep = function(z) z) { z <- suppressWarnings(as.data.
 if (setup && nr(bid, "stsim_DistributionValue", function(z) z[!is.na(DistributionTypeId) & startsWith(as.character(DistributionTypeId), "Mortality Rate")]) > 0) {
   if (is.na(clim)) stop(sprintf("Projection Setup %d takes the timing and amount of drought and insect mortality from a Projection Climate result (its Mortality page): pass --climate=<a Projection Climate result that depends on this setup> (tools/new-projection-climate.R --setup=%d)", bid, bid))
   if (!nr(clim, "core_ExternalVariableValue")) stop(sprintf("Projection Climate result %d has no drawn years for drought and insect mortality: it must depend on Projection Setup %d (tools/new-projection-climate.R --setup=%d) and be run with lucasCore 2.0.3 or later", clim, bid, bid)) }
-dependency(S) <- if (setup) c(bid, cl, build_of, also, sfd) else c(cl, bid, also, sfd)   # legacy (a Build result, stage 9 in the pipeline): its multipliers would win, so climate first
+# a Projection Climate result with Sea Level on (src/sea-level.R) holds the transition spatial multipliers: the setup's, carried over, with
+# sea level's, and the setup's hand-over initial conditions; it goes above the setup, whose own multipliers would otherwise hide its rows
+slr_on <- length(cl) && nr(cl, "stsim_TransitionSpatialMultiplier") > 0
+if (slr_on) cat(sprintf("note: Projection Climate result %d holds sea-level transition maps: it is listed above the Projection Setup\n", cl))
+dependency(S) <- if (setup && !slr_on) c(bid, cl, build_of, also, sfd) else c(cl, bid, if (setup) build_of, also, sfd)   # legacy (a Build result, stage 9 in the pipeline): its multipliers would win, so climate first
 if (legacy) { saveDatasheet(S, data.frame(HistoricalScenarioId = hid), "lucasCore_ProjectionStart")
   # Projection Start shares a feed with Projection Options, and a dependency supplies whole feeds: copy the options
   po <- suppressWarnings(as.data.frame(datasheet(B, "lucasCore_ProjectionOptions", lookupsAsFactors = FALSE)))

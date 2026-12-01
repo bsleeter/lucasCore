@@ -508,6 +508,16 @@ namespace lucasCoreUI
             AddNamed(store, "stsim_TransitionMultiplierType", "TransitionMultiplierTypeId", "Fire: No High Severity After High Severity", null, null, false);
         }
 
+        // ---- 2.4 (sea-level rise in projections, to-do 2, 2026-12): Data Sources holds the folder of NOAA Sea Level Rise Viewer marsh
+        // migration maps (the Data Download fetches them for a region) and the Sweet et al. 2022 scenarios (blank = the package copy). The
+        // Sea Level page and its output are new tables, which SyncroSim adds by itself. No apostrophe in the description -----------------
+        [Update(2.4, "lucasCore 2.4: sea-level rise in projections - the Data Sources folder of NOAA Sea Level Rise Viewer marsh migration maps and the Sweet 2022 sea-level scenarios file")]
+        public static void Update_2_400(DataStore store)
+        {
+            AddColumn(store, "lucasCore_DataSource", "SeaLevelMarshFolder", "TEXT");
+            AddColumn(store, "lucasCore_DataSource", "SeaLevelScenarioFile", "TEXT");
+        }
+
         // ---- 1.5 (wetland methane, 2026-11): wetland classes release part of what their soil and litter emit as CH4 (src/flows.R,
         // src/nonforest-solve.R). The rows are the ones defaults/stsim and defaults/stockflow gained (generated from them). The three
         // Wetland Methane sheets are new tables, which SyncroSim adds by itself. A library keeps running on its earlier Builds; the

@@ -33,6 +33,8 @@
 		<column name="BpsFile" displayName="LANDFIRE Biophysical Settings 2020 (potential vegetation; reforestation, stage 5)" dataType="String" isOptional="True"/>
 		<column name="TreeCanopyFolder" displayName="USFS Tree Canopy Cover Folder (science_tcc_conus_year.tif; Forest Cover: canopy forest, recovery and stocking)" dataType="String" isOptional="True"/>
 		<column name="DsweFolder" displayName="USGS DSWE Annual Open Water Folder (DSWE_open_water_year.tif; change among water, wetland and barren)" dataType="String" isOptional="True"/>
+		<column name="SeaLevelMarshFolder" displayName="NOAA SLR Viewer Marsh Migration Folder (state_MarshMigration_00-100.tif; sea-level rise in projections)" dataType="String" isOptional="True"/>
+		<column name="SeaLevelScenarioFile" displayName="Sea-Level Rise Scenarios, Sweet et al. 2022 (blank = the package copy)" dataType="String" isOptional="True"/>
 		<column name="PrismFolder" displayName="PRISM Folder (annual, monthly and normals; 800 m, 4 km or both)" dataType="String" isOptional="True"/>
 		<column name="Loca2Folder" displayName="LOCA2 Folder (gcm/r1i1p1f1/ssp)" dataType="String" isOptional="True"/>
 		<column name="SoilCarbonFile" displayName="Soil Organic Carbon (gNATSGO soc0_999; gSSURGO also reads)" dataType="String" isOptional="True"/>
@@ -784,6 +786,16 @@
 		<column name="FireYears" displayName="Fire Years (blank = Climate analog draw)" dataType="Integer" validationType="List" formula1="1:Climate analog draw (each year draws among the historical years whose fire season was most like its own)|2:As the Projection Setup drew them (no climate)" isOptional="True"/>
 		<column name="AnalogYears" displayName="Analog Years (the nearest historical years a projection year draws among; blank = 10)" dataType="Integer" isOptional="True" validationType="WholeNumber" validationCondition="Between" formula1="1" formula2="50"/>
 	</dataSheet>
+	<!-- to-do 2 (lucasCore 2.4, src/sea-level.R): coastal marsh drowning by sea-level rise from NOAA Sea Level Rise Viewer marsh migration maps and the Sweet et al. 2022
+	     scenarios (defaults/sea-level). Blank = off. Needs the Projection Setup result among the dependencies (its transition spatial multipliers are carried over). A new
+	     sheet: no library update -->
+	<dataSheet name="SeaLevel" displayName="Sea Level" isSingleRow="True">
+		<column name="Enabled" displayName="Sea-Level Rise (coastal marsh to water and shore; blank = off)" dataType="Boolean" isOptional="True"/>
+		<column name="Scenario" displayName="Scenario, Global Rise by 2100 (Sweet et al. 2022; blank = by the SSP: SSP1-2.6, SSP2-4.5 and SSP3-7.0 0.5 m, SSP5-8.5 1.0 m)" dataType="Integer" isOptional="True" validationType="List" formula1="1:0.3 m (Low)|2:0.5 m (Intermediate-Low)|3:1.0 m (Intermediate)|4:1.5 m (Intermediate-High)|5:2.0 m (High)"/>
+		<column name="Percentile" displayName="Percentile (blank = Median)" dataType="Integer" isOptional="True" validationType="List" formula1="1:Low (17th)|2:Median|3:High (83rd)"/>
+		<column name="Accretion" displayName="Marsh Accretion (mm a year; blank = from the record: the rate that matches the annual NLCD since 1992)" dataType="Double" isOptional="True" validationType="Decimal" validationCondition="Between" formula1="0" formula2="30"/>
+		<column name="AccretionPercent" displayName="Accretion, Percent of the Rate From the Record (blank = 100; 0 = none, 200 = twice as fast; ignored when Marsh Accretion is set)" dataType="Double" isOptional="True" validationType="Decimal" validationCondition="Between" formula1="0" formula2="200"/>
+	</dataSheet>
 	<dataSheet name="MortalityClimate" displayName="Mortality and Climate" isSingleRow="True" viewClassName="lucasCoreUI.MortalityClimateView" viewClassAssembly="lucasCoreUI">
 		<column name="TimingStrength" displayName="Timing Strength, 0 to 1: Severe Blocks Placed in Dry Periods (blank = 0, as drawn; 0.3 is about what the record shows)" dataType="Double" isOptional="True" validationType="Decimal" validationCondition="Between" formula1="0" formula2="1"/>
 		<column name="AmountPercent" displayName="Increase in Dry Periods (%; the rate at a dry period as deep as the run's deepest historical one; blank = 0)" dataType="Double" isOptional="True" validationType="Decimal" validationCondition="Between" formula1="0" formula2="200"/>
@@ -1272,6 +1284,19 @@
 		<column name="AnalogYears" displayName="Analog Years" dataType="String"/>
 		<column name="SetupBurned" displayName="Burned Area as the Setup Drew It (times the reference mean)" dataType="Double" format="0.000"/>
 		<column name="Burned" displayName="Burned Area, Analog Draw (times the reference mean)" dataType="Double" format="0.000"/>
+	</dataSheet>
+	<!-- stage 11: sea-level rise by year (src/sea-level.R) -->
+	<dataSheet name="OutputSeaLevel" displayName="Sea Level by Year">
+		<column name="Timestep" dataType="Integer"/>
+		<column name="Scenario" dataType="String"/>
+		<column name="Site" displayName="Sweet 2022 Grid Point" dataType="String"/>
+		<column name="RiseCm" displayName="Rise Since the Historical End (cm)" dataType="Double" format="0.0"/>
+		<column name="AccretionMm" displayName="Accretion (mm a year)" dataType="Double" format="0.00"/>
+		<column name="NetCm" displayName="Net Rise, Less Accretion (cm)" dataType="Double" format="0.0"/>
+		<column name="ToWater" displayName="To Water in NOAA Maps (km2)" dataType="Double" format="0.000"/>
+		<column name="ToBarren" displayName="Marsh to Shore in NOAA Maps (km2)" dataType="Double" format="0.000"/>
+		<column name="PlacedWater" displayName="Wetland Change: to Water Placed (km2)" dataType="Double" format="0.000"/>
+		<column name="PlacedBarren" displayName="Wetland Change: to Barren Placed (km2)" dataType="Double" format="0.000"/>
 	</dataSheet>
 	<dataSheet name="OutputMortalityClimate" displayName="Mortality and Climate by Year">
 		<column name="Timestep" dataType="Integer"/>
@@ -2001,13 +2026,16 @@
 		<dataSheet name="Co2Adjustment" type="Input"/>
 		<dataSheet name="MortalityClimate" type="Input"/>
 		<dataSheet name="FireClimate" type="Input"/>
-		<dataSheet name="stsim_InitialConditionsSpatial" type="Input"/>
+		<dataSheet name="SeaLevel" type="Input"/>
+		<dataSheet name="stsim_InitialConditionsSpatial" type="Both"/>
 		<dataSheet name="stsim_FlowSpatialMultiplier" type="Output"/>
 		<dataSheet name="stsim_FlowMultiplier" type="Output"/>
 		<dataSheet name="OutputCo2Beta" type="Output"/>
 		<dataSheet name="OutputCo2Series" type="Output"/>
 		<dataSheet name="OutputMortalityClimate" type="Output"/>
 		<dataSheet name="OutputFireClimate" type="Output"/>
+		<dataSheet name="OutputSeaLevel" type="Output"/>
+		<dataSheet name="stsim_TransitionSpatialMultiplier" type="Output"/>
 		<dataSheet name="core_ExternalVariableValue" type="Output"/>
 		<dataSheet name="OutputClimateSummary" type="Both"/>
 		<dataSheet name="OutputValidation" type="Output"/>
@@ -2231,6 +2259,7 @@
 				<item name="ProjectionClimatePage"/>
 				<item name="MortalityClimate"/>
 				<item name="FireClimate"/>
+				<item name="SeaLevel"/>
 				<group name="lucasCoreProjectionResults" displayName="Projection Results">
 					<item name="OutputProjectionRate"/>
 					<item name="OutputLandUseDemand"/>
@@ -2249,6 +2278,7 @@
 					<item name="OutputCo2Series"/>
 					<item name="OutputMortalityClimate"/>
 					<item name="OutputFireClimate"/>
+					<item name="OutputSeaLevel"/>
 				</group>
 			</group>
 			<group name="lucasCoreAnalysis" displayName="Figures and Analysis">

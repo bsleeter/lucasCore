@@ -95,6 +95,8 @@ sheet_defaults <- function(name, quiet = FALSE) {
 # Files the package ships: the dissolved FIA ecodivisions (ECOMAP 2007 divisions; ECOMAP 2025 renumbers them, so a fresh download
 # would not match the package's strata tables)
 PACKAGE_SOURCES <- list(EcodivisionFile = c("defaults", "strata", "ecodivisions", "EcoDivisions_Dissolve.shp"),
+  # Sweet et al. 2022 sea-level scenarios on the coastal grid (to-do 2; tools/make_sea_level.R)
+  SeaLevelScenarioFile = c("defaults", "sea-level", "sweet-2022-rsl.csv"),
   # Land Use Demand's tables (user 2026-11-15: shipped, not downloaded; made by tools/make_land_use_demand_tables.R from the published files)
   RpaLandUseFile = c("defaults", "land-use-demand", "rpa-county-urbanization.csv"), RpaForestProductsFolder = c("defaults", "land-use-demand", "rpa-timber-harvest.csv"),
   IclusCountyFile = c("defaults", "land-use-demand", "iclus-county-new-developed.csv"), PopulationProjectionFile = c("defaults", "land-use-demand", "hauer-county-population.csv"),
