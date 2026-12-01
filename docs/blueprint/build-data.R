@@ -105,6 +105,10 @@ D <- list(
     u(11, "Monthly maximum temperature and precipitation of 1984-2014: the reference fire seasons the climate analog draw ranks each projection year against", "Projection > Climate > Fire and Climate (with Fire > Fire years from the Projection Climate result)", TRUE))),
   list("Climate", "Loca2Folder", "LOCA2", "GCM / member / SSP", list(
     u(11, "Projected climate of one scenario, model and replicate (its SSP also sets the CO2 of the CO2 fertilization multiplier; its fire seasons pick the fire years of the climate analog draw)", "Projection > Climate"))),
+  list("Climate", "SeaLevelScenarioFile", "Sweet et al. 2022 sea-level scenarios", "1-degree grid · by decade to 2150", list(
+    u(11, "Relative sea-level rise at the study area each projection year, and over the record for the accretion hindcast", "Projection > Sea Level", TRUE))),
+  list("Climate", "SeaLevelMarshFolder", "NOAA SLR Viewer marsh migration", "10 m · 0-10 ft by 0.5 ft · by coastal state", list(
+    u(11, "The class each pixel takes at each half foot of rise: marsh drowned to water or shore in projections", "Projection > Sea Level", TRUE))),
   list("Covariates", "RoadsFile", "LANDFIRE roads", "LF2023 · 30 m", list(u(10, "Distance to roads covariate", "Suitability Covariates"))),
   list("Covariates", "ElevationFile", "LANDFIRE elevation", "LF2020 · 30 m", list(
     u(9, "Slope selectivity of projected fire (burned share by slope)", "Fire > Slope Selectivity (default on)"),
@@ -133,7 +137,7 @@ S <- list(
   `9` = list("9", "Projection Transitions", "Projection transition targets, fire sizes and slope selectivity", "Projection Options; Projection Transitions; Fire"),
   `10` = list("10", "Transition Suitability", "Surfaces that place projected transitions, with adjacency and patch sizes", "Projection Allocation; Suitability Options and Covariates; Rule Weights"),
   `7` = list("7", "Climate Multipliers", "Historical climate flow multipliers on growth and decomposition", "Climate Options (forest and non-forest growth, decomposition)"),
-  `11` = list("11", "Projection Climate", "Projection climate and CO2 fertilization flow multipliers; fire years by climate analog", "Projection > Climate (LOCA2 run; CO2 fertilization and CO2 Betas; Fire and Climate)"),
+  `11` = list("11", "Projection Climate", "Projection climate and CO2 fertilization flow multipliers; fire years by climate analog; sea-level rise", "Projection > Climate (LOCA2 run; CO2 fertilization and CO2 Betas; Fire and Climate; Sea Level)"),
   `12` = list("12–14", "Build, Run and Compare Figures", "PNG figures of a Build, a run, and a run comparison", "Run Figures; Compare Runs"))
 scripts <- list(`2` = c("2-growth-curves.R", "fia.R"), `3` = c("3-carbon-flows.R", "fia.R"), `10` = c("10-transition-suitability.R", "nccpi.R"),
                 `12` = c("12-build-figures.R", "13-run-figures.R", "14-compare-runs.R"))
@@ -146,7 +150,7 @@ for (id in names(S)) { txt <- src_text(id)
   if (length(m <- setdiff(mine, reads))) stop(sprintf("the data blueprint says stage %s reads %s, but its script does not mention it", id, paste(m, collapse = ", "))) }
 
 # ---- drawing ----------------------------------------------------------------
-W <- 1600; H <- 1368   # 1000 until 2026-11-09 (three non-forest datasets), 1100 until 2026-11-18 (eight more), 1320 until 2026-11-19 (tree canopy), 1344 until 2026-11-27 (DSWE)
+W <- 1600; H <- 1416   # 1000 until 2026-11-09 (three non-forest datasets), 1100 until 2026-11-18 (eight more), 1320 until 2026-11-19 (tree canopy), 1344 until 2026-11-27 (DSWE), 1368 until 2026-12-01 (the two sea-level datasets)
 g <- character(); add <- function(...) g <<- c(g, ...)
 add(sprintf('<rect class="bg" width="%d" height="%d"/>', W, H), TX(24, 44, "lucasCore data blueprint", "h1"),
     TX(24, 66, sprintf("The national datasets lucasCore reads, the stages that read them, what for, and the option that switches each one · version %s", version), "sub"))
@@ -158,7 +162,7 @@ leg(list(list(fam = "setup", label = "Setup"), list(fam = "land", label = "Land 
          list(fam = "climate", label = "Climate"), list(fam = "fig", label = "Figures")), 38)
 leg(list(list(alt = FALSE, label = "read with the default settings"), list(alt = TRUE, label = "read only under a non-default option")), 62)
 
-add(box(24, 104, 600, 1174, "Data Sources sheet · filled by stage 15 Data Download", "National datasets"), TX(312, 146, "VINTAGE · RESOLUTION", "ghead"))
+add(box(24, 104, 600, H - 194, "Data Sources sheet · filled by stage 15 Data Download", "National datasets"), TX(312, 146, "VINTAGE · RESOLUTION", "ghead"))
 y <- 172; sy <- c(); grp <- ""
 for (d in D) {
   if (d[[1]] != grp) { if (nzchar(grp)) y <- y + 12; grp <- d[[1]]; add(TX(40, y, toupper(grp), "ghead")); y <- y + 21 }
@@ -185,8 +189,8 @@ for (id in names(S)) { s <- S[[id]]; yy <- by[[id]]; bw <- if (nchar(s[[1]]) > 2
       TX(BX + 20 + bw, yy + 24, s[[2]], "sn2"), TX(BX + 12, yy + 43, s[[3]], "mk"), TX(BX + 12, yy + 57, paste("Set by:", s[[4]]), "ch"), "</g>")
   for (ty in uses$ty[uses$stage == id]) add(sprintf('<circle class="port f-%s" cx="%d" cy="%.1f" r="2.4"/>', fam[[id]], BX, ty)) }
 
-add(TX(24, 1306, "Wires run from a dataset to each stage that reads it, coloured by the stage. Vintages are those stage 15 Data Download fetches into Data Sources Home, where a blank path reads them.", "foot"),
-    TX(24, 1322, sprintf("Stages 0 and 4 read no national data. Generated by docs/blueprint/build-data.R from package.xml (lucasCore %s), %s.", version, format(Sys.Date())), "foot"))
+add(TX(24, H - 62, "Wires run from a dataset to each stage that reads it, coloured by the stage. Vintages are those stage 15 Data Download fetches into Data Sources Home, where a blank path reads them.", "foot"),
+    TX(24, H - 46, sprintf("Stages 0 and 4 read no national data. Generated by docs/blueprint/build-data.R from package.xml (lucasCore %s), %s.", version, format(Sys.Date())), "foot"))
 body <- paste(c(defs, g), collapse = "\n")
 head <- svg_head(W, H, "lucasCore data blueprint: national datasets and the stages that read them")
 svg_file <- file.path(out, "lucascore-data-blueprint.svg")

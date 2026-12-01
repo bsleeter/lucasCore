@@ -68,8 +68,8 @@ cs <- paste(readLines("ui/LucasCoreUpdates.cs", warn = FALSE), collapse = "\n");
 check("the 2.2 update adds the FireYears column and every name", length(u22) == 1L && grepl('"lucasCore_FireOptions", "FireYears"', u22, fixed = TRUE) && all(vapply(c(FIRE_RATE_ALL, "Fire Severity: ", FIRE_EV_YEAR, FIRE_CLIMATE), function(k) grepl(k, u22, fixed = TRUE), TRUE)) &&
         all(c("High", "Medium", "Low") %in% sub("Fire Severity: ", "", fire_severity_type(ms))) && grepl('"High", "Medium", "Low"', u22, fixed = TRUE) && !grepl("'", regmatches(u22, regexpr("\\[Update\\(2\\.2,[^]]*\\]", cs))))
 px <- xml2::read_xml("package.xml")
-check("package.xml: the Fire page's column, the Fire and Climate page and output on stage 11, and version 2.2",
+check("package.xml: the Fire page's column, the Fire and Climate page and output on stage 11, and version 2.2 or later",
       length(xml2::xml_find_all(px, "//dataSheet[@name='FireOptions']/column[@name='FireYears']")) == 1 && length(xml2::xml_find_all(px, "//dataSheet[@name='FireClimate']/column")) == 2 &&
         length(xml2::xml_find_all(px, "//transformer[@name='ProjectionClimate']/dataSheet[@name='FireClimate']")) == 1 && length(xml2::xml_find_all(px, "//transformer[@name='ProjectionClimate']/dataSheet[@name='OutputFireClimate']")) == 1 &&
-        startsWith(xml2::xml_attr(px, "version"), "2.2"))
+        package_version(xml2::xml_attr(px, "version")) >= "2.2.0")
 cat(sprintf("%d checks, %d failed\n", n, fails)); if (fails) quit(status = 1)

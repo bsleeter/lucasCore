@@ -1836,7 +1836,7 @@ Each climate future is its own small scenario on the Build result, so one Build 
 **Run a projection with it.**
 
 14. Right-click **Definitions**, choose **New > Scenario** and name it after the climate future, for example `P26 - Projection CanESM ssp245`.
-15. Add three dependencies that list, from the top: the **Projection Setup result**, the **Projection Climate result**, then the **Build result**. Studio puts each new dependency at the top, so add them in reverse: the Build result, then the climate result, then the setup result.
+15. Add three dependencies that list, from the top: the **Projection Setup result**, the **Projection Climate result**, then the **Build result**. Studio puts each new dependency at the top, so add them in reverse: the Build result, then the climate result, then the setup result. A Projection Climate result with Sea Level on goes above the setup instead (section 7.3.3).
 16. Set the scenario up as the projection of section 7.1; a new scenario inherits none of these choices:
     - **General > Pipeline**: untick **Inherit values**, choose **No Data**, and add **ST-Sim** as the only stage (otherwise the pipeline comes from the setup: stages 9 and 10).
     - **ST-Sim > Run Control**: start year `2023`, end year `2050`, total iterations `1` (as many as the setup drew), and tick **Run model spatially**.
@@ -1946,6 +1946,31 @@ To switch it on:
 Every projection from a setup switched this way needs a Projection Climate result made this way. The Projection Climate result's Projection Results > **Fire and Climate by Year** table lists each projection year's index, the years it could draw, and its expected burned area under the setup's draw and the climate draw, with the reference years beside them. The stage 11 log has lines beginning *Fire*.
 
 In Southern Sierra Nevada (Pyrome 27, ACCESS-CM2, five iterations, 2024-2050) the climate draw burned 401 km2 a year under SSP2-4.5 and 375 km2 under SSP5-8.5, against 280 km2 for the random draw. Fire emissions rose by about 5 Tg C over the period, and net biome productivity was roughly halved. The draw is tested in that pyrome only. Grass and shrub pyromes (Great Basin, Snake River Plain) follow the previous year's rain more than the fire season's heat, which this index does not use.
+
+#### 7.3.3 Sea-level rise
+
+From lucasCore 2.4, a Projection Climate scenario can drown coastal marsh as the sea rises. Each projection year, the rise at the study area (Sweet et al. 2022 scenarios, local land sinking included) less the marsh's accretion picks the NOAA Sea Level Rise Viewer marsh migration map to read: the class each 10 m pixel takes at that rise. Marsh that the maps turn to water becomes Wetland Change: to Water, and marsh they turn to unconsolidated shore becomes Wetland Change: to Barren. The cells are placed whole, ranked by the share of their pixels that changed, as the historical water change is (section 3.10). The carbon of drowned marsh follows the Build's Wetland Change Carbon page.
+
+1. **Download the maps.** Tick **NOAA SLR Viewer marsh migration** (SeaLevelMarshFolder) on the Data Download page (section 1.6.4) and run it for the study area: 21 maps for each coastal state the region reaches, a few minutes and about 50 MB for a refuge. The Sweet scenarios ship with the package. The maps cover the coastal states of the lower 48 except Florida; an inland region is recorded with a note and no maps.
+2. **Add the Projection Setup as a dependency** of the Projection Climate scenario, below the Build result, as for fire years (section 7.3.2). Its transition maps are carried into the climate result.
+3. **Open Projection > Sea Level** and tick **Sea-Level Rise**.
+4. **List the Projection Climate result above the Projection Setup** in every projection that uses it: the climate result, then the setup, then the Build. This is the reverse of step 15 above, and only for sea-level rise. The climate result holds the setup's transition maps with the sea-level ones added, and the setup's starting maps; listed below the setup, its sea-level maps are hidden and the projection runs with no sea-level rise. tools/new-projection.R puts it in this order by itself.
+
+| Setting | Choices | Default (blank) |
+| --- | --- | --- |
+| Sea-Level Rise | Ticked or not | Off |
+| Scenario | 0.3, 0.5, 1.0, 1.5 or 2.0 m of global rise by 2100 (Sweet et al. 2022) | By the climate scenario: SSP1-2.6, SSP2-4.5 and SSP3-7.0 take 0.5 m, SSP5-8.5 takes 1.0 m |
+| Percentile | Low, median or high | Median |
+| Marsh Accretion | A rate, 0-30 mm a year | From the record (below) |
+| Accretion, Percent of the Rate From the Record | 0-200 | 100 |
+
+**Accretion from the record.** Marsh builds up as the sea rises. The stage applies the same rule to the Build's history, from 1992 to its last year, and finds the slowest accretion at which the maps lose no more emergent wetland than the annual NLCD shows. Where the record shows little loss, that is about the past rate of rise: the marsh is taken to keep pace at that rate and to lose ground as the rise outpaces it. The percentage slows or speeds it (50 halves it). A rate set on the page overrides both.
+
+The Projection Climate result's Projection Results > **Sea Level by Year** table lists the rise, the accretion, the net rise and the area the maps change and the stage placed each year; the stage 11 log has lines beginning *Sea Level*.
+
+In Sabine National Wildlife Refuge (Louisiana, 150 m, SSP2-4.5), relative sea level rose 24 cm from 1992 to 2023 while the record's marsh held, so accretion came out at 7.7 mm a year. With 0.5 m by 2100, 12.3 km2 of marsh drowned by 2053 and 31.9 km2 by 2100; with 1.0 m, 20.6 km2 by 2053 and about 110 km2 to water and 146 km2 to shore by 2100.
+
+Limitations: NOAA's maps place pixels by elevation alone, so land behind levees drowns as open marsh would (Sabine's managed fresh marsh unit under 1.0 m); marsh does not yet move onto upland; the loss is interior ponding rather than edge erosion; one sea-level point serves the whole study area; and Florida is not covered.
 
 ### 7.4 Comparing runs (stage 14)
 

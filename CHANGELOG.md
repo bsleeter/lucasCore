@@ -2,13 +2,61 @@
 
 Changes to lucasCore by version. Version numbers follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 2.4.0 - 2026-12-01
+
+Projections can drown coastal marsh as the sea rises, from NOAA's Sea Level Rise Viewer marsh migration maps and the Sweet et al.
+2022 scenarios. Opening a library with 2.4.0 runs a library update (below). Sea-level rise stays off until a Projection Climate
+scenario ticks it. lucasCore now needs SyncroSim 3.2.1 or later.
+
+### Added
+
+- **Sea-level rise in projections** (stage 11, `src/sea-level.R`; to-do 2). A new Sea Level page on Projection Climate. Each
+  projection year, the relative sea-level rise since the historical end at the study area's nearest coastal point (Sweet et al.
+  2022, NOAA Technical Report NOS 01: 0.3 to 2.0 m of global rise by 2100, low, median or high; land sinking or rising included),
+  less the marsh's accretion, picks the NOAA marsh migration map to read: the class each 10 m pixel takes at each half foot of rise
+  above mean higher high water. Marsh the maps turn to water becomes Wetland Change: to Water, and marsh they turn to unconsolidated
+  shore becomes Wetland Change: to Barren, placed as whole cells ranked by the share of their pixels that changed, as stage 6
+  places the historical water change. The start year's landscape is the 0 ft map, and a change is spread over its half-foot band.
+  The scenario follows the climate future when blank (SSP1-2.6, SSP2-4.5 and SSP3-7.0 0.5 m, SSP5-8.5 1.0 m).
+- **Accretion from the record.** The same rule run over the Build's history (1992 to its last year) against the annual NLCD's
+  emergent wetland gives the slowest accretion at which the maps lose no more marsh than the record. Where the record shows little
+  loss this is about the past rate of rise. A percentage (0-200, blank = 100) slows or speeds it, and a rate (0-30 mm a year)
+  overrides it.
+- **Sea Level by Year** output (stage 11): the rise, accretion, net rise and the area the maps change and the stage placed.
+- **Data Download: NOAA SLR Viewer marsh migration** (`SeaLevelMarshFolder`): the 21 maps (0-10 ft) of each coastal state a region
+  reaches, read where they sit. A region no map reaches (inland, the Great Lakes, Florida) is recorded with a note and no maps.
+  **Sea-Level Rise Scenarios** (`SeaLevelScenarioFile`): the Sweet table, shipped with the package (`defaults/sea-level`, made by
+  `tools/make_sea_level.R`).
+- In Sabine National Wildlife Refuge (Louisiana, 150 m, SSP2-4.5) accretion from the record was 7.7 mm a year (24 cm of rise in
+  1992-2023, the marsh held). Under 0.5 m, 12.3 km2 of marsh drowned by 2053 and 31.9 km2 by 2100; under 1.0 m, 20.6 km2 by 2053
+  and about 110 km2 to water and 146 km2 to shore by 2100. Big Branch Marsh and Delta NWRs gave 7.1 and 7.7 mm a year. Tests and
+  maps in `dev/sea-level/`.
 
 ### Changed
 
+- **A projection lists a sea-level Projection Climate result above its Projection Setup.** The climate result carries the setup's
+  transition spatial multipliers (with the sea-level ones) and its hand-over initial conditions; listed below the setup, the
+  sea-level maps would be hidden. `tools/new-projection.R` does this by itself; the User Guide (7.3.3) says so for Studio.
 - **SyncroSim 3.2.1 or later** (`package.xml` minSyncroSimVersion, was 3.1.29). Releases are built under SyncroSim 3.2.1, and
   the package records the version it was built for, so the minimum now matches it. A library opened under 3.2.1 also takes
   SyncroSim's own core update to 3.2.
+
+### Fixed
+
+- **A Projection Setup with no drought and insect mortality on record** stopped (stage 9: "the reference years hold no year of the
+  mapped record"). With no event mapped, or none in the reference years, the projection now gets no events and the setup goes on
+  (Sabine NWR).
+
+### Library update
+
+- Update 2.4 adds the Data Sources columns SeaLevelMarshFolder and SeaLevelScenarioFile. The Sea Level page and its output are new
+  tables, which SyncroSim adds.
+
+### Not yet done
+
+- Marsh does not move onto upland (it needs pathways and carbon for flooded upland). Florida's maps are not read. NOAA's maps place
+  pixels by elevation alone, so leveed and managed units drown as open marsh would (a mask from NOAA's ocean-connected depth maps
+  was tested and changed nothing at Sabine). One sea-level point serves the whole study area.
 
 ## 2.3.0 - 2026-12-01
 
