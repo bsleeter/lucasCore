@@ -1,7 +1,7 @@
 # =============================================================================
 # sea-level.R - coastal marsh drowning by sea-level rise in projections, from NOAA's marsh migration maps (to-do 2; stage 11)
 # =============================================================================
-# Design (to-do 2 doc "Sea-level rise in projections", 2026-12-01; tests dev/sea-level/):
+# Design (to-do 2 doc "Sea-level rise in projections", 2026-12-01; tests dev/sea-level/01-sabine-noaa-test.R, 02-sabine-anchored.R):
 #   - Relative sea level by decade at the study area's nearest coastal 1-degree point, Sweet et al. 2022 (defaults/sea-level, land
 #     motion included), for the chosen scenario (0.3-2.0 m by 2100; blank = by the SSP) and percentile.
 #   - NOAA Sea Level Rise Viewer marsh migration maps (C-CAP based, 10 m, a map per half foot of rise above MHHW, 0-10 ft; cloud-

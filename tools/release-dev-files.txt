@@ -120,3 +120,6 @@ dev/urban/01-urban-suitability-p26.R
 dev/urban/02-urban-suitability-maps.R
 dev/urban/03-urban-refit-p26.R
 dev/urban/04-urban-refit-maps.R
+dev/sea-level/01-sabine-noaa-test.R
+dev/sea-level/02-sabine-anchored.R
+dev/sea-level/03-sabine-ocean-mask.R
