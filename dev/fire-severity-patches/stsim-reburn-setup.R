@@ -1,0 +1,8 @@
+suppressMessages({library(rsyncrosim); library(data.table)})
+lib <- suppressWarnings(ssimLibrary("F:/lucasCore/dev/libs/Pyrome 27.ssim", session = session())); prj <- project(lib, 1)
+mt <- as.data.table(datasheet(prj, "stsim_TransitionMultiplierType")); if (!"Fire: Reburn" %in% mt$Name) saveDatasheet(prj, data.frame(Name = "Fire: Reburn"), "stsim_TransitionMultiplierType", append = TRUE)
+ns <- scenario(lib, "Projection Setup - severity patch test, dynamic + reburn", sourceScenario = 57); cat("setup", scenarioId(ns), "\n")
+saveDatasheet(ns, as.data.frame(fread("C:/Users/bsleeter/AppData/Local/Temp/claude/8f36988fa18b98a4/931675af-d14d-4e23-ae3e-3dca75d98506/scratchpad/sev/stsim-dyn/reburn-rows.csv")), "stsim_TransitionMultiplierValue", append = TRUE)
+x <- as.data.table(datasheet(ns, "stsim_TransitionMultiplierValue", lookupsAsFactors = FALSE, optional = TRUE)); cat(nrow(x), "multiplier rows;", nrow(x[TransitionMultiplierTypeId %in% "Fire: Reburn"]), "reburn\n")
+np <- scenario(lib, "Projection 2023-2050 ACCESS ssp245 - severity patch test, dynamic + reburn", sourceScenario = 58); dependency(np) <- c(scenarioId(ns), 43, 37)
+print(dependency(np)[, c("ScenarioId", "Name", "Priority")]); cat("projection", scenarioId(np), "\n")

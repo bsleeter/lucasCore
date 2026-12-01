@@ -33,7 +33,11 @@ namespace lucasCoreUI
         private readonly TextBox m_lib = new TextBox { Width = 460, Margin = new Padding(3, 3, 6, 3) };
         private readonly Button m_libBrowse = new Button { Text = "Browse...", AutoSize = true };
         private readonly TextBox m_rid = Box(70);
-        private GroupBox m_g1, m_g2, m_g3, m_gy;
+        // (to-do 2, lucasCore 2.3: src/fire-severity.R)
+        private readonly CheckBox m_patch = new CheckBox { Text = "Severity patches: high, medium and low come in patches within a fire", AutoSize = true, Margin = new Padding(3, 5, 3, 3) };
+        private readonly CheckBox m_high = new CheckBox { Text = "No high severity soon after a high-severity fire", AutoSize = true, Margin = new Padding(3, 5, 3, 3) };
+        private readonly TextBox m_gap = Box(50);
+        private GroupBox m_g1, m_g2, m_g3, m_gy, m_gs;
         // the Fire row of Projection Transitions (rate units, shared draw, protected land), moved here from the Transitions page (user
         // 2026-11-14: "Should we move it to Fire so its all contained in one place?"; TransitionWalk.cs). The row stays in that sheet
         private readonly TransitionWalk m_walk;
@@ -82,13 +86,22 @@ namespace lucasCoreUI
             cy.Controls.Add(Option(m_years, 2, "From the Projection Climate result: each year draws among the reference years whose fire season was most like its own"));
             cy.Controls.Add(Wrapped("The second choice makes fire follow each climate future: a hotter, drier fire season draws more of the big fire years, up to the worst on record. The setup then holds a fixed pattern map and the drawn year's burned area and severity mix as a lookup, and every projection from it needs a Projection Climate result that depends on this setup (Projection Climate > Fire and Climate). With several fire units the drawn year sets the study area's total, and each unit keeps its long-run share. Methods 1 and 2.", 680));
             m_gy = Group("Fire years and climate", cy); AddGroup(m_gy);
+
+            var cs = Column(); cs.Controls.Add(m_patch);
+            cs.Controls.Add(Wrapped("Without it each burned cell takes its severity from the drawn year's mix on its own, so the three are speckled across a fire and every cover type gets the same mix. With it the setup fits severity in the fire record to terrain, state class and age, and builds patch surfaces from terrain, the vegetation at the projection's start and a random field, split at the record's mix; the burned area holds, and each year still takes the drawn year's mix.", 680));
+            cs.Controls.Add(m_high);
+            var gp = Row(); gp.Controls.Add(Caption("Years without high severity:")); gp.Controls.Add(m_gap); gp.Controls.Add(Note("after a high-severity fire (blank = 5)")); cs.Controls.Add(gp);
+            cs.Controls.Add(Wrapped("A cell that burned at high severity cannot burn at high severity again for this many years (it can still burn at medium or low, so it also burns a little less often). In the fire record no high severity followed high severity within 5 years.", 680));
+            m_gs = Group("Severity patches and high-severity reburns (methods 1 and 2, fire years from the Projection Climate result)", cs); AddGroup(m_gs);
             EndGroups();
 
             m_group.SelectionChangeCommitted += (s, e) => { var i = m_group.SelectedItem as Item; Write("TransitionGroupId", i == null ? DBNull.Value : i.Key); };
             m_slope.CheckedChanged += (s, e) => { if (!Refreshing) Write("SlopeSelectivity", m_slope.Checked); };
+            m_patch.CheckedChanged += (s, e) => { if (!Refreshing) Write("SeverityPatches", m_patch.Checked); };
+            m_high.CheckedChanged += (s, e) => { if (!Refreshing) { Write("HighSeverityRule", m_high.Checked); RefreshControls(); } };
             m_bp.Validated += (s, e) => { if (!Refreshing) Write("BurnProbabilityFile", m_bp.Text.Trim().Length == 0 ? (object)DBNull.Value : m_bp.Text.Trim()); };
             m_lib.Validated += (s, e) => { if (!Refreshing) Write("C2FLibrary", m_lib.Text.Trim().Length == 0 ? (object)DBNull.Value : m_lib.Text.Trim()); };
-            BindNumber(m_bw, () => Sheet, "IgnitionBandwidth", false); BindNumber(m_rid, () => Sheet, "C2FScenarioId", true);
+            BindNumber(m_bw, () => Sheet, "IgnitionBandwidth", false); BindNumber(m_rid, () => Sheet, "C2FScenarioId", true); BindNumber(m_gap, () => Sheet, "HighSeverityGap", true);
             m_bpBrowse.Click += (s, e) => Browse(m_bp, "BurnProbabilityFile", "Rasters (*.tif;*.tiff;*.img;*.vrt)|*.tif;*.tiff;*.img;*.vrt|All files (*.*)|*.*");
             m_libBrowse.Click += (s, e) => Browse(m_lib, "C2FLibrary", "SyncroSim libraries (*.ssim)|*.ssim");
             this.ResumeLayout(false);
@@ -131,8 +144,11 @@ namespace lucasCoreUI
             object sl = Value("SlopeSelectivity"); m_slope.Checked = sl == DBNull.Value || Convert.ToBoolean(sl);
             m_bp.Text = Show(Value("BurnProbabilityFile")); m_bw.Text = Show(Value("IgnitionBandwidth"));
             m_lib.Text = Show(Value("C2FLibrary")); m_rid.Text = Show(Value("C2FScenarioId"));
+            object sp = Value("SeverityPatches"); m_patch.Checked = sp != DBNull.Value && Convert.ToBoolean(sp);
+            object rb = Value("HighSeverityRule"); m_high.Checked = rb != DBNull.Value && Convert.ToBoolean(rb); m_gap.Text = Show(Value("HighSeverityGap"));
             int m = IntValue("FireMethod", 1);
             m_g1.Enabled = m == 1; m_g2.Enabled = m == 2; m_g3.Enabled = m == 3; m_gy.Enabled = m != 3;
+            m_gs.Enabled = (m == 1 || m == 2) && IntValue("FireYears", 1) == 2; m_gap.Enabled = m_high.Checked;
         }
     }
 }

@@ -109,7 +109,7 @@ if (!is.na(hid)) {
     f <- if (length(id)) file.path(hd, "stsim_OutputAverageSpatialStockGroup", sprintf("avgstkg_%d.it0.ts%d.tif", id[1], ys)) else NA_character_
     if (is.na(f) || !file.exists(f)) NA_character_ else f }, "")
   if (anyNA(stf)) fail("Projection Start: historical run %d has no %d map for %s (its Stock-Flow output must map every stock type)", hid, ys, paste(ist$StockTypeId[is.na(stf)], collapse = ", "))
-  S <- mask(rast(scf), P); A <- mask(rast(agf), P)
+  S <- mask(rast(scf), P); A <- mask(rast(agf), P); age_start9 <- values(A, mat = FALSE)   # (the fire block reuses A: fire severity's start ages)
   check(STAGE, "the historical run's maps are on the build's grid", compareGeom(S, P, stopOnError = FALSE), sprintf("run %d", hid))
   row <- ic[1]; row$StateClassFileName <- write_raster(S, sprintf("Start-StateClass_%d.tif", ys)); row$AgeFileName <- write_raster(A, sprintf("Start-Age_%d.tif", ys))
   saveDatasheet(scn, as.data.frame(row), "stsim_InitialConditionsSpatial")
@@ -155,6 +155,11 @@ fo <- read_ds("FireOptions"); fire_g <- nz(fo$TransitionGroupId, "Fire")
 fire_m <- c(Historical = 1L, Burn = 2L, lucasFireC2F = 3L)[sub(" .*", "", as.character(nz(fo$FireMethod, "Historical")))]; if (is.na(fire_m)) fire_m <- 1L
 source(pkg_file("src", "fire-climate.R")); fire_clim <- fire_years_from_climate(fo); fire_lk <- NULL   # (to-do 9: the fire years from the Projection Climate result)
 if (fire_clim && fire_m == 3) { say("Fire: the fire years from the Projection Climate result apply to methods 1 and 2; lucasFireC2F seasons (method 3) are drawn as before"); fire_clim <- FALSE }
+# severity patches within fires and no high severity soon after high severity (to-do 2, src/fire-severity.R): methods 1 and 2 with the fire years from the climate result
+source(pkg_file("src", "fire-severity.R")); sev_p <- sev_on(fo, "SeverityPatches"); sev_r <- sev_on(fo, "HighSeverityRule"); sev_gp <- sev_gap(fo); sev_b <- NULL
+if ((sev_p || sev_r) && !(fire_m %in% 1:2 && fire_clim)) { say("Fire: severity patches and the high-severity rule apply to methods 1 and 2 (historical, burn probability) with the fire years from the Projection Climate result: off here"); sev_p <- sev_r <- FALSE }
+if (sev_r && (is.na(sev_gp) || sev_gp < 1L)) fail("Fire Options: the years without high severity after a high-severity fire must be 1 or more (%s)", sev_gp)
+if (sev_p || sev_r) { sdef <- sev_definitions(prj); if (length(sdef)) fail("Fire: the library's definitions lack the names severity patches and the high-severity rule need (%s). Close the library in SyncroSim and run tools/add-definitions.R on it, or turn them off on the Fire page", paste(sdef, collapse = "; ")) }
 slope_on <- { v <- nz(fo$SlopeSelectivity, TRUE); isTRUE(as.logical(v)) || identical(v, -1L) || identical(v, 1L) }
 ign_src <- c(Burn = 1L, `FPA-FOD` = 2L)[sub(" .*", "", as.character(nz(fo$IgnitionSource, "Burn")))]; if (is.na(ign_src)) ign_src <- 1L
 pr <- pt[Method == "Probability" & !TransitionGroupId %in% ann & TransitionGroupId != fire_g]
@@ -561,7 +566,24 @@ if (nrow(fire_rows) && fire_m < 3) { g <- fire_g; ms <- mem[[g]]; u <- unit_map(
     for (mm in ms) { h <- sm[TransitionGroupId == mm & is.na(Iteration) & Timestep <= y1]; if (!nrow(h)) h <- sm[TransitionGroupId == mm & Iteration %in% 1L & Timestep <= y1]
       new_sm[[mm]] <- rbind(h[, .(Iteration = rep(seq_len(nit), each = .N), Timestep = rep(Timestep, nit), TransitionGroupId = mm, MultiplierFileName = rep(MultiplierFileName, nit))],
                             data.table(Iteration = seq_len(nit), Timestep = y1 + 1L, TransitionGroupId = mm, MultiplierFileName = ofile)) }
-    sched <- rbind(sched[SamplingSet != FIRE_SET], dr[, .(Iteration, Timestep, SamplingSet = FIRE_SET, HistoricalYear)])
+    # severity patches and the reburn rule (src/fire-severity.R, to-do 2): the record's fires with the state class and age the year
+    # before (the Projection Start run's yearly maps where it has them, else the Build's start maps aged), the start's vegetation
+    if (sev_p || sev_r) {
+      sk <- sev_key(ms); sv_of <- function(k) names(sk)[which(sk == k)[1]]
+      hyrs <- Filter(function(y) any(vapply(ms, function(mm) !is.na(hist_file(mm, y)), TRUE)), (y0 + 1L):y1)
+      hd9 <- if (!is.na(hid)) file.path(paste0(main_library(), ".data"), sprintf("Scenario-%d", hid)) else NA_character_
+      age_b <- values(rast(ic$AgeFileName[1]), mat = FALSE); cls_nm <- function(v) scl$Name[match(v, as.integer(scl$Id))]
+      yr_map <- function(folder, pfx, y) if (is.na(hd9)) "" else file.path(hd9, folder, sprintf("%s.it1.ts%d.tif", pfx, y))
+      run_maps <- !is.na(hd9) && file.exists(yr_map("stsim_OutputSpatialState", "sc", y0 + 1L))
+      sev_b <- sev_build(list(P = P, land = land, el = el, pb = m, members = ms, high_types = unique(grp_types(sv_of("H"))), yrs = hyrs,
+        sev = function(y) list(H = hist_vals(sv_of("H"), y), M = hist_vals(sv_of("M"), y), L = hist_vals(sv_of("L"), y)),
+        cls_at = function(y) { f <- yr_map("stsim_OutputSpatialState", "sc", y); if (nzchar(f) && file.exists(f)) cls_nm(values(rast(f), mat = FALSE)) else cls_nm(vS0) },
+        age_at = function(y) { f <- yr_map("stsim_OutputSpatialAge", "age", y); if (nzchar(f) && file.exists(f)) values(rast(f), mat = FALSE) else age_b + (y - y0) },
+        cls0 = cls_nm(vS), age0 = if (!is.na(hid)) age_start9 else age_b, dem = rast(read_data_sources("ElevationFile")$ElevationFile),
+        nit = nit, pyrs = pyrs, seed = seed, ys = if (!is.na(hid)) y1 else y0, patches = sev_p, high = sev_r, gap = sev_gp, write_raster = write_raster, say = say))
+      if (!is.null(sev_b)) say("Fire severity: the record's state class and age %s", if (run_maps) sprintf("from historical run %d's yearly maps", hid) else "from the Build's start maps (aged a year a year)")
+      if (!is.null(sev_b) && !is.null(sev_b$sm)) for (mm in unique(sev_b$sm$TransitionGroupId)) new_sm[[mm]] <- rbind(new_sm[[mm]][Timestep <= y1], sev_b$sm[TransitionGroupId == mm]) }
+    sched <-rbind(sched[SamplingSet != FIRE_SET], dr[, .(Iteration, Timestep, SamplingSet = FIRE_SET, HistoricalYear)])
     say("%s: fire years from the Projection Climate result (the Fire page): one pattern map (each unit's mean burned fraction over %d-%d x %s) and the drawn year's burned area (%.2f to %.2f times the reference mean) and severity mix as a lookup by the drawn year%s. Every projection from this setup needs a Projection Climate result that depends on this setup",
         g, rs, re, if (fire_m == 2) "the burn probability" else if (slope_on) "slope selectivity" else "1", min(ratio), max(ratio),
         if (length(units) > 1) sprintf("; %d units: the drawn year sets the study area's total, each unit keeps its long-run share", length(units)) else "")
@@ -777,7 +799,7 @@ nexp <- nit * length(pyrs)
 cov <- if (length(new_tt)) rbindlist(new_tt, fill = TRUE)[, .(n = uniqueN(paste(Iteration, Timestep))), by = TransitionGroupId] else data.table(TransitionGroupId = character(), n = integer())
 check(STAGE, "every Target group has a target in every iteration and projection year", all(cov$n == nexp), paste(cov[n != nexp, TransitionGroupId], collapse = "; "))
 check(STAGE, "every Probability group has a map in every iteration and projection year",
-      all(vapply(c(pg$TransitionGroupId, fire_all), function(g) nrow(sm_out[TransitionGroupId == g & Timestep > y1 & !is.na(MultiplierFileName)]) == if (fire_clim && g %in% fire_all) nit else nexp, TRUE)))
+      all(vapply(c(pg$TransitionGroupId, fire_all), function(g) nrow(sm_out[TransitionGroupId == g & Timestep > y1 & !is.na(MultiplierFileName)]) == if (fire_clim && g %in% fire_all && !(!is.null(sev_b$sm) && g %in% sev_b$sm$TransitionGroupId)) nit else nexp, TRUE)))
 # ---- forest management (user 2026-11-13: "changes/improved forest management ... change the target areas for clearcut and
 # selection ..., increase the minimum harvest age"; old forest by a maximum age) ------------------------------------------------
 # src/forest-management.R: each Forest Management row moves a share of clearcut to selection and of selection to light selection,
@@ -930,6 +952,7 @@ if (nrow(fire_rows) && nrow(fcm)) { scl9 <- stsim_list("StateClass"); idc <- sup
   if (nrow(fire_tmv)) fire_tmv <- fire_tmv[is.na(StratumId) | StratumId %in% stsim_list("Stratum")$Name]
   say("Fire by state class: %s", if (nrow(fire_tmv)) paste(fire_tmv[, sprintf("%s%s x%.2f", if (.N > 1) sprintf("%d classes", .N) else StateClassId[1], ifelse(is.na(StratumId[1]), "", paste0(" in ", StratumId[1])), Amount[1]), by = .(StratumId, Amount)]$V1, collapse = "; ") else "none (every multiplier 1)") }
 mort_tmv9 <- if (is.null(mort)) NULL else mort$tmv; fire_tmv9 <- if (is.null(fire_lk)) NULL else fire_lk$tmv
+sev_tmv9 <- if (is.null(sev_b) || is.null(sev_b$tmv) || !nrow(sev_b$tmv)) NULL else sev_b$tmv
 if (!is.null(tmv) || !is.null(fire_tmv) || !is.null(mg_tmv) || !is.null(fm_tmv) || !is.null(ft_tmv) || !is.null(mort_tmv9) || !is.null(fire_tmv9) || length(fire_all)) {
   old_tmv <- as.data.table(datasheet(scn, "stsim_TransitionMultiplierValue", optional = TRUE, lookupsAsFactors = FALSE))
   # earlier rows of a rerun are replaced: the post-disturbance groups', the fire group's by state class (no other fire multiplier), the management types'
@@ -937,7 +960,8 @@ if (!is.null(tmv) || !is.null(fire_tmv) || !is.null(mg_tmv) || !is.null(fm_tmv) 
                                         setdiff(names(old_tmv), c("TransitionMultiplierValueId", "ScenarioId")), with = FALSE]
   if (nrow(old_tmv) && "TransitionMultiplierTypeId" %in% names(old_tmv)) old_tmv <- old_tmv[!(TransitionGroupId %in% fire_all & !is.na(TransitionMultiplierTypeId) & TransitionMultiplierTypeId == FIRE_CLIMATE)]   # (a rerun: the fire lookup is rewritten, or removed with it off)
   if (nrow(old_tmv) && "TSTGroupId" %in% names(old_tmv)) old_tmv <- old_tmv[!(TransitionGroupId %in% FT_SEV & !is.na(TSTGroupId) & TSTGroupId %in% FT_GROUPS)]
-  write_stsim(rbind(old_tmv, tmv, fire_tmv, mg_tmv, fm_tmv, ft_tmv, mort_tmv9, fire_tmv9, fill = TRUE), "TransitionMultiplierValue") }
+  if (nrow(old_tmv) && "TransitionMultiplierTypeId" %in% names(old_tmv) && length(fire_all)) old_tmv <- old_tmv[!(!is.na(TransitionMultiplierTypeId) & TransitionMultiplierTypeId %in% SEV_TYPES)]   # (severity patches' and the reburn rule's rows: rewritten, or removed with them off)
+  write_stsim(rbind(old_tmv, tmv, fire_tmv, mg_tmv, fm_tmv, ft_tmv, mort_tmv9, fire_tmv9, sev_tmv9, fill = TRUE), "TransitionMultiplierValue") }
 write_stsim(sm_out, "TransitionSpatialMultiplier")
 # ---- drought and insect mortality: patch sizes, and spread from recent die-off (the rows of other groups are kept) ---------------
 keep9 <- function(name, drop) { x <- as.data.table(datasheet(scn, paste0("stsim_", name), optional = TRUE, lookupsAsFactors = FALSE)); had <- nrow(x) > 0
@@ -959,9 +983,9 @@ if (!is.null(mort)) {
   # for a projection that starts there (Projection Start) and at the start year otherwise
   o_sav <- keep9("StateAttributeValue", function(x) x$StateAttributeTypeId %in% MORT_ATTR)
   o_set <- keep9("TransitionAdjacencySetting", function(x) x$TransitionGroupId %in% MORT_GROUP); o_mul <- keep9("TransitionAdjacencyMultiplier", function(x) x$TransitionGroupId %in% MORT_GROUP)
-  o_its <- keep9("InitialTSTSpatial", function(x) x$TransitionGroupId %in% MORT_GROUP)
+  mort_its <- data.table()   # (the initial time since transition is written once, below, with the fire group's)
   if (is.null(sp)) { put9("StateAttributeValue", o_sav, data.table()); put9("TransitionAdjacencySetting", o_set, data.table())
-    put9("TransitionAdjacencyMultiplier", o_mul, data.table()); put9("InitialTSTSpatial", o_its, data.table()) } else {
+    put9("TransitionAdjacencyMultiplier", o_mul, data.table()) } else {
     scl9m <- stsim_list("StateClass")$Name; dst <- intersect(mort$dest, scl9m)
     sav <- rbind(data.table(StateClassId = setdiff(scl9m, dst), StateAttributeTypeId = MORT_ATTR, Value = 0),
                  data.table(StateClassId = dst, StateAttributeTypeId = MORT_ATTR, TSTGroupId = MORT_GROUP, TSTMin = 0L, TSTMax = MORTP$window, Value = 1),
@@ -972,7 +996,7 @@ if (!is.null(mort)) {
     put9("StateAttributeValue", o_sav, sav)
     put9("TransitionAdjacencySetting", o_set, data.table(TransitionGroupId = MORT_GROUP, StateAttributeTypeId = MORT_ATTR, NeighborhoodRadius = MORTP$radius * res(P)[1], UpdateFrequency = 1L))
     put9("TransitionAdjacencyMultiplier", o_mul, data.table(Timestep = y1 + 1L, TransitionGroupId = MORT_GROUP, AttributeValue = sp$curve$AttributeValue, Amount = sp$curve$Amount))
-    put9("InitialTSTSpatial", o_its, data.table(TransitionGroupId = MORT_GROUP, TSTFileName = tf9))
+    mort_its <- data.table(TransitionGroupId = MORT_GROUP, TSTFileName = tf9)
     say("Drought and insect mortality spread: %s on %d disturbed softwood classes for %d years after the event; adjacency within %g m, updated every year, from %d; years since the event at the run's start (%d) from the Build's maps",
         MORT_ATTR, length(dst), MORTP$window, MORTP$radius * res(P)[1], y1 + 1L, ys9) }
   # maps of the event: a library whose transition output filter was written before the group was a main group (2.0.0, 2.0.1) has its
@@ -985,10 +1009,17 @@ if (!is.null(mort)) {
     if (!on9(of9$Spatial[i9]) || !on9(of9$SpatialProbability[i9])) { of9$Spatial[i9] <- yes9; of9$SpatialProbability[i9] <- yes9
       saveDatasheet(scn, of9, "stsim_OutputFilterTransitionGroups")
       say("Drought and insect mortality: maps and average probability maps of the event turned on in the transition output filter (this library's filter had them off)") } } }
-# time since transition: the fuel treatments' types and the mortality group, the rows of others kept
-if (!is.null(tst_ft) || !is.null(mort)) { o_tst <- keep9("TimeSinceTransitionGroup", function(x) x$TransitionGroupId %in% MORT_GROUP | (!is.null(tst_ft) & x$TransitionTypeId %in% FT_TYPES))
+# the initial time since transition: the mortality group's and the fire high member's (the high-severity rule), others kept
+fire_its <- if (is.null(sev_b)) NULL else sev_b$its
+if (!is.null(mort) || length(fire_all)) { o_its <- keep9("InitialTSTSpatial", function(x) (!is.null(mort) & x$TransitionGroupId %in% MORT_GROUP) | (length(fire_all) > 0 & x$TransitionGroupId %in% fire_all))
+  put9("InitialTSTSpatial", o_its, rbindlist(list(if (!is.null(mort)) mort_its, fire_its), fill = TRUE)) }
+# time since transition: the fuel treatments' types, the mortality group and the fire group, the rows of others kept
+fire_tst <- if (is.null(sev_b)) NULL else sev_b$tst
+if (!is.null(tst_ft) || !is.null(mort) || length(fire_all)) {
+  o_tst <- keep9("TimeSinceTransitionGroup", function(x) ((!is.null(mort) | !is.null(tst_ft)) & x$TransitionGroupId %in% MORT_GROUP) | (!is.null(tst_ft) & x$TransitionTypeId %in% FT_TYPES) | (length(fire_all) > 0 & x$TransitionGroupId %in% fire_all))
   put9("TimeSinceTransitionGroup", if (is.null(tst_ft)) o_tst else list(x = o_tst$x[0], had = TRUE),
-       rbindlist(list(if (!is.null(tst_ft) && nrow(tst_ft)) tst_ft[!TransitionGroupId %in% MORT_GROUP], mort_tst), fill = TRUE)) }
+       rbindlist(list(if (!is.null(tst_ft) && nrow(tst_ft)) tst_ft[!TransitionGroupId %in% c(MORT_GROUP, fire_all)], mort_tst, fire_tst), fill = TRUE)) }
+if (!is.null(sev_b)) write_ds(sev_b$summary, "OutputFireSeverity")
 # transition sizes: fire's (method 3: none - an earlier one for the fire group is removed) and the mortality group's, in one write
 if (nrow(fire_rows) || !is.null(mort)) { szg <- c(if (nrow(fire_rows)) fire_g, if (!is.null(mort)) MORT_GROUP); sd_all <- rbind(fire_sd, sd9, fill = TRUE)
   write_size_dist(sd_all, if (nrow(sd_all)) data.table(TransitionGroupId = unique(sd_all$TransitionGroupId), Priority = "Largest", MaximizeFidelityToDistribution = TRUE, MaximizeFidelityToTotalArea = TRUE) else data.table(), szg, y1 + 1L) }

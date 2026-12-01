@@ -1,3 +1,4 @@
 Name,Description
 Mortality: Climate,Drought and insect mortality: the percentage on the rate (2.0.3)
 Fire: Climate,Projected fire: the drawn year burned area and severity mix read by the drawn year (2.2.0)
+Fire: No High Severity After High Severity,No high severity within a number of years of a high-severity fire (the Fire page; 2.3.0)

@@ -1,0 +1,13 @@
+suppressMessages({library(rsyncrosim); library(data.table)})
+lib <- suppressWarnings(ssimLibrary("F:/lucasCore/dev/libs/Pyrome 27.ssim", session = session())); ns <- scenario(lib, 54)
+d <- as.data.table(datasheet(ns, "stsim_TransitionSpatialMultiplier", lookupsAsFactors = FALSE, optional = TRUE))
+sevg <- c("Fire: High Severity [Type]", "Fire: Medium Severity [Type]", "Fire: Low Severity [Type]")
+drop <- d[TransitionGroupId %in% sevg & Timestep > 2023]; cat("replacing", nrow(drop), "rows:", unique(basename(gsub("[\\]", "/", drop$MultiplierFileName))), "\n")
+R <- fread("C:/Users/bsleeter/AppData/Local/Temp/claude/8f36988fa18b98a4/931675af-d14d-4e23-ae3e-3dca75d98506/scratchpad/sev/stsim-maps/rows.csv")
+new <- R[, .(Iteration = as.numeric(Iteration), Timestep = as.numeric(Timestep), TransitionGroupId = Group, TransitionMultiplierTypeId = NA_character_, MultiplierFileName = gsub("/", "\\\\", File))]
+out <- rbind(d[!(TransitionGroupId %in% sevg & Timestep > 2023)], new)
+saveDatasheet(ns, as.data.frame(out), "stsim_TransitionSpatialMultiplier", append = FALSE)
+chk <- as.data.table(datasheet(ns, "stsim_TransitionSpatialMultiplier", lookupsAsFactors = FALSE, optional = TRUE))
+cat("rows now", nrow(chk), "(was", nrow(d), "); severity rows after 2023:", nrow(chk[TransitionGroupId %in% sevg & Timestep > 2023]), "\n")
+x <- chk[TransitionGroupId %in% sevg & Timestep > 2023][1:2]; print(x[, .(Iteration, Timestep, TransitionGroupId, MultiplierFileName)]); cat("exists:", file.exists(x$MultiplierFileName), "\n")
+o <- chk[!(TransitionGroupId %in% sevg)][1]; cat("other row file exists:", file.exists(o$MultiplierFileName), "\n")

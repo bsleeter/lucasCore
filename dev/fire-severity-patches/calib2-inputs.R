@@ -1,0 +1,20 @@
+# calibration inputs: multipliers at x1.5 (state class), x1.5 (age), x2 (time since fire) with the retuned per-type factors folded
+# into the time-since-fire rows; reburn rows scaled so the expected burned area matches the original setup (area-factor.R x 0.90)
+src <- readLines("area-factor.R"); eval(parse(text = src[!startsWith(src, "cat(") & !startsWith(src, "CF64")]))
+CF <- readRDS("cf-calib.rds"); CF[["H"]] <- CF[["H"]] * 1.08; CF <- CF / sum(CF * c(sbar[["H"]], sbar[["M"]], sbar[["L"]]))
+cat(sprintf("factors (normalized): H %.3f M %.3f L %.3f\n", CF[["H"]], CF[["M"]], CF[["L"]]))
+SH <- c(.3036 * .23 / .44, 1.1219 * .85 / 1.06, 1.3198) / 1.3198; reb <- function(c0) ifelse(tst <= 5, SH[1], ifelse(tst <= 10, SH[2], 1)) * c0; cat(sprintf("reburn shape %.3f %.3f 1
+", SH[1], SH[2]))
+F1 <- factor_of(1.5, 1.5, 2, CF, 1); c0 <- 1 / (F1 * .90); cat(sprintf("area factor at c0 = 1: %.3f; reburn scale c0 = %.4f\n", F1, c0))
+GRP <- c(H = "Fire: High Severity [Type]", M = "Fire: Medium Severity [Type]", L = "Fire: Low Severity [Type]")
+con <- dbConnect(RSQLite::SQLite(), L, flags = RSQLite::SQLITE_RO); scl <- as.data.table(dbGetQuery(con, "SELECT Name FROM stsim_StateClass"))$Name; dbDisconnect(con)
+mk <- function(g, beta) { m <- mult(g * beta); colnames(m) <- c("H", "M", "L"); m }
+TM <- list(); bs <- beta_type(scl); keep <- abs(bs) > 1e-9; m <- mk(1.5, bs[keep])
+for (k in names(GRP)) TM[[length(TM) + 1]] <- data.table(TransitionGroupId = GRP[[k]], StateClassId = scl[keep], TransitionMultiplierTypeId = "Fire Severity: State Class", Amount = round(m[, k], 4))
+AB <- data.table(Lab = AL, AgeMin = c(0, 11, 31, 61, 101), AgeMax = c(10, 30, 60, 100, 99999)); m <- mk(1.5, unname(bA[AB$Lab]))
+for (k in names(GRP)) TM[[length(TM) + 1]] <- data.table(TransitionGroupId = GRP[[k]], AgeMin = AB$AgeMin, AgeMax = AB$AgeMax, TransitionMultiplierTypeId = "Fire Severity: Age", Amount = round(m[, k], 4))
+FB <- data.table(Lab = c("0-10", "11-20", "21-39", "none"), TSTMin = c(0, 11, 21, 40), TSTMax = c(10, 20, 39, 99999)); m <- mk(2, unname(bF[FB$Lab]))
+for (k in names(GRP)) TM[[length(TM) + 1]] <- data.table(TransitionGroupId = GRP[[k]], TSTGroupId = "Fire", TSTMin = FB$TSTMin, TSTMax = FB$TSTMax, TransitionMultiplierTypeId = "Fire Severity: Time Since Fire", Amount = round(m[, k] * CF[[k]], 4))
+TM <- rbindlist(TM, fill = TRUE); fwrite(TM, "stsim-calib2/multiplier-rows.csv"); cat(nrow(TM), "multiplier rows\n")
+RB <- data.table(TransitionGroupId = "Fire", TSTGroupId = "Fire", TSTMin = c(0, 6, 11), TSTMax = c(5, 10, 99999), TransitionMultiplierTypeId = "Fire: Reburn", Amount = round(SH * c0, 4))
+fwrite(RB, "stsim-calib2/reburn-rows.csv"); print(RB)

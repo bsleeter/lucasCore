@@ -229,6 +229,12 @@
 		     among the historical years whose fire season was most like its own); the setup then writes the fire group as a pattern map and a
 		     lookup by the drawn year, and every projection from it needs such a result. Methods 1 and 2 -->
 		<column name="FireYears" displayName="Fire Years (methods 1 and 2)" dataType="Integer" validationType="List" formula1="1:As this setup draws them|2:From the Projection Climate result (climate analog years)" defaultValue="1" isOptional="True"/>
+		<!-- to-do 2 (src/fire-severity.R): methods 1 and 2 with the fire years from the Projection Climate result. Severity patches: a static patch surface
+		     per severity type (terrain, state class and age at the start, a random field), so high, medium and low come in patches; the high-severity
+		     rule: no high severity within a number of years (blank = 5) of a high-severity fire -->
+		<column name="SeverityPatches" displayName="Severity Patches (methods 1 and 2, fire years from the Projection Climate result)" dataType="Boolean" defaultValue="0" isOptional="True"/>
+		<column name="HighSeverityRule" displayName="No High Severity Soon After High Severity (methods 1 and 2, fire years from the Projection Climate result)" dataType="Boolean" defaultValue="0" isOptional="True"/>
+		<column name="HighSeverityGap" displayName="Years Without High Severity After a High-Severity Fire (blank = 5)" dataType="Integer" validationType="WholeNumber" validationCondition="GreaterEqual" formula1="1" isOptional="True"/>
 	</dataSheet>
 
 	<dataSheet name="ProjectionOptions" displayName="Projection Options" isSingleRow="True">
@@ -1196,6 +1202,10 @@
 		<column name="Cells" dataType="Integer"/>
 		<column name="BurnedPerYear" displayName="Burned Fraction per Year" dataType="Double" format="0.00000"/>
 		<column name="Ratio" displayName="Selectivity (1 = average)" dataType="Double" format="0.000"/>
+	</dataSheet>
+	<dataSheet name="OutputFireSeverity" displayName="Fire Severity Patches (the record fit and the high-severity rule)">
+		<column name="Item" dataType="String"/>
+		<column name="Value" dataType="Double" format="0.0000"/>
 	</dataSheet>
 
 	<dataSheet name="OutputProjectionSchedule" displayName="Projection Schedule (historical year drawn)">
