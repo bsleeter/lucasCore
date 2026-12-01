@@ -1612,6 +1612,10 @@ Method 3 needs a finished lucasFireC2F run: its library and the result scenario 
 
 **Fire years** (from lucasCore 2.2). Methods 1 and 2 draw a historical fire year for every projection year and iteration. **As this setup draws them**, the default, draws at random, with no regard to the projection's climate. **From the Projection Climate result** lets a Projection Climate scenario pick each year's fire year by the climate of that projection year (section 7.3.2). The setup still places the fire and sizes the fires as above, and serves any number of climate futures. Method 3 keeps its own seasons.
 
+**Severity patches and high-severity reburns** (from lucasCore 2.3; methods 1 and 2 with fire years **From the Projection Climate result**). Two tick boxes change where each severity falls within the fires. Neither changes how much burns. **Severity patches** makes high, medium and low severity come in patches rather than cell by cell. The setup builds a fixed patch surface from the terrain, each cell's state class and age at the start, and a random field at two scales. It splits that surface within each vegetation type at the type's own mix of high, medium and low severity in the historical fire record, so each type keeps its record mix. **No high severity soon after high severity** stops a cell that burned at high severity from burning at high severity again within **Years without high severity** (blank = 5). The cell can still burn at low or medium severity, and the count starts from the record's last high-severity fire. The setup result's **Fire Severity Patches** table lists the record's mix and how many cells start inside that window.
+
+In Southern Sierra Nevada (Pyrome 27, 2024-2033), high severity was 14% of the burned area with method 2 and 16% with method 1, against 16% in the record, and each main forest type stayed near its own record share. High-severity patches were more than 20 times larger than without the option, and burned area stayed within 2%.
+
 &#91;image: Fire: Fire marked 20; the Fire group (Fire) and the three methods with 2. Burn probability chosen, marked 21; the Method 2 settings, a blank Burn probability raster and ignitions from the burn probability, marked 22\]
 
 *Figure 6.5. Fire: method 2, burn probability, with the Data Sources FSim map and ignitions from the burn probability.*
@@ -1947,7 +1951,7 @@ In Southern Sierra Nevada (Pyrome 27, ACCESS-CM2, five iterations, 2024-2050) th
 
 Stage 14 draws one set of figures that puts several runs side by side:
 
-- total ecosystem carbon, and each run's difference from a baseline run;
+- total ecosystem carbon, and each run's difference from the baseline (the reference run), or with none ticked each projection's change since it starts;
 - a map of that difference in the final year;
 - the carbon fluxes, per year and by decade, and wetland methane when a run's wetlands released any;
 - the transitions, carbon by pool and land cover change;
@@ -1987,7 +1991,7 @@ Like Run Figures (section 5.6), it is a scenario of its own that depends on the 
 
 - **✕** (36) removes the run.
 - **Run** (37): pick the run from the drop-down. It lists the project's historical runs and projections, newest first, with their result Ids. For P26, pick the three projections: `[66]` SSP5-8.5, `[67]` SSP2-4.5 and `[65]` no climate.
-- **Baseline** (38): tick the run the others are compared with. Ticking one clears the others. For P26, tick the no-climate projection `[65]`. With none ticked, the first projection in the list is the baseline, and the page says so beside it.
+- **Baseline** (38): tick the run the others are compared with. Ticking one clears the others. For P26, tick the no-climate projection `[65]`. The page marks the ticked run as the reference run. With none ticked there is no reference run: each projection is compared with where it starts (its history's last year) and with the history's yearly rates (from lucasCore 2.3; before, the first projection in the list was the baseline).
 - **Colour** (39): **auto** takes the default palette (blue, orange, red, and so on, in list order). Click the swatch to choose a colour; right-click it to go back to auto.
 - **Label** (40): the name used in the figures' legends. Blank uses the scenario's name. For P26: `No Climate`, `CanESM ssp245` and `CanESM ssp585`.
 

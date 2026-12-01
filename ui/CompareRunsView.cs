@@ -35,7 +35,7 @@ namespace lucasCoreUI
         {
             this.SuspendLayout();
             var c = Column();
-            c.Controls.Add(Note("Choose the runs to compare: historical runs and projections of this project. Tick the baseline, the run the others are compared with (none ticked = the first projection). A projection's historical run is drawn in black up to the year the projection starts, and is added when it is not chosen. The scenario must depend on the runs' Build result."));
+            c.Controls.Add(Note("Choose the runs to compare: historical runs and projections of this project. Tick the baseline, the reference run the others are compared with (none ticked = no reference: each projection is compared with where it starts and with its history). A projection's historical run is drawn in black up to the year the projection starts, and is added when it is not chosen. The scenario must depend on the runs' Build result."));
             for (int k = 0; k < 6; k++) m_table.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             c.Controls.Add(m_table);
             var r = Row(); r.Controls.Add(m_add); c.Controls.Add(r);
@@ -142,8 +142,6 @@ namespace lucasCoreUI
             if (ids != m_shown) { Build(rows); m_shown = ids; }
             HashSet<int> chosen = new HashSet<int>(rows.Select(Rid));
             HashSet<int> hist = new HashSet<int>(rows.Select(r => StsimRuns.History(this.DataFeed.Project, Rid(r))).Where(h => h >= 0));
-            bool anyBase = rows.Any(r => r["Baseline"] != DBNull.Value && Convert.ToBoolean(r["Baseline"]));
-            DataRow first = rows.FirstOrDefault(r => !hist.Contains(Rid(r)));
             for (int i = 0; i < rows.Count; i++)
             {
                 DataRow r = rows[i]; int rid = Rid(r);
@@ -158,7 +156,7 @@ namespace lucasCoreUI
                 bas.Checked = r["Baseline"] != DBNull.Value && Convert.ToBoolean(r["Baseline"]); bas.Enabled = !isHist;
                 Color c = Color.Empty; if (r["Colour"] != DBNull.Value) try { c = ColorTranslator.FromHtml(Convert.ToString(r["Colour"])); } catch (Exception) { }
                 col.BackColor = c.IsEmpty ? SystemColors.Control : c; col.Text = c.IsEmpty ? "auto" : "";
-                role.Text = isHist ? "the history (black)" : (!anyBase && r == first) ? "the baseline (first projection)" : "";
+                role.Text = isHist ? "the history (black)" : bas.Checked ? "the reference run" : "";
             }
             HashSet<int> missing = new HashSet<int>(hist.Where(h => !chosen.Contains(h)));
             m_add.Enabled = m_runs.Any(i => !chosen.Contains(Convert.ToInt32(i.Key)));

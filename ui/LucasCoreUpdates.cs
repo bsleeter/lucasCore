@@ -495,6 +495,19 @@ namespace lucasCoreUI
             AddNamed(store, "stsim_TransitionMultiplierType", "TransitionMultiplierTypeId", "Fire: Climate", null, null, false);
         }
 
+        // ---- 2.3 (fire severity patches, to-do 2, 2026-12): the Fire page's two options for methods 1 and 2 with the fire years from the
+        // Projection Climate result (src/fire-severity.R): severity patches, and no high severity within a number of years of a high-severity
+        // fire, on rows of the multiplier type Fire: No High Severity After High Severity (defaults/stsim). The Fire Severity Patches output
+        // is a new table, which SyncroSim adds by itself. No apostrophe in the description ---------------------------------------------------
+        [Update(2.3, "lucasCore 2.3: fire severity patches - the Fire page choices of severity patches and no high severity soon after a high-severity fire, with its number of years, and the multiplier type the rule writes")]
+        public static void Update_2_300(DataStore store)
+        {
+            AddColumn(store, "lucasCore_FireOptions", "SeverityPatches", "INTEGER");
+            AddColumn(store, "lucasCore_FireOptions", "HighSeverityRule", "INTEGER");
+            AddColumn(store, "lucasCore_FireOptions", "HighSeverityGap", "INTEGER");
+            AddNamed(store, "stsim_TransitionMultiplierType", "TransitionMultiplierTypeId", "Fire: No High Severity After High Severity", null, null, false);
+        }
+
         // ---- 1.5 (wetland methane, 2026-11): wetland classes release part of what their soil and litter emit as CH4 (src/flows.R,
         // src/nonforest-solve.R). The rows are the ones defaults/stsim and defaults/stockflow gained (generated from them). The three
         // Wetland Methane sheets are new tables, which SyncroSim adds by itself. A library keeps running on its earlier Builds; the

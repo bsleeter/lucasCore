@@ -2,6 +2,59 @@
 
 Changes to lucasCore by version. Version numbers follow [Semantic Versioning](https://semver.org/).
 
+## 2.3.0 - 2026-12-01
+
+Projected fire can come in patches of high, medium and low severity, with no high severity soon after high severity. A
+comparison with no run ticked Baseline no longer makes the first projection the reference. Opening a library with 2.3.0 runs a
+library update (below). Both fire options stay off until a Projection Setup ticks them.
+
+### Added
+
+- **Severity patches** (stage 9, `src/fire-severity.R`; to-do 2). Methods 1 and 2 with the fire years from the Projection
+  Climate result. A new tick box on the Fire page makes high, medium and low severity come in patches within the fires instead
+  of cell by cell. The setup builds a fixed patch surface from the terrain, each cell's state class and age at the start, and
+  a random field at two scales (9.6 and 1.8 km). It splits that surface within each vegetation type at the type's own mix of
+  severity in the historical record. The weights leave each cell's chance of burning unchanged, so burned area holds, and
+  nothing is calibrated by runs.
+- **No high severity soon after high severity** (stage 9). A second tick box: a cell that burned at high severity cannot burn
+  at high severity again within **Years without high severity** (blank = 5). It can still burn at low or medium severity. The
+  count starts from the record's last high-severity fire in each cell, through the new transition multiplier type Fire: No High
+  Severity After High Severity on the high-severity member group.
+- **Fire Severity Patches** output (stage 9): the record's burned cells and mix, the rule's number of years and the cells
+  inside its window at the start.
+- In Southern Sierra Nevada (Pyrome 27, 2024-2033, five iterations), high severity was 14% of the burned area with the FSim
+  burn probability and 16% with historical rates, against 16% in the record. Each main vegetation type stayed near its own
+  record share (mixed conifer 20% and 22% against 20%; grass 3% against 3%). High-severity patches were more than 20 times
+  larger than without the option, and burned area stayed within 2%. The rule held: 1 cell of 6,108 burned at high severity
+  inside its window. `dev/fire-severity-patches/` holds the analysis and a fast fire test (stage 9 alone and 10 projection
+  years, about 30 minutes).
+
+### Changed
+
+- **Compare Runs** (stage 14): with no run ticked Baseline there is no reference run. Each projection is compared with where
+  it starts (its history's last year) and with the history's yearly rates. The figures show carbon change since the start, the
+  carbon maps at the start and each projection's change, and the history's and each projection's average annual probability
+  of change side by side. Until now the first projection listed became the baseline, which made one climate future the
+  reference of another. The Compare Runs page and the output columns say "reference run".
+
+### Fixed
+
+- **Wood products** (stage 18): a forest type group of one wood type, such as western white pine, lost its harvested carbon.
+  The absent wood type's blank gravity turned its share into NA, and stage 18's balance check then stopped the run. A share of
+  0 or 1 is now taken as it is, and a blank that the removal does need stops the run with the region and group named.
+
+### Library update
+
+- Update 2.3 adds the Fire page's SeverityPatches, HighSeverityRule and HighSeverityGap columns and the transition multiplier
+  type Fire: No High Severity After High Severity. The Fire Severity Patches output is a new table, which SyncroSim adds.
+
+### Not yet done
+
+- The severity options are tested in Pyrome 27 only, over 10 projection years.
+- Method 3 (lucasFireC2F seasons) keeps its own severity.
+- Disturbed classes burn at less high severity than in the record (11% to 15% against 22%); they are a small class in
+  Pyrome 27.
+
 ## 2.2.0 - 2026-11-27
 
 Projected fire can follow the climate of each projection year, and the Run Figures are reworked. Opening a library with 2.2.0
