@@ -2,6 +2,14 @@
 
 Changes to lucasCore by version. Version numbers follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+
+- **SyncroSim 3.2.1 or later** (`package.xml` minSyncroSimVersion, was 3.1.29). Releases are built under SyncroSim 3.2.1, and
+  the package records the version it was built for, so the minimum now matches it. A library opened under 3.2.1 also takes
+  SyncroSim's own core update to 3.2.
+
 ## 2.3.0 - 2026-12-01
 
 Projected fire can come in patches of high, medium and low severity, with no high severity soon after high severity. A

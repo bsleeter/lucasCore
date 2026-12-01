@@ -18,7 +18,7 @@ It is for modelers who know SyncroSim's basics (libraries, projects, scenarios, 
 - **Names.** Scenarios are named `<area> - <step>`, for example `P26 Northern Sierra Nevada - Build`, `P26 Northern Sierra Nevada - Historical 1985-2023`, `P26 Northern Sierra Nevada - Projection Setup`. SyncroSim names results after their parent with a run time stamp.
 - **Result IDs.** Dependencies point at results, not at the scenarios that made them. Write down each result's ID as you go; later steps ask for them.
 - **Preparation and runs.** lucasCore scenarios come in two kinds. Preparation scenarios run lucasCore stages and write the inputs a model needs (the Build, the Projection Setup). Runs are ST-Sim alone, with dependencies that supply every input (the historical run, each projection). Real runs are always stand-alone in this way.
-- **Package version.** Written for lucasCore 1.1 on SyncroSim 3.1.29 with ST-Sim 4.5.4. lucasCore needs SyncroSim 3.1.29 or later, the version it is tested on.
+- **Package version.** Written for lucasCore 1.1 on SyncroSim 3.1.29 with ST-Sim 4.5.4. lucasCore needs SyncroSim 3.2.1 or later (lucasCore 2.3.0 and earlier: 3.1.29 or later).
 
 **The workflow in one line.** Data Download (stage 15, once per region) → Build (stages 1-8) → Historical run (ST-Sim) → Projection Setup (stages 9-10, with the hand-over from the historical run) → Projections (ST-Sim, as many as needed).
 
