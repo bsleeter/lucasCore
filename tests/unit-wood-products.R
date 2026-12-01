@@ -155,6 +155,14 @@ check("an asymmetric triangle too", { Fa <- function(x) if (x <= 1) (x - tri[1])
 set.seed(3); r <- wp_rtri(2e5, wp_triangle(0.85, 1, 1.15, 0.9))
 check("sampled draws hit the bounds' 5% and 95%", abs(mean(r < 0.85) - 0.05) < 0.003 && abs(mean(r > 1.15) - 0.05) < 0.003)
 check("the land-clearing share stays within 0 and 1 in every draw", { d <- wp_draws(P, n = 500, seed = 2); all(d$lcu >= 0 & d$lcu <= 1) && abs(mean(d$lcu) - 0.5) < 0.03 })
+# a group of one wood type: Western white pine is all softwood and leaves the hardwood gravity blank; its carbon must all go in
+# (Pyrome 27, 2026-11-27: 656 Mg C of it fell out as NA and stage 18's balance check stopped the run)
+wwp <- wp_split(data.table(Iteration = 1L, Year = 2025L, Region = c("PSW", "RMN", "RMS", "PWE"), ForestType = "Forest: Western White Pine Group", Cause = "Harvest", Carbon = 100), P)
+check("an all-softwood group keeps all its carbon, all of it softwood", nrow(wwp) > 0 && !anyNA(wwp$Carbon) && abs(sum(wwp$Carbon) - 400) < 1e-9 && all(wwp$Wood == "SW"))
+Pb <- P; Pb$growing <- copy(P$growing)[Region == "PSW" & ForestTypeGroup == "Douglas-fir", SoftwoodSpecificGravity := NA]
+check("a blank the removal needs stops with the region and group named",
+      inherits(e <- tryCatch(wp_split(data.table(Iteration = 1L, Year = 2025L, Region = "PSW", ForestType = "Forest: Douglas-fir Group", Cause = "Harvest", Carbon = 100), Pb), error = identity), "error") &&
+      grepl("PSW Douglas-fir", conditionMessage(e)))
 source(file.path("src", "wood-products-run.R"))
 check("every end use has a figure label", all(unique(read.csv(file.path("defaults", "wood-products", "end-use-half-lives.csv"))$EndUse) %in% names(WP_ENDUSE_LABELS)))
 

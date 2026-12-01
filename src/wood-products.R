@@ -208,9 +208,13 @@ wp_split <- function(rem, P) {
   if (any(miss)) { unmatched <- unique(c(unmatched, rem[miss & Group != "", paste(Region, Group)]))
     a <- avg[match(rem$Region[miss], avg$Region)]; for (k in names(avg)[-1]) data.table::set(rem, which(miss), k, a[[k]]) }
   if (rem[, anyNA(sf)]) stop("a region has no average growing-stock row")
-  # softwood share of the carbon: volume share x specific gravity
-  rem[, swc := data.table::fcase(!is.na(Wood), as.numeric(Wood == "SW"), WoodFix == "SW", 1, WoodFix == "HW", 0,
+  # softwood share of the carbon: volume share x specific gravity. A group of one wood type leaves the other's gravity blank (Smith
+  # Table 4: Western white pine has no hardwood), and 0 x NA is NA in R, so a share of 0 or 1 is taken as it is
+  rem[, swc := data.table::fcase(!is.na(Wood), as.numeric(Wood == "SW"), WoodFix == "SW", 1, WoodFix == "HW", 0, sf >= 1, 1, sf <= 0, 0,
                                  default = sf * sgS / (sf * sgS + (1 - sf) * sgH))]
+  bad <- rem[is.na(swc) | is.na(sawS) & swc > 0 | is.na(sawH) & swc < 1, unique(paste(Region, data.table::fifelse(Group == "", "(region average)", Group)))]
+  if (length(bad)) stop("the growing-stock table leaves a share or gravity blank that this removal needs: ", paste(bad, collapse = ", "))
+  rem[swc >= 1, sawH := 0][swc <= 0, sawS := 0]   # the absent wood type's sawtimber share, which may be blank too
   out <- data.table::rbindlist(list(
     rem[, .(Iteration, Year, Region, Wood = "SW", LogSize = "Sawlog", Cause, Source, Carbon = Carbon * swc * sawS)],
     rem[, .(Iteration, Year, Region, Wood = "SW", LogSize = "Pulpwood", Cause, Source, Carbon = Carbon * swc * (1 - sawS))],
