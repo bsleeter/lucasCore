@@ -8,7 +8,8 @@
 # Export > LUCAS Core > Compare Figures saves them all to a folder.
 # Its own scenario: depends on the runs' Build result (the grid). A run that is another listed run's historical run (its Projection
 # Setup's Projection Start) is drawn as the history in black, and a projection's historical run is added when it is not listed. The
-# baseline is the run ticked Baseline, else the first projection listed; the others are differenced against it. Runs that stage 18
+# reference is the run ticked Baseline, and the others are differenced against it; with none ticked, the projections are compared with
+# where they start (the history's last year) and with the history's yearly rates. Runs that stage 18
 # (Wood Products) has followed get the wood products figure and summary columns (a history takes its projection's when it has none).
 # =============================================================================
 source(file.path(rsyncrosim::ssimEnvironment()$PackageDirectory, "src", "shared.R"))
@@ -25,7 +26,8 @@ bad <- setdiff(runs$RunScenarioId, have)
 if (length(bad)) fail("Compare Runs: result %s has no ST-Sim output: list result scenarios of historical runs or projections", paste(bad, collapse = ", "))
 R <- tryCatch(compare_runs(lib_file, runs), error = function(e) fail("Compare Runs: %s", conditionMessage(e)))
 for (r in R) say("Run %d (%s): %d-%d, %d iteration(s)%s", r$rid, r$label, r$X$years[1], r$X$years[2], r$X$nit,
-                 if (r$hist) ", the history" else if (r$base) ", the baseline" else "")
+                 if (r$hist) ", the history" else if (r$base) ", the reference" else "")
+if (!any(vapply(R, `[[`, TRUE, "base"))) say("No run ticked Baseline: no reference run; the projections are compared with where they start%s", if (any(vapply(R, `[[`, TRUE, "hist"))) " and with the history's yearly rates" else "")
 w <- vapply(R, function(r) !is.null(r$X$wp), TRUE)
 if (any(w)) say("Wood products (stage 18) on %s%s", paste(vapply(R[w], function(r) sprintf("%d (result %d)", r$rid, attr(r$X$wp, "scenario")), ""), collapse = ", "),
                 if (all(w)) "" else sprintf("; none on %s: run stage 18 on it to add it", paste(vapply(R[!w], function(r) sprintf("%d", r$rid), ""), collapse = ", "))) else
@@ -50,7 +52,7 @@ if (!is.null(Cc)) { for (i in seq_len(nrow(Cc))) say("%s: %.0f%% of the carrying
   tryCatch(write_ds(Cc, "OutputCompareCapacity"), error = function(e) say("Compare Carbon Against Capacity not written (%s): reopen the library in SyncroSim Studio so it adds the table", conditionMessage(e))) }
 say("%d figures drawn (%s)", nrow(res), paste(res$Title, collapse = "; "))
 for (i in seq_len(nrow(S))) say("%s: %.1f to %.1f Tg C (%+.1f)%s", S$Label[i], S$CarbonStart[i], S$CarbonEnd[i], S$CarbonChange[i],
-                                 if (is.na(S$VsBaseline[i])) "" else sprintf(", %+.1f against the baseline", S$VsBaseline[i]))
+                                 if (is.na(S$VsBaseline[i])) "" else sprintf(", %+.1f against the reference", S$VsBaseline[i]))
 progressBar()
 check(STAGE, "figures drawn", nrow(res) > 0, sprintf("%d PNG of %d runs", nrow(res), length(R)))
 check(STAGE, "every figure file was written", nrow(res) > 0 && all(file.exists(res$FileName)), paste(basename(res$FileName[!file.exists(res$FileName)]), collapse = "; "))

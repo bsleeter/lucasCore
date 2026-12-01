@@ -177,12 +177,12 @@ compare_capacity <- function(R, C) {
   if (is.null(C)) return(NULL)
   S <- lapply(R, function(r) capacity_series(r$X$stocks, C$total, C$upper_total)); if (any(vapply(S, is.null, TRUE))) return(NULL)
   b <- which(vapply(R, function(r) isTRUE(r$base), TRUE))[1]; at <- function(d, y, k) { v <- d[[k]][d$Timestep == y]; if (length(v)) v[1] else NA_real_ }
-  be <- at(S[[b]], R[[b]]$X$years[2], "RealisedShare")
+  be <- if (is.na(b)) NA_real_ else at(S[[b]], R[[b]]$X$years[2], "RealisedShare")   # (no reference run ticked: no difference)
   data.table::rbindlist(lapply(seq_along(R), function(i) { r <- R[[i]]; d <- S[[i]]; y0 <- r$X$years[1]; y1 <- r$X$years[2]
     sp <- capacity_year(C, r$X$sc1, r$X$hl1, r$X$sc_list); sp <- if (is.null(sp)) setNames(rep(NA_real_, length(CAPACITY_CAUSES)), CAPACITY_CAUSES) else sp$split
     cbind(data.table::data.table(RunScenarioId = r$rid, Label = r$label, Role = if (r$hist) "History" else if (r$base) "Baseline" else "Run", StartYear = y0, EndYear = y1,
       Capacity = C$total, UpperBound = C$upper_total, StockStart = at(d, y0, "Stock"), StockEnd = at(d, y1, "Stock"), ShareStart = at(d, y0, "RealisedShare"), ShareEnd = at(d, y1, "RealisedShare"),
-      DeficitEnd = at(d, y1, "Deficit"), VsBaseline = if (r$hist || r$base || y1 != R[[b]]$X$years[2]) NA_real_ else at(d, y1, "RealisedShare") - be),
+      DeficitEnd = at(d, y1, "Deficit"), VsBaseline = if (is.na(b) || r$hist || r$base || y1 != R[[b]]$X$years[2]) NA_real_ else at(d, y1, "RealisedShare") - be),
       data.table::as.data.table(as.list(setNames(unname(sp), CAPACITY_CAUSE_COLS)))) })) }
 
 # ---- the Build side (stage 8) -----------------------------------------------------------------------------------------------

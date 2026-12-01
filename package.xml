@@ -1376,7 +1376,7 @@
 		<!-- stage 14: one row per run compared - its live biomass, dead wood and litter against the Build's carbon capacity -->
 		<column name="RunScenarioId" displayName="Run (result scenario Id)" dataType="Integer"/>
 		<column name="Label" dataType="String"/>
-		<column name="Role" displayName="Role (History, Baseline or Run)" dataType="String"/>
+		<column name="Role" displayName="Role (History, Baseline = the reference run, or Run)" dataType="String"/>
 		<column name="StartYear" dataType="Integer"/>
 		<column name="EndYear" dataType="Integer"/>
 		<column name="Capacity" displayName="Carbon Capacity (Tg C)" dataType="Double"/>
@@ -1386,7 +1386,7 @@
 		<column name="ShareStart" displayName="Share of the Capacity, start (%)" dataType="Double" format="0.0"/>
 		<column name="ShareEnd" displayName="Share of the Capacity, end (%)" dataType="Double" format="0.0"/>
 		<column name="DeficitEnd" displayName="Deficit, end (Tg C)" dataType="Double"/>
-		<column name="VsBaseline" displayName="Share of the Capacity at the end, minus the baseline's (percentage points)" dataType="Double" isOptional="True"/>
+		<column name="VsBaseline" displayName="Share of the Capacity at the end, minus the reference run's (percentage points; blank: no reference)" dataType="Double" isOptional="True"/>
 		<column name="DeficitLandUse" displayName="End Deficit on Developed and Farmed Land (Tg C; from the maps)" dataType="Double" isOptional="True"/>
 		<column name="DeficitCover" displayName="End Deficit on Natural Non-Forest Land on Forest Potential (Tg C)" dataType="Double" isOptional="True"/>
 		<column name="DeficitDisturbed" displayName="End Deficit on Disturbed Land Waiting to Return (Tg C)" dataType="Double" isOptional="True"/>
@@ -1424,7 +1424,7 @@
 		<column name="RunScenarioId" displayName="Run (result scenario Id)" dataType="Integer"/>
 		<column name="Label" displayName="Label (blank = the scenario's name)" dataType="String" isOptional="True"/>
 		<column name="Colour" displayName="Colour (#rrggbb; blank = the default palette)" dataType="String" isOptional="True"/>
-		<column name="Baseline" displayName="Baseline (the run the others are compared with; none ticked = the first projection)" dataType="Boolean" isOptional="True"/>
+		<column name="Baseline" displayName="Baseline (the reference run the others are compared with; none ticked = no reference: each projection against its start and the history)" dataType="Boolean" isOptional="True"/>
 	</dataSheet>
 
 	<dataSheet name="OutputCompareFigure" displayName="Compare Figures (PNG)" viewClassName="lucasCoreUI.CompareFigureView" viewClassAssembly="lucasCoreUI">
@@ -1439,13 +1439,13 @@
 		<!-- stage 14: one row per run compared - carbon stocks (Tg C) and mean annual fluxes over the run (Tg C/yr) -->
 		<column name="RunScenarioId" displayName="Run (result scenario Id)" dataType="Integer"/>
 		<column name="Label" dataType="String"/>
-		<column name="Role" displayName="Role (History, Baseline or Run)" dataType="String"/>
+		<column name="Role" displayName="Role (History, Baseline = the reference run, or Run)" dataType="String"/>
 		<column name="StartYear" dataType="Integer"/>
 		<column name="EndYear" dataType="Integer"/>
 		<column name="CarbonStart" displayName="Total ecosystem carbon, start (Tg C)" dataType="Double"/>
 		<column name="CarbonEnd" displayName="Total ecosystem carbon, end (Tg C)" dataType="Double"/>
 		<column name="CarbonChange" displayName="Change (Tg C)" dataType="Double"/>
-		<column name="VsBaseline" displayName="End, minus the baseline's (Tg C)" dataType="Double" isOptional="True"/>
+		<column name="VsBaseline" displayName="End, minus the reference run's (Tg C; blank: no reference)" dataType="Double" isOptional="True"/>
 		<column name="BiomassChange" displayName="Live biomass change (Tg C)" dataType="Double" isOptional="True"/>
 		<column name="DomSoilChange" displayName="Dead wood, litter and soil change (Tg C)" dataType="Double" isOptional="True"/>
 		<column name="NPP" displayName="Mean net primary productivity (Tg C/yr)" dataType="Double" isOptional="True"/>
@@ -1486,7 +1486,7 @@
 		<!-- stage 14: one row per run compared - transition areas over the run and the change in forest and developed area (km2) -->
 		<column name="RunScenarioId" displayName="Run (result scenario Id)" dataType="Integer"/>
 		<column name="Label" dataType="String"/>
-		<column name="Role" displayName="Role (History, Baseline or Run)" dataType="String"/>
+		<column name="Role" displayName="Role (History, Baseline = the reference run, or Run)" dataType="String"/>
 		<column name="StartYear" dataType="Integer"/>
 		<column name="EndYear" dataType="Integer"/>
 		<column name="Fire" displayName="Burned (km2, summed over the years)" dataType="Double"/>
@@ -1950,6 +1950,7 @@
 		<dataSheet name="OutputLandUseDemand" type="Output"/>
 		<dataSheet name="OutputFireSize" type="Output"/>
 		<dataSheet name="OutputFireSlope" type="Output"/>
+		<dataSheet name="OutputFireSeverity" type="Output"/>
 		<dataSheet name="stsim_TransitionSizeDistribution" type="Both"/>
 		<dataSheet name="stsim_TransitionSizePrioritization" type="Both"/>
 		<dataSheet name="stsim_TransitionSpatialInitiationMultiplier" type="Both"/>
@@ -2239,6 +2240,7 @@
 					<item name="OutputFuelTreatment"/>
 					<item name="OutputFireSize"/>
 					<item name="OutputFireSlope"/>
+					<item name="OutputFireSeverity"/>
 					<item name="OutputSuitability"/>
 					<item name="OutputSuitabilityCurve"/>
 					<item name="OutputSuitabilityMap"/>
