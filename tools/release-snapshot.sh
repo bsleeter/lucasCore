@@ -70,7 +70,7 @@ grep -rIln 'claude\.ai/' "${TEXT[@]}" . | report "links to private Claude docume
 grep -rIlE 'github\.com/[A-Za-z0-9_-]+/lucasCore|\.github\.io/lucasCore' "${TEXT[@]}" . | grep -v '^\./tools/release-snapshot\.sh' | report "links to the old GitHub repository"
 for f in README.md code.json LICENSE.md DISCLAIMER.md CHANGELOG.md CONTRIBUTING.md; do [ -f "$f" ] || echo "missing $f" ; done | report "required files"
 # Files the software relies on must not name a dev/ file this snapshot leaves out. A number range such as dev/fia/22-24 names scripts; the fits file is made by a script that ships.
-grep -rIoE '\bdev/[a-z]+(/[A-Za-z0-9_.-]+)*' src defaults tools docs/carbon-assumptions.md docs/carbon-build-process.md README.md 2>/dev/null | grep -vE '^tools/release-|dev/(libs|null)\b' \
+grep -rIoE 'dev/[a-z][a-z-]*(/[A-Za-z0-9_.-]+)*' src defaults tools docs/carbon-assumptions.md docs/carbon-build-process.md README.md 2>/dev/null | grep -vE '^tools/release-|dev/(libs|null)\b' \
   | while IFS=: read -r src ref; do r="${ref%.}"; case "$r" in dev/climate/itrdb-full-site-fits.csv) continue ;; esac; [ -e "$r" ] && continue; b="${r##*/}"; printf '%s\n' "$b" | grep -qE '^[0-9]+-[0-9]+$' && continue; echo "$src -> $r"; done | sort -u | report "references to dev/ files this snapshot leaves out"
 
 echo "files: $(find . -type f | wc -l)  size: $(du -sh . | cut -f1)  images to check by eye: $(find . -name '*.png' | wc -l)"
