@@ -260,21 +260,35 @@ write_stsim <- function(x, name, target = scn, ...) saveDatasheet(target, int_co
 # (<library>.temp/MultiProc/Scenario-N/tK/Job-1.ssim), whose .data folder holds no other scenario's files (found 2026-10-23:
 # Projection Start could not find the historical run's maps)
 main_library <- function() sub("\\.temp[/\\\\]MultiProc[/\\\\].*$", "", normalizePath(env$LibraryFilePath, winslash = "/", mustWork = FALSE))
+# the id of the result being written, in the library the user opened (main_library()). In a multiprocessing job the scenario is 1 of the
+# job's copy, and the result's own id is the job folder's (<library>.temp/MultiProc/Scenario-<id>/...). Found 2026-12-02: Projection
+# Climate results run side by side looked up scenario 1's parent, found no dependencies and stopped ("CO2 fertilization: no dependency
+# has flow multipliers", or Sea Level's missing Projection Setup). path: the library file the run writes to
+job_scenario_id <- function(path) { m <- regmatches(path, regexec("\\.temp[/\\\\]MultiProc[/\\\\]Scenario-([0-9]+)[/\\\\]", path))[[1]]
+  if (length(m) == 2) as.integer(m[2]) else NA_integer_ }
+run_scenario_id <- function() { id <- job_scenario_id(normalizePath(env$LibraryFilePath, winslash = "/", mustWork = FALSE))
+  if (is.na(id)) rsyncrosim::scenarioId(scn) else id }
 
 # the dependency ids of the scenario being run, in priority order. A run writes into a result scenario that lists no dependencies of its
 # own (found 2026-10-30: dependency(scn) was empty inside stage 11), so they are read from its parent, the scenario the user ran
 run_dependencies <- function() {
-  d <- suppressWarnings(as.integer(rsyncrosim::dependency(scn)$ScenarioId)); if (length(d)) return(d)
-  L <- ssimLibrary(main_library()); s <- as.data.table(rsyncrosim::scenario(L, summary = TRUE))
-  p <- if ("ParentId" %in% names(s)) s[ScenarioId == rsyncrosim::scenarioId(scn), ParentId] else NA
-  if (length(p) != 1 || is.na(p)) return(integer(0))
-  d <- as.data.table(rsyncrosim::dependency(rsyncrosim::scenario(L, p))); if (nrow(d)) as.integer(d[order(Priority), ScenarioId]) else integer(0) }
+  d <- suppressWarnings(as.integer(rsyncrosim::dependency(scn)$ScenarioId)); if (length(d)) return(structure(d, from = "the result"))
+  me <- run_scenario_id(); L <- ssimLibrary(main_library()); s <- as.data.table(rsyncrosim::scenario(L, summary = TRUE))
+  p <- if ("ParentId" %in% names(s)) s[ScenarioId == me, ParentId] else NA
+  if (length(p) != 1 || is.na(p)) return(structure(integer(0), from = sprintf("no parent found for result %d%s", me, if ("ParentId" %in% names(s)) "" else " (SyncroSim's scenario list has no ParentId)")))
+  d <- as.data.table(rsyncrosim::dependency(rsyncrosim::scenario(L, p)))
+  structure(if (nrow(d)) as.integer(d[order(Priority), ScenarioId]) else integer(0), from = sprintf("scenario %d, the one run", p)) }
+# the dependencies run_dependencies() found, for a message: where they came from and each one's id and name
+dependency_note <- function() { d <- tryCatch(run_dependencies(), error = function(e) structure(integer(0), from = conditionMessage(e)))
+  if (!length(d)) return(sprintf("dependencies found: none (%s)", attr(d, "from")))
+  s <- tryCatch(as.data.table(rsyncrosim::scenario(ssimLibrary(main_library()), summary = TRUE)), error = function(e) data.table(ScenarioId = integer(), Name = character()))
+  sprintf("dependencies found (from %s): %s", attr(d, "from"), paste(sprintf("%d %s", d, s$Name[match(d, s$ScenarioId)]), collapse = "; ")) }
 
 # a file a sheet names (fn), where it is: as given, else under this scenario's or one of its dependencies' folders for the sheet in
 # the library's data folder (a stage rerun on its own reads a dependency's sheet, whose file stays in the dependency's folder); NA
 # when it is in none
 dependency_file <- function(fn, sheet) { if (is.null(fn) || !length(fn) || is.na(fn[1])) return(NA_character_); fn <- fn[1]; if (file.exists(fn)) return(fn)
-  p <- file.path(paste0(main_library(), ".data"), sprintf("Scenario-%d", c(rsyncrosim::scenarioId(scn), run_dependencies())), sheet, basename(fn))
+  p <- file.path(paste0(main_library(), ".data"), sprintf("Scenario-%d", c(run_scenario_id(), run_dependencies())), sheet, basename(fn))
   if (any(file.exists(p))) p[file.exists(p)][1] else NA_character_ }
 # the Build's Carbon Capacity Maps row with each file where it is (src/capacity.R; stages 13 and 14 read it from the Build result they
 # depend on); no rows when the Build has none

@@ -32,7 +32,7 @@ sa <- sheet("StudyArea")
 # site productivity (to-do 35): stage 8's multiplier map and stage 5's site class shares, when the Build has them. A file path that is
 # not there is looked up by name in this scenario's and its dependencies' folders (stage 12 may be its own scenario on a Build result)
 find_file <- function(fn, sheet) { if (!length(fn) || is.na(fn) || file.exists(fn)) return(as.character(fn)[1])
-  ids <- c(rsyncrosim::scenarioId(scn), run_dependencies())
+  ids <- c(run_scenario_id(), run_dependencies())
   p <- file.path(paste0(main_library(), ".data"), sprintf("Scenario-%d", ids), sheet, basename(fn)); p <- p[file.exists(p)]; if (length(p)) p[1] else NA_character_ }
 fsm_all <- as.data.table(datasheet(scn, "stsim_FlowSpatialMultiplier", optional = TRUE, lookupsAsFactors = FALSE))
 if (!"FlowMultiplierTypeId" %in% names(fsm_all)) fsm_all <- data.table(FlowMultiplierTypeId = character(), FlowGroupId = character(), Timestep = integer(), MultiplierFileName = character())
@@ -80,7 +80,7 @@ I <- list(strata = list(prim, opt_rast(ic$SecondaryStratumFileName[1]), opt_rast
           nf_maps = nf_maps, crop_mix = crop_mix, nf_growth = nf_growth, crop_yield = crop_yield, fire_maps = fire_maps, start_maps = start_maps,
           age_dist = tryCatch(sheet("OutputStandAgeDistribution"), error = function(e) NULL),   # (a Build made before it has none)
           label = study_label(sa), years = c(opt$StartYear[1], opt$EndYear[1]),
-          result = rsyncrosim::scenarioId(scn))
+          result = run_scenario_id())
 progressBar()
 
 out <- file.path(TD(), "BuildFigures")

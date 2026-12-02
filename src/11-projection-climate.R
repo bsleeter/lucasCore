@@ -248,7 +248,7 @@ if (slo$on) {
       if (nrow(z) && any(z$Timestep > y1 + 1L, na.rm = TRUE)) { dep_tsm <- z[, MultiplierFileName := full_path(MultiplierFileName, id, "stsim_TransitionSpatialMultiplier")]; setup_id <- id } }
     if (is.null(nlcd)) { z <- as.data.table(datasheet(S0, ds("OutputNlcdAnnual"), optional = TRUE, lookupsAsFactors = FALSE))
       if (nrow(z)) nlcd <- z[, FileName := full_path(FileName, id, ds("OutputNlcdAnnual"))] } }
-  if (is.null(dep_tsm)) fail("Sea Level: add the Projection Setup result to this scenario's dependencies, below the Build result: its transition spatial multipliers are carried into this result, whose own rows would otherwise hide them")
+  if (is.null(dep_tsm)) fail("Sea Level: add the Projection Setup result to this scenario's dependencies, below the Build result: its transition spatial multipliers are carried into this result, whose own rows would otherwise hide them. %s", dependency_note())
   scl <- stsim_list("StateClass"); sid <- function(n) as.integer(scl$Id[match(n, scl$Name)])
   tr <- dependency_rows("stsim_Transition"); if (is.null(tr)) fail("Sea Level: no dependency has transition pathways: depend on a Build result")
   wc_groups <- unique(dep_tsm[grepl("^WaterChange-", basename(MultiplierFileName)) | TransitionGroupId %in% SLR$groups, TransitionGroupId])
@@ -318,7 +318,7 @@ if (nrow(out$rows) && "Climate" %in% stsim_list("FlowMultiplierType")$Name) out$
 spm <- dependency_multipliers(c("Site Productivity", "Grass and Shrub Productivity", "Cropland Productivity", "Crop Harvest", "Crop Mix", "Tidal Marsh Productivity", "Marsh Salinity"))
 spv <- opt$SiteProductivity[1]
 if (is.null(spm) && !is.null(spv) && !is.na(spv) && (identical(suppressWarnings(as.integer(spv)), 2L) || startsWith(as.character(spv), "TreeMap")))
-  fail("Site Productivity is on in the Build Options, but no dependency has its flow multiplier: depend on a Build result that ran stage 8")
+  fail("Site Productivity is on in the Build Options, but no dependency has its flow multiplier: depend on a Build result that ran stage 8. %s", dependency_note())
 if (!is.null(spm)) { out$rows <- rbind(out$rows, spm[, intersect(names(spm), c("Iteration", "Timestep", "FlowGroupId", "FlowMultiplierTypeId", "MultiplierFileName")), with = FALSE], fill = TRUE)
   say("%s: the Build's flow multiplier carried over (%s)", paste(unique(spm$FlowMultiplierTypeId), collapse = " and "), paste(unique(spm$FlowGroupId), collapse = ", ")) }
 if (nrow(out$rows)) write_stsim(out$rows, "FlowSpatialMultiplier")
@@ -331,7 +331,7 @@ if (!is.null(mcl) || !is.null(fcl)) { saveDatasheet(scn, as.data.frame(int_cols(
 if (!is.null(co2)) {
   # the Build's flow multipliers (stage 3: every carbon rate) come along, or this result's CO2 rows would hide them
   bfm <- dependency_rows("stsim_FlowMultiplier")
-  if (is.null(bfm)) fail("CO2 fertilization: no dependency has flow multipliers (stage 3): depend on a Build result")
+  if (is.null(bfm)) fail("CO2 fertilization: no dependency has flow multipliers (stage 3): depend on a Build result (the one with @ in its name, not the Build scenario). %s", dependency_note())
   if ("FlowMultiplierTypeId" %in% names(bfm)) bfm <- bfm[is.na(FlowMultiplierTypeId) | FlowMultiplierTypeId != "CO2"]
   bfm <- bfm[, setdiff(names(bfm), c("FlowMultiplierId", "ScenarioId")), with = FALSE]
   say("Flow multipliers: the Build's %d rows carried over, with %d CO2 rows", nrow(bfm), nrow(co2$rows))

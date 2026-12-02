@@ -22,7 +22,10 @@ RS_VERSION <- 4L; RS_SHEET <- "OutputBuildStage"; RS_FILE <- "\001file|"
 # then drops stage 5's file from the result): a record keeps these files itself, so the stage can still be copied
 RS_KEEP <- "stsim_InitialConditionsSpatial"
 
-rs_me <- function() rsyncrosim::scenarioId(scn)   # the result being written
+# the result being written, by its id in the library the user opened (in a multiprocessing job, not the job copy's 1: shared.R)
+rs_me <- function() if (exists("run_scenario_id", mode = "function")) run_scenario_id() else rsyncrosim::scenarioId(scn)
+# the scenario object being run is scenario 1 of a multiprocessing job's copy: a call on it is a call on this result
+rs_me_local <- function() tryCatch(rsyncrosim::scenarioId(scn), error = function(e) rs_me())
 rs_off <- function(why) { if (.rs$ok) .rs$why <- why; .rs$ok <- FALSE; invisible() }
 rs_md5 <- function(p) vapply(p, function(f) { i <- file.info(f); k <- paste(f, i$size, as.numeric(i$mtime)); v <- .rs$md5[[k]]
   if (is.null(v)) { v <- unname(tools::md5sum(f)); assign(k, v, envir = .rs$md5) }; v }, "", USE.NAMES = FALSE)
@@ -42,7 +45,7 @@ rs_hash <- function(x, name) { x <- as.data.frame(x, stringsAsFactors = FALSE)
   rownames(x) <- NULL; digest::digest(x, algo = "md5") }
 
 rs_scope <- function(obj) { cl <- class(obj)[1]
-  if (cl == "Scenario") { id <- rsyncrosim::scenarioId(obj); if (id == rs_me()) "scn" else sprintf("scenario:%d", id) }
+  if (cl == "Scenario") { id <- rsyncrosim::scenarioId(obj); if (id == rs_me_local()) "scn" else sprintf("scenario:%d", id) }
   else if (cl == "Project") "prj" else if (cl == "SsimLibrary") "lib" else NA_character_ }
 rs_object <- function(scope) if (scope == "scn") scn else if (scope == "prj") prj else if (scope == "lib") lib else
   rsyncrosim::scenario(rsyncrosim::ssimLibrary(main_library()), as.integer(sub("scenario:", "", scope)))

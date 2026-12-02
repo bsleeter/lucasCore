@@ -19,7 +19,7 @@ if (!length(id)) fail("no Build result: add the Build result as this scenario's 
 if (length(id) > 1) say("%d results among the dependencies: the record describes the first, %d", length(id), id[1])
 progressBar()
 
-r <- md_write_record(main_library(), id[1], file.path(TD(), "ModelRecord"), pkg_file("defaults", "metadata"), sprintf("model-record-%d.xml", id[1]), info_scenario = rsyncrosim::scenarioId(scn))
+r <- md_write_record(main_library(), id[1], file.path(TD(), "ModelRecord"), pkg_file("defaults", "metadata"), sprintf("model-record-%d.xml", id[1]), info_scenario = run_scenario_id())
 m <- r$mp; x <- r$content; bad <- if (is.null(m)) 0L else sum(m$Level == "Error")
 mp <- if (is.null(m)) "not run: mp not found (set it on the Data Sources page)" else paste(c(sprintf("%d errors, %d warnings", bad, sum(m$Level == "Warning")), head(m$Message, 5)), collapse = "; ")
 say("Model record: %s for Build result %d, %d lineage sources, %d process steps; mp %s", basename(r$file), id[1], length(x$quality$sources), length(x$quality$steps), mp)

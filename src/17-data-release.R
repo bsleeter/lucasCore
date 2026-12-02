@@ -28,7 +28,7 @@ if (dir.exists(out) && length(list.files(out))) fail("Data Release: %s already h
 progressBar()
 
 r <- tryCatch(rl_release(lib, id[1], unique(na.omit(runs$RunScenarioId)), out, pkg_file("defaults", "metadata"), every = as.integer(every),
-                         console = file.path(rsyncrosim::filepath(rsyncrosim::session()), "SyncroSim.Console.exe"), say = function(m) say("%s", m), info_scenario = rsyncrosim::scenarioId(scn)),
+                         console = file.path(rsyncrosim::filepath(rsyncrosim::session()), "SyncroSim.Console.exe"), say = function(m) say("%s", m), info_scenario = run_scenario_id()),
               error = function(e) fail("Data Release: %s", conditionMessage(e)))
 progressBar()
 

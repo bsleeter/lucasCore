@@ -127,7 +127,7 @@ if (site_on) {
   if (!"Site Productivity" %in% stsim_list("FlowMultiplierType")$Name) fail("Site Productivity: the library has no Flow Multiplier Type 'Site Productivity' - run tools/sync-library.R on it")
   # the share maps sit in this result's folder, or in a dependency's when only stage 8 is rerun
   fpath <- function(fn) { if (file.exists(fn)) return(fn)
-    p <- file.path(paste0(main_library(), ".data"), sprintf("Scenario-%d", c(scenarioId(scn), run_dependencies())), ds("OutputSiteClassMap"), basename(fn))
+    p <- file.path(paste0(main_library(), ".data"), sprintf("Scenario-%d", c(run_scenario_id(), run_dependencies())), ds("OutputSiteClassMap"), basename(fn))
     if (any(file.exists(p))) p[file.exists(p)][1] else fail("Site Productivity: site class share map %s not found", basename(fn)) }
   X <- values(rast(vapply(shs[order(SiteClass), FileName], fpath, "")), mat = TRUE)
   wk <- dcast(spm, StratumId + StateClassId ~ SiteClass, value.var = "Multiplier")

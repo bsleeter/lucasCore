@@ -2,6 +2,15 @@
 
 Changes to lucasCore by version. Version numbers follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- Scenarios run at the same time (SyncroSim multiprocessing) find their dependencies again. Each runs as scenario 1 of a copy of
+  the library, and the stages looked that id up in the library itself, so a Projection Climate run found no Build result and stopped
+  with "CO2 fertilization: no dependency has flow multipliers" (or, with sea level on, asked for the Projection Setup result). The
+  same fix applies to the Build's reuse of earlier stages, the Build figures, the Model Record and the Data Release. No library update.
+- When Projection Climate stops for a missing dependency (CO2 fertilization, Site Productivity or Sea Level), the message now lists
+  the dependencies the run found, by id and name, and where it found them, or why it found none.
+
 ## 2.4.1 - 2026-12-01
 
 - Projection > Sea Level has its own page instead of the plain grid: the scenarios in words, the one a blank follows for the
