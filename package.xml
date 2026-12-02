@@ -795,6 +795,7 @@
 		<column name="Percentile" displayName="Percentile (blank = Median)" dataType="Integer" isOptional="True" validationType="List" formula1="1:Low (17th)|2:Median|3:High (83rd)"/>
 		<column name="Accretion" displayName="Marsh Accretion (mm a year; blank = from the record: the rate that matches the annual NLCD since 1992)" dataType="Double" isOptional="True" validationType="Decimal" validationCondition="Between" formula1="0" formula2="30"/>
 		<column name="AccretionPercent" displayName="Accretion, Percent of the Rate From the Record (blank = 100; 0 = none, 200 = twice as fast; ignored when Marsh Accretion is set)" dataType="Double" isOptional="True" validationType="Decimal" validationCondition="Between" formula1="0" formula2="200"/>
+		<column name="Migration" displayName="Marsh Migration Onto Upland (dry land and farmland the maps turn to marsh; blank = on)" dataType="Boolean" isOptional="True"/>
 	</dataSheet>
 	<dataSheet name="MortalityClimate" displayName="Mortality and Climate" isSingleRow="True" viewClassName="lucasCoreUI.MortalityClimateView" viewClassAssembly="lucasCoreUI">
 		<column name="TimingStrength" displayName="Timing Strength, 0 to 1: Severe Blocks Placed in Dry Periods (blank = 0, as drawn; 0.3 is about what the record shows)" dataType="Double" isOptional="True" validationType="Decimal" validationCondition="Between" formula1="0" formula2="1"/>
@@ -1297,6 +1298,11 @@
 		<column name="ToBarren" displayName="Marsh to Shore in NOAA Maps (km2)" dataType="Double" format="0.000"/>
 		<column name="PlacedWater" displayName="Wetland Change: to Water Placed (km2)" dataType="Double" format="0.000"/>
 		<column name="PlacedBarren" displayName="Wetland Change: to Barren Placed (km2)" dataType="Double" format="0.000"/>
+		<column name="MigrationLagMm" displayName="Migration Lag (mm a year; fitted to the record as accretion is)" dataType="Double" format="0.00"/>
+		<column name="ToSalt" displayName="To Salt Marsh in NOAA Maps, Migration (km2)" dataType="Double" format="0.000"/>
+		<column name="ToFresh" displayName="To Fresh Marsh in NOAA Maps, Migration (km2)" dataType="Double" format="0.000"/>
+		<column name="PlacedSalt" displayName="Wetland Change: to Estuarine Emergent Placed (km2)" dataType="Double" format="0.000"/>
+		<column name="PlacedFresh" displayName="Wetland Change: to Palustrine Emergent Placed (km2)" dataType="Double" format="0.000"/>
 	</dataSheet>
 	<dataSheet name="OutputMortalityClimate" displayName="Mortality and Climate by Year">
 		<column name="Timestep" dataType="Integer"/>

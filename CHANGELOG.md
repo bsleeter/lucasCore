@@ -2,6 +2,61 @@
 
 Changes to lucasCore by version. Version numbers follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- **Marsh migration onto upland** (stage 11, `src/sea-level.R`; to-do 2). With sea-level rise on, marsh now moves inland where NOAA's
+  marsh migration maps show it, as well as drowning at its seaward edge. Dry land the maps turn to salt or brackish marsh becomes
+  Wetland Change: to Estuarine Emergent, and dry land they turn to fresh marsh becomes Wetland Change: to Palustrine Emergent.
+  Cropland and pasture migrate too. Swamp forest and fresh marsh that turn to salt marsh (ghost forest) become Estuarine Emergent.
+  Developed land never migrates. The change is placed as whole cells by rank, as the drowning is, and a cell that migrated can later
+  drown. The Sea Level page has a tick box for it (on by default), and Sea Level by Year has the area the maps turn to salt and to
+  fresh marsh and the area placed.
+- **Migration lag fitted to the record**, as accretion is for drowning. NOAA's first half foot holds much dry land and swamp forest
+  already at marsh height (Dorchester County, MD: 304 km2 at 0.5 ft against 30-50 km2 at each later step), so read at the full rise
+  the maps put far more land into marsh than the annual NLCD shows (Dorchester 1992-2023: 320 km2 against 16 km2). Migration is read
+  at the rise less its own lag: the slowest rate whose implied migration since 1992 is no more than the NLCD's (forest, shrub, grass,
+  farmland and woody wetland that became emergent wetland). Sea Level by Year shows the lag.
+- **The plants of land that becomes marsh die in place** (`src/wetland-change-carbon.R`): stems become standing dead wood, coarse
+  roots belowground dead wood, and leaves and fine roots litter. Nothing is emitted at the change and the soil stays with the cell.
+  The dead pools then decay at the marsh class's rates.
+- New pathways from the upland forest, shrub, grass and disturbed classes, cropland, pasture, the forested wetland classes and
+  Palustrine Emergent to the two emergent classes (`tools/make_wetland_change.R`). Stage 6 still makes new marsh in the record from
+  Water and Barren only, so a Build's historical run is unchanged. Migration needs a Build made with this version; with an older
+  Build the Projection Climate result stops and says so (or untick migration).
+
+- `tools/reuse-curves.R`: points a Build's Growth Curve Options at growth curves another library already fitted, instead of fitting
+  the same national set again in stage 2 (about 19 minutes). It takes the newest library whose result was fitted with the same growth
+  options, PRISM grid and FIA DataMart folder; `--fit` fits new curves (a new FIA edition, a change to the growth method). The
+  Dorchester and Sabine test-library script uses it by default.
+
+### Fixed
+
+- **Sea level: accretion is fitted to the marsh the record lost**, not to the net change in emergent wetland. Marsh gained inland
+  (ghost forest and farmland turning to marsh) offset the loss and made the drowning too small: Dorchester County, MD, 1992-2023 lost
+  7.6 km2 of marsh to water and shore and gained 16.5 km2, a net gain that read as no loss, so the fitted accretion cancelled the whole
+  rise (6.35 mm a year). On the loss alone it is 5.7 mm a year.
+- **Data Download: national data first** (`src/download.R`, `src/download-sources.R`). A dataset whose national copy is already in
+  Data Sources Home is no longer fetched again for a region. A dataset that can grow (by year, model or file) is now held at the top
+  of the home when the national copy covers the region and has every file the run asks for; before, only datasets that cannot grow
+  were. Annual NLCD and USFS tree canopy, both held for all of CONUS, were fetched again for every new region (NLCD from MRLC tile by
+  tile, tree canopy out of the gateway's zips). Where only some years are national, those years are clipped from it, with the same
+  cells. RCMAP 1985 is clipped from the whole map at the top of the home instead of unzipping the 883 MB zip in supplied/ again. An
+  annual NLCD tile MRLC answers with an error page is now fetched again; before, it stopped the dataset (Dorchester County, twice).
+
+### Known issue
+
+- **With sea level on, run Projection Climate with multiprocessing off.** Run under multiprocessing, the result's starting maps come
+  back without their Initial Conditions Spatial Properties (the grid's size and corner), and a projection on it stops with "Object
+  reference not set to an instance of an object". SyncroSim writes the Properties only when the maps are saved in the library itself,
+  not in a multiprocessing job's copy. A run with multiprocessing off is not affected.
+
+### Library update
+
+- Update 2.5 adds the Sea Level page's Migration column and the five migration columns of Sea Level by Year (the lag and the areas). The pathways and carbon
+  rows come with each library's next Build.
+
 ## 2.4.2 - 2026-12-02
 
 - Scenarios run at the same time (SyncroSim multiprocessing) find their dependencies again. Each runs as scenario 1 of a copy of

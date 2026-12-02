@@ -1,9 +1,10 @@
 // =============================================================================
 // SeaLevelView.cs - the Sea Level page of a Projection Climate scenario (to-do 2, lucasCore 2.4: src/sea-level.R, stage 11)
 // =============================================================================
-// Single-row sheet lucasCore_SeaLevel, unchanged (no library update): Enabled, Scenario (1-5 = 0.3 to 2.0 m, blank = by the SSP),
-// Percentile (1-3 = low, median, high; blank = median), Accretion (mm a year; blank = from the record) and AccretionPercent (0-200,
-// blank = 100; ignored when Accretion is set). The page shows the choices in words, the scenario a blank follows for this scenario's
+// Single-row sheet lucasCore_SeaLevel: Enabled, Scenario (1-5 = 0.3 to 2.0 m, blank = by the SSP),
+// Percentile (1-3 = low, median, high; blank = median), Accretion (mm a year; blank = from the record), AccretionPercent (0-200,
+// blank = 100; ignored when Accretion is set) and Migration (2.5, library update 2.5; blank = on: marsh moves onto dry land, farmland
+// and forested wetland where the maps show it). The page shows the choices in words, the scenario a blank follows for this scenario's
 // SSP (from its Climate page), and what the accretion setting now does. A result shows what its run used (Sea Level by Year).
 // =============================================================================
 using System;
@@ -32,8 +33,10 @@ namespace lucasCoreUI
         private readonly TextBox m_pctBox = Box(60), m_rateBox = Box(60);
         private readonly Label m_accSays = new Label { AutoSize = true, MaximumSize = new Size(640, 0), Margin = new Padding(22, 2, 3, 8) };
         private readonly Label m_result = Note("");
+        private readonly CheckBox m_migrate = new CheckBox { Text = "Marsh moves inland: dry land, farmland and swamp forest the rising sea reaches become marsh", AutoSize = true, Margin = new Padding(3, 5, 3, 3) };
+        private readonly Label m_migSays = new Label { AutoSize = true, MaximumSize = new Size(640, 0), Margin = new Padding(22, 2, 3, 8) };
         private FlowLayoutPanel m_pctLine, m_rateLine;
-        private GroupBox m_gRise, m_gAcc, m_gResult;
+        private GroupBox m_gRise, m_gMig, m_gAcc, m_gResult;
         private bool m_wantRate;   // "A rate I set" chosen and no rate typed yet
 
         private static Label End(string text) { return new Label { Text = text, AutoSize = true, Margin = new Padding(3, 7, 3, 3), Tag = Fit.Fixed }; }
@@ -68,6 +71,14 @@ namespace lucasCoreUI
                 "The percentile is the spread of that local rise within the scenario.", 680));
             m_gRise = Group("How high the sea rises", rise); AddGroup(m_gRise);
 
+            var mig = Column(); mig.Controls.Add(m_migrate); mig.Controls.Add(m_migSays);
+            mig.Controls.Add(Wrapped("NOAA's maps also show where marsh forms as the sea rises: on low dry land beside the marsh, and in freshwater swamp forest that salt " +
+                "water reaches, which dies back to marsh (a ghost forest). The model places this as Wetland Change: to Estuarine Emergent (salt or brackish marsh) and to Palustrine " +
+                "Emergent (fresh marsh). Cropland and pasture take part too, so the land-use targets then find less farmland. Developed land never becomes marsh: NOAA holds it as it is. " +
+                "The trees and crops die in place: stems become standing dead wood, roots and leaves become litter, nothing is emitted at the change, and the soil stays with the cell. " +
+                "Needs a Build made with lucasCore 2.5 or later, which holds these pathways.", 680));
+            m_gMig = Group("Marsh migration onto upland", mig); AddGroup(m_gMig);
+
             var acc = Column();
             var mode = Row(); mode.Controls.Add(m_fromRecord); mode.Controls.Add(m_setRate); acc.Controls.Add(mode);
             m_pctLine = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(19, 0, 0, 0) };
@@ -80,19 +91,20 @@ namespace lucasCoreUI
             acc.Controls.Add(m_accSays);
             acc.Controls.Add(Wrapped("NOAA's maps hold the land surface where it is today. Marsh keeps up with some of the rise by trapping sediment and building roots, so the model " +
                 "subtracts the accretion of the years since the historical end from the rise before reading the maps. The rate from the record is the slowest one that matches the " +
-                "emergent wetland the annual NLCD lost from 1992 to the historical end, against the rise over those years. On three Louisiana refuges it came to 7 to 8 mm a year, " +
-                "about the rate of the rise itself.", 680));
+                "emergent wetland the annual NLCD lost to open water and shore from 1992 to the historical end, against the rise over those years (the marsh it gained " +
+                "inland does not offset the loss). On three Louisiana refuges it came to 7 to 8 mm a year, about the rate of the rise itself; on Dorchester County, MD, 5.7.", 680));
             m_gAcc = Group("Marsh accretion: how fast the marsh builds up", acc); AddGroup(m_gAcc);
 
             var res = Column();
             res.Controls.Add(m_result);
             res.Controls.Add(Wrapped("The Projection Climate log has lines beginning \"Sea Level\": the scenario and grid point, the accretion rate and how it was found, and the " +
                 "change in NOAA's maps and as placed on the model grid. Projection Results > Sea Level by Year lists each year's rise, accretion, net rise and the area changed. " +
-                "Limits: the maps do not know about levees, so leveed marsh drowns as if open to the sea; marsh does not move onto upland.", 680));
+                "Limits: the maps do not know about levees, so leveed marsh drowns as if open to the sea; and NOAA's first half foot holds much dry land and swamp forest already at marsh height, so migration is read at the rise less its own lag, fitted to the record as accretion is (Sea Level by Year, Migration Lag).", 680));
             m_gResult = Group("Where to see the result", res); AddGroup(m_gResult);
             EndGroups();
 
             m_on.CheckedChanged += (s, e) => { if (!Refreshing) { Write("Enabled", m_on.Checked); RefreshControls(); } };
+            m_migrate.CheckedChanged += (s, e) => { if (!Refreshing) { Write("Migration", m_migrate.Checked); RefreshControls(); } };
             m_fromRecord.CheckedChanged += (s, e) => { if (!Refreshing && m_fromRecord.Checked) { m_wantRate = false; Write("Accretion", DBNull.Value); RefreshControls(); } };
             m_setRate.CheckedChanged += (s, e) => { if (!Refreshing && m_setRate.Checked) { m_wantRate = true; RefreshControls(); } };
             m_slider.ValueChanged += (s, e) => { if (!Refreshing) { Write("AccretionPercent", m_slider.Value * PCT_STEP); RefreshControls(); } };
@@ -165,7 +177,11 @@ namespace lucasCoreUI
             m_pctLine.Enabled = !rateMode; m_rateLine.Enabled = rateMode;
             m_accSays.Text = rateMode ? RateSays(rate) : PercentSays(p);
 
-            m_gRise.Enabled = on; m_gAcc.Enabled = on;
+            object mg = Value("Migration"); bool migrate = Blank(mg) || Convert.ToBoolean(mg);
+            m_migrate.Checked = migrate;
+            m_migSays.Text = migrate ? "On (the default): marsh moves inland where the maps show it, as well as drowning at its seaward edge."
+                                     : "Off: marsh only drowns; no dry land or swamp forest becomes marsh. Use it to see the loss without the gain.";
+            m_gRise.Enabled = on; m_gMig.Enabled = on; m_gAcc.Enabled = on;
             m_result.Text = ResultSays(); m_result.Visible = m_result.Text.Length > 0;
         }
 
@@ -199,7 +215,11 @@ namespace lucasCoreUI
                 return "This result: " + Convert.ToString(last["Scenario"]) + " at " + Convert.ToString(last["Site"]) + ", accretion " + F(n("AccretionMm"), "0.0") + " mm a year. By " +
                        Convert.ToString(last["Timestep"]) + " the sea rose " + F(n("RiseCm"), "0") + " cm (" + F(n("NetCm"), "0") + " cm net of accretion), and " +
                        F(rows.Sum(x => Blank(x["PlacedWater"]) ? 0 : Convert.ToDouble(x["PlacedWater"])), "0.0") + " km2 of marsh became water and " +
-                       F(rows.Sum(x => Blank(x["PlacedBarren"]) ? 0 : Convert.ToDouble(x["PlacedBarren"])), "0.0") + " km2 shore.";
+                       F(rows.Sum(x => Blank(x["PlacedBarren"]) ? 0 : Convert.ToDouble(x["PlacedBarren"])), "0.0") + " km2 shore" +
+                       (o.GetData().Columns.Contains("PlacedSalt") && rows.Any(x => !Blank(x["PlacedSalt"]))
+                        ? "; " + F(rows.Sum(x => Blank(x["PlacedSalt"]) ? 0 : Convert.ToDouble(x["PlacedSalt"])) + rows.Sum(x => Blank(x["PlacedFresh"]) ? 0 : Convert.ToDouble(x["PlacedFresh"])), "0.0") +
+                          " km2 of dry land and swamp forest became marsh" +
+                          (o.GetData().Columns.Contains("MigrationLagMm") && !Blank(last["MigrationLagMm"]) ? " (migration lag " + F(n("MigrationLagMm"), "0.0") + " mm a year)." : ".") : ".");
             }
             catch (Exception) { return ""; }
         }

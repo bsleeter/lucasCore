@@ -256,6 +256,12 @@ if (slo$on) {
     list(from = sid(p$StateClassIdSource), to = sid(p$StateClassIdDest)) }), wc_groups)
   pmap <- pmap[vapply(pmap, function(m) length(m$from) > 0, TRUE)]
   miss <- setdiff(SLR$groups, names(pmap)); if (length(miss)) fail("Sea Level: the Build has no pathways for %s (lucasCore 2.1 or later Builds with water change on)", paste(miss, collapse = ", "))
+  # migration (2.5): the Build's pathways to the two emergent classes from dry land, farmland and wetland (not Water or Barren, which
+  # stage 6 uses for the record)
+  mgroups <- if (slo$migrate) unname(SLR$migrate) else character()
+  mmap <- setNames(lapply(mgroups, function(g) { p <- unique(tr[TransitionTypeId == sub(" [Type]", "", g, fixed = TRUE) & grepl(SLR$migrate_from, StateClassIdSource), .(StateClassIdSource, StateClassIdDest)])
+    list(from = sid(p$StateClassIdSource), to = sid(p$StateClassIdDest)) }), mgroups)
+  if (length(mgroups) && any(vapply(mmap, function(m) !length(m$from), TRUE))) fail("Sea Level: the Build has no pathways from dry land to marsh (lucasCore 2.5 or later Builds): run the Build again, or untick marsh migration on the Sea Level page")
   land <- !is.na(values(P, mat = FALSE)); cell_km2 <- prod(res(P)) / 1e6
   v0 <- values(rast(ic$StateClassFileName[1]), mat = FALSE)
   cur <- slr_classes_at_end(v0, dep_tsm[grepl("^WaterChange-", basename(MultiplierFileName)) & Timestep <= y1], pmap)
@@ -277,22 +283,37 @@ if (slo$on) {
   if (is.null(rd)) say("Sea Level: no NOAA marsh migration map covers the study area (%s): nothing written", if (file.exists(file.path(mf, "no-marsh-migration-map.txt"))) "the Data Download found none for this region: inland, the Great Lakes or Florida" else "none in its folder reaches it") else {
     acc <- slo$accretion; rec <- NA_real_
     if (is.na(acc)) { if (is.null(nlcd)) fail("Sea Level: accretion from the record needs the Build's annual NLCD (Build result, stage 5); or set an accretion rate")
-      rec <- slr_record_change(nlcd, land, cell_km2, SLR$epoch, y1)
-      acc0 <- slr_hindcast(rd$px$lm, rise_h, hy, max(0, -rec) / rd$px_km2, steps); acc <- acc0 * slo$percent / 100
-      say("Sea Level: accretion from the record %.1f mm a year: %d-%d relative sea level rose %.0f cm (%.1f mm a year); the annual NLCD's emergent wetland changed %+.1f km2, where the maps with no accretion imply %+.1f km2%s",
-          acc0, SLR$epoch, y1, 100 * rise_h, 1000 * rise_h / hy, rec, -slr_changed(rd$px$lm, 0, rise_h, steps) * rd$px_km2,
+      # the record's drowning: marsh lost to water and shore, not the net change (which the marsh migration gains offset; sea-level.R)
+      rec <- slr_record_change(nlcd, land, cell_km2, SLR$epoch, y1); lost <- slr_record_drowning(nlcd, land, cell_km2, SLR$epoch, y1)
+      if (is.na(lost)) lost <- max(0, -rec)
+      acc0 <- slr_hindcast(rd$px$lm, rise_h, hy, lost / rd$px_km2, steps); acc <- acc0 * slo$percent / 100
+      say("Sea Level: accretion from the record %.1f mm a year: %d-%d relative sea level rose %.0f cm (%.1f mm a year); the annual NLCD lost %.1f km2 of emergent wetland to water and shore (net change %+.1f km2, gains included), where the maps with no accretion imply %.1f km2 lost%s",
+          acc0, SLR$epoch, y1, 100 * rise_h, 1000 * rise_h / hy, lost, rec, slr_changed(rd$px$lm, 0, rise_h, steps) * rd$px_km2,
           if (slo$percent != 100) sprintf(". At %.0f%% of it (the Sea Level page): %.1f mm a year", slo$percent, acc) else "") }
     else if (slo$percent != 100) say("Sea Level: the accretion percentage (%.0f%%) is ignored: the page sets a rate, %.1f mm a year", slo$percent, acc)
     net <- cummax(pmax(0, (lev(yrs) - lev(y1)) - acc / 1000 * (yrs - y1))); lo <- c(0, head(net, -1))
     npx <- cell_km2 / rd$px_km2; nc <- ncell(P)
     shares <- list(); shares[[SLR$groups[["water"]]]] <- vapply(seq_along(yrs), function(j) pmin(1, slr_cell_share(rd$px$lw, rd$px$cell, lo[j], net[j], steps, nc, npx)), numeric(nc))
     shares[[SLR$groups[["barren"]]]] <- vapply(seq_along(yrs), function(j) pmin(1, slr_cell_share(rd$px$ls, rd$px$cell, lo[j], net[j], steps, nc, npx)), numeric(nc))
-    pl <- slr_place(shares, cur, land, pmap[SLR$groups], cell_km2, yrs)
+    mlag <- NA_real_
+    if (length(mgroups)) {
+      # migration's own lag, fitted to the record as accretion is (src/sea-level.R header); without the Build's NLCD, the accretion rate
+      mrec <- if (!is.null(nlcd)) slr_record_migration(nlcd, land, cell_km2, SLR$epoch, y1) else NA_real_
+      mlag <- if (is.na(mrec)) acc else slr_hindcast(c(rd$px$le, rd$px$lp), rise_h, hy, mrec / rd$px_km2, steps)
+      say("Sea Level: marsh migration lag %.1f mm a year: %s", mlag, if (is.na(mrec)) "the accretion rate (no annual NLCD in the Build to fit it to)" else
+          sprintf("%d-%d the annual NLCD turned %.1f km2 of dry land, farmland and woody wetland to emergent wetland, where the maps at the full rise imply %.1f km2", SLR$epoch, y1, mrec,
+                  (slr_changed(rd$px$le, 0, rise_h, steps) + slr_changed(rd$px$lp, 0, rise_h, steps)) * rd$px_km2))
+      mnet <- cummax(pmax(0, (lev(yrs) - lev(y1)) - mlag / 1000 * (yrs - y1))); mlo <- c(0, head(mnet, -1))
+      shares[[SLR$migrate[["salt"]]]] <- vapply(seq_along(yrs), function(j) pmin(1, slr_cell_share(rd$px$le, rd$px$cell, mlo[j], mnet[j], steps, nc, npx)), numeric(nc))
+      shares[[SLR$migrate[["fresh"]]]] <- vapply(seq_along(yrs), function(j) pmin(1, slr_cell_share(rd$px$lp, rd$px$cell, mlo[j], mnet[j], steps, nc, npx)), numeric(nc)) }
+    else say("Sea Level: marsh migration onto upland is off (the Sea Level page)")
+    sgroups <- c(unname(SLR$groups), mgroups)
+    pl <- slr_place(shares, cur, land, c(pmap[SLR$groups], mmap), cell_km2, yrs)
     off <- write_raster(mask(init(P, 0), P), "SeaLevel-Off.tif", "INT1U"); rows <- list()
-    for (y in yrs) for (g in SLR$groups) { v <- pl$sel[[paste(y, g)]]; f <- off
+    for (y in yrs) for (g in sgroups) { v <- pl$sel[[paste(y, g)]]; f <- off
       if (any(v > 0)) { v[!land] <- NA_integer_; f <- write_raster(setValues(rast(P), v), sprintf("SeaLevel-%s_%d.tif", gsub("[^A-Za-z0-9]+", "-", sub(" [Type]", "", g, fixed = TRUE)), y), "INT1U") }
       rows[[length(rows) + 1]] <- data.table(Timestep = y, TransitionGroupId = g, MultiplierFileName = f) }
-    keep <- dep_tsm[!(TransitionGroupId %in% SLR$groups & Timestep > y1)]
+    keep <- dep_tsm[!(TransitionGroupId %in% sgroups & Timestep > y1)]
     slr <- list(tsm = rbind(keep[, setdiff(names(keep), c("TransitionSpatialMultiplierId", "ScenarioId")), with = FALSE], rbindlist(rows), fill = TRUE))
     # a projection lists this result above the setup (tools/new-projection.R), so this result's initial conditions must be the setup's
     # hand-over (the historical run's final maps), not the Build's start maps a Projection Climate result otherwise holds
@@ -302,14 +323,20 @@ if (slo$on) {
     ps <- dcast(pl$summ, Timestep ~ TransitionGroupId, value.var = "Placed"); fl <- dcast(pl$summ, Timestep ~ TransitionGroupId, value.var = "Flagged")
     slr$summ <- data.table(Timestep = yrs, Scenario = slo$scenario, Site = site, RiseCm = round(100 * (lev(yrs) - lev(y1)), 1), AccretionMm = round(acc, 2), NetCm = round(100 * net, 1),
       ToWater = round(fl[[SLR$groups[["water"]]]], 3), ToBarren = round(fl[[SLR$groups[["barren"]]]], 3), PlacedWater = ps[[SLR$groups[["water"]]]], PlacedBarren = ps[[SLR$groups[["barren"]]]])
+    mcol <- function(d, k) if (length(mgroups)) d[[SLR$migrate[[k]]]] else NA_real_
+    slr$summ[, `:=`(MigrationLagMm = if (is.na(mlag)) NA_real_ else round(mlag, 2), ToSalt =round(mcol(fl, "salt"), 3), ToFresh = round(mcol(fl, "fresh"), 3), PlacedSalt = mcol(ps, "salt"), PlacedFresh = mcol(ps, "fresh"))]
     say("Sea Level: %s at %s, %d-%d: rise %.0f cm, accretion %.1f mm a year, net %.0f cm; NOAA's maps change %.1f km2 to water and %.1f km2 to shore; placed on the model grid %.1f and %.1f km2 (left over %.2f and %.2f)",
         slo$scenario, site, y1, last, 100 * (lev(last) - lev(y1)), acc, 100 * max(net), sum(slr$summ$ToWater), sum(slr$summ$ToBarren), sum(slr$summ$PlacedWater), sum(slr$summ$PlacedBarren),
         pl$carry[[SLR$groups[["water"]]]] * cell_km2, pl$carry[[SLR$groups[["barren"]]]] * cell_km2)
-    check(STAGE, "sea level: the area placed and left over equals the area flagged less the area dropped and held back, by group", all(vapply(SLR$groups, function(g) { z <- pl$summ[TransitionGroupId == g]
+    if (length(mgroups)) { dm <- pl$summ[TransitionGroupId %in% mgroups, .(Dropped = sum(Dropped)), by = TransitionGroupId]
+      say("Sea Level: marsh migration: NOAA's maps turn %.1f km2 of dry land and wetland to salt marsh and %.1f km2 of dry land to fresh marsh; placed on the model grid %.1f and %.1f km2 (%.1f and %.1f km2 dropped, on developed land; left over %.2f and %.2f)",
+          sum(slr$summ$ToSalt), sum(slr$summ$ToFresh), sum(slr$summ$PlacedSalt), sum(slr$summ$PlacedFresh), dm[TransitionGroupId == SLR$migrate[["salt"]], Dropped], dm[TransitionGroupId == SLR$migrate[["fresh"]], Dropped],
+          pl$carry[[SLR$migrate[["salt"]]]] * cell_km2, pl$carry[[SLR$migrate[["fresh"]]]] * cell_km2) }
+    check(STAGE, "sea level: the area placed and left over equals the area flagged less the area dropped and held back, by group", all(vapply(sgroups, function(g) { z <- pl$summ[TransitionGroupId == g]
       abs(sum(z$Placed) + pl$carry[[g]] * cell_km2 - (sum(z$Flagged) - sum(z$Dropped) - sum(z$Held))) < 1e-6 * max(1, sum(z$Flagged)) + 1e-6 }, TRUE)),
-      paste(vapply(SLR$groups, function(g) { z <- pl$summ[TransitionGroupId == g]; sprintf("%s: placed %.2f + left %.2f against %.2f flagged - %.2f dropped - %.2f held", g, sum(z$Placed),
+      paste(vapply(sgroups, function(g) { z <- pl$summ[TransitionGroupId == g]; sprintf("%s: placed %.2f + left %.2f against %.2f flagged - %.2f dropped - %.2f held", g, sum(z$Placed),
         pl$carry[[g]] * cell_km2, sum(z$Flagged), sum(z$Dropped), sum(z$Held)) }, ""), collapse = "; "))
-    check(STAGE, "sea level: the setup's transition spatial multipliers are all carried over", nrow(keep) == nrow(dep_tsm[!(TransitionGroupId %in% SLR$groups & Timestep > y1)])) }
+    check(STAGE, "sea level: the setup's transition spatial multipliers are all carried over", nrow(keep) == nrow(dep_tsm[!(TransitionGroupId %in% sgroups & Timestep > y1)])) }
 }
 
 # ---- outputs: the projection years only (the Build's summary rows are not carried into this result) ------------------------

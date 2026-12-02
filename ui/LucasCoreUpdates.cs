@@ -518,6 +518,17 @@ namespace lucasCoreUI
             AddColumn(store, "lucasCore_DataSource", "SeaLevelScenarioFile", "TEXT");
         }
 
+        // ---- 2.5 (marsh migration onto upland, to-do 2, 2026-12): the Sea Level page can turn off migration (blank = on), and Sea Level
+        // by Year gains the migration lag (mm a year, fitted to the record), the area the maps turn to salt and fresh marsh and the area placed. The pathways from dry land, farmland and wetland
+        // to the two emergent classes and their carbon rows come with the next Build (defaults/transitions, defaults/stockflow). No
+        // apostrophe in the description -------------------------------------------------------------------------------------------------
+        [Update(2.5, "lucasCore 2.5: marsh migration onto upland - the Sea Level page choice and the migration columns of Sea Level by Year")]
+        public static void Update_2_500(DataStore store)
+        {
+            AddColumn(store, "lucasCore_SeaLevel", "Migration", "INTEGER");
+            foreach (string c in new[] { "MigrationLagMm", "ToSalt", "ToFresh", "PlacedSalt", "PlacedFresh" }) AddColumn(store, "lucasCore_OutputSeaLevel", c, "DOUBLE");
+        }
+
         // ---- 1.5 (wetland methane, 2026-11): wetland classes release part of what their soil and litter emit as CH4 (src/flows.R,
         // src/nonforest-solve.R). The rows are the ones defaults/stsim and defaults/stockflow gained (generated from them). The three
         // Wetland Methane sheets are new tables, which SyncroSim adds by itself. A library keeps running on its earlier Builds; the

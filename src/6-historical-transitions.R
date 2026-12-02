@@ -677,7 +677,10 @@ if (nrow(wcg)) {
     # An upland forest, shrub or grass cell (up7) can become water too (user 2026-11-26, a new reservoir), but only in a year at least
     # WATER_UPLAND_SHARE of its pixels turned to water: a strip of shoreline in a mostly-forest cell is still dropped, or the ranking
     # would turn whole forest cells to water for a lake's yearly rise and fall. Such a cell is Barren if the water later leaves.
-    gi <- lapply(seq_len(nrow(wcg)), function(i) { g <- wcg$TransitionGroupId[i]; p <- unique(pw[TransitionTypeId %in% grp_types(g), .(StateClassIdSource, StateClassIdDest)]); dest <- unique(p$StateClassIdDest)
+    # New marsh in the record comes from Water and Barren only: the pathways from dry land, farmland and wetland to the emergent classes
+    # are marsh migration under sea-level rise (2.5), which stage 11 places in projections
+    gi <- lapply(seq_len(nrow(wcg)), function(i) { g <- wcg$TransitionGroupId[i]; p <- unique(pw[TransitionTypeId %in% grp_types(g), .(StateClassIdSource, StateClassIdDest)])
+      if (any(grepl("Emergent$", p$StateClassIdDest))) p <- p[grepl("^(Water|Barren): ", StateClassIdSource)]; dest <- unique(p$StateClassIdDest)
       list(g = g, cs = wcg$Classes[i], from = sid(p$StateClassIdSource), to = sid(p$StateClassIdDest),
            gate = if (identical(dest, "Wetland: Estuarine Emergent")) est else if (identical(dest, "Wetland: Palustrine Emergent")) !est else rep(TRUE, length(vS))) })
     other7 <- layers[(Source %in% c("Mtbs", "Landfire", "Lcms", "NlcdClearcut") | TransitionGroupId == MORT_GROUP) & !is.na(File) & Timestep %in% wout]

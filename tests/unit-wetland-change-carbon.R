@@ -11,7 +11,15 @@ pw <- rd("transitions", "pathways", "wetland-change.csv"); st <- rd("stsim", "st
 def <- rd("stockflow", "wetland-change-carbon.csv"); v <- wcc_shares(def)
 tw <- w[TransitionGroupId == WCC_WATER]; tb <- w[TransitionGroupId == WCC_BARREN]
 wet <- pw[TransitionTypeId == "Wetland Change: to Water" & StateClassIdSource != "Barren: All", StateClassIdSource]
-check("only the two groups with carbon have rows", setequal(unique(w$TransitionGroupId), c(WCC_WATER, WCC_BARREN)))
+check("only the groups with carbon have rows: to Water, to Barren and the two migration groups (2.5)", setequal(unique(w$TransitionGroupId), c(WCC_WATER, WCC_BARREN, paste(WCC_MIGRATE, "[Type]"))))
+# marsh migration (user 2026-12-01, "Die in place"): every migrating class's plants die into its own dead pools, nothing leaves the cell
+tm <- w[TransitionGroupId %in% paste(WCC_MIGRATE, "[Type]")]
+mig <- unique(pw[TransitionTypeId %in% WCC_MIGRATE & !grepl("^(Water|Barren): ", StateClassIdSource), paste(StateClassIdSource, TransitionTypeId)])
+check("migration: every migrating class and group has its rows, and Water and Barren have none", setequal(unique(tm[, paste(FromStateClassId, sub(" [Type]", "", TransitionGroupId, fixed = TRUE))]), mig))
+check("migration: plants die into dead pools, nothing is emitted or carried away", all(tm$FlowTypeId == WCC_TYPES[["die"]]) && all(grepl("^DOM: ", tm$ToStockTypeId)) && all(grepl("^Biomass: ", tm$FromStockTypeId)))
+check("migration: each live pool dies whole (shares add to 1), stems to snags and coarse roots below ground",
+      all(abs(tm[, sum(m), by = .(FromStateClassId, TransitionGroupId, FromStockTypeId)]$V1 - 1) < 1e-9) &&
+      all(tm[FromStockTypeId == "Biomass: Merchantable", ToStockTypeId] == "DOM: Snag Stem") && all(tm[FromStockTypeId == "Biomass: Coarse Root", ToStockTypeId] == "DOM: Belowground Fast"))
 check("stocks, flow types and classes are in the stsim lists", all(c(w$FromStockTypeId, w$ToStockTypeId) %in% st) && all(w$FlowTypeId %in% ft) && all(w$FromStateClassId %in% scl))
 check("every row names its class: nothing applies to every class", !anyNA(w$FromStateClassId))
 check("to water: every wetland class with the pathway has rows, and no other class", setequal(unique(tw$FromStateClassId), wet))

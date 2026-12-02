@@ -11,10 +11,21 @@
 #   - Each pixel's step: the first half-foot map at which it is water (or shore, before water). A change is spread evenly over its
 #     half-foot band (the maps hold no finer elevation), so the area changes smoothly with the rise.
 #   - Accretion (blank = from the record): a hindcast of the same rule from 1992 to the Build's historical end against the Build's
-#     annual NLCD (emergent herbaceous wetland, 95): the lowest rate whose implied marsh loss is no more than the record's. All three
-#     Louisiana refuges tested gave 7-8 mm a year, about each area's past rate of rise.
-#   - v1 (this file): marsh and other wetland to water, and marsh to shore (Barren), placed on the model grid by rank as whole cells,
-#     as stage 6 places the historical water change. Upland to marsh (migration) is not yet in: it needs pathways and carbon.
+#     annual NLCD: the lowest rate whose implied marsh loss is no more than the record's loss of emergent herbaceous wetland (95) to
+#     open water and barren (slr_record_drowning; from 2026-12-02 the loss, not the net change, which migration gains offset). All three
+#     Louisiana refuges tested gave 7-8 mm a year, about each area's past rate of rise (on the net change; not rerun on the loss).
+#   - Marsh and other wetland to water, and marsh to shore (Barren), placed on the model grid by rank as whole cells, as stage 6 places
+#     the historical water change.
+#   - Marsh migration (2.5, user 2026-12-01; the Sea Level page's Migration, blank = on): dry land (NOAA's upland, cropland and pasture
+#     included: "Farmland too") that the maps turn to salt or brackish marsh becomes Wetland Change: to Estuarine Emergent, and to fresh
+#     marsh, to Palustrine Emergent; forested and fresh wetland that turns to salt marsh (ghost forest) becomes Estuarine Emergent too.
+#     The plants die in place (wetland-change-carbon.R wcc_rows). Developed land does not migrate (NOAA holds it as it is, and the model
+#     has no pathway). Upland the maps turn to forested wetland, or straight to shore, is not placed.
+#   - Migration lag (user 2026-12-02, "fit it on the historical just like drowning"): the maps' first half foot holds land already at
+#     marsh height but still dry or wooded (Dorchester County, MD: 304 km2 at 0.5 ft against 30-50 km2 at each later step), so the
+#     maps read at the full rise turn far more land to marsh than the record shows (Dorchester 1992-2023: 320 km2 against 16 km2 in the
+#     annual NLCD). Migration is read at the rise less its own rate, fitted as accretion is: the slowest rate whose implied migration
+#     from 1992 to the historical end is no more than the record's (slr_record_migration). Without the Build's NLCD, the accretion rate.
 # =============================================================================
 SLR <- list(ft = 0.3048, step = 0.5, max_ft = 10, epoch = 1992L, water = 21L, shore = 19L, marsh = c(13L, 14L, 15L, 17L, 18L), nodata = 0L,
             url = "/vsicurl/https://chs.coast.noaa.gov/htdata/Inundation/SLR/BulkDownload/Marsh_Migration/Regional/%s/%s_MarshMigration_%02d.tif",
@@ -22,7 +33,16 @@ SLR <- list(ft = 0.3048, step = 0.5, max_ft = 10, epoch = 1992L, water = 21L, sh
             scenarios = c("0.3", "0.5", "1.0", "1.5", "2.0"), percentiles = c(LOW = "LOW", MED = "MED", HIGH = "HIGH"),
             # the SSP's median 2100 rise (IPCC AR6: SSP1-2.6 0.44 m, SSP2-4.5 0.56, SSP3-7.0 0.68, SSP5-8.5 0.77) to the nearest Sweet scenario
             ssp = c(ssp126 = "0.5", ssp245 = "0.5", ssp370 = "0.5", ssp585 = "1.0"),
-            groups = c(water = "Wetland Change: to Water [Type]", barren = "Wetland Change: to Barren [Type]"))
+            groups = c(water = "Wetland Change: to Water [Type]", barren = "Wetland Change: to Barren [Type]"),
+            # migration (2.5): NOAA's classes (C-CAP codes): dry land (6-12; NOAA's maps hold it as 8), forested and scrub wetland (13, 14,
+            # 16), fresh marsh (15) and salt or brackish marsh (17, 18); the groups that carry it
+            upland = 6:12, wooded = c(13L, 14L, 16L), fresh = 15L, salt = c(17L, 18L),
+            migrate = c(salt = "Wetland Change: to Estuarine Emergent [Type]", fresh = "Wetland Change: to Palustrine Emergent [Type]"),
+            # the model's classes migration may take (the Build's pathways also hold Water and Barren to marsh, which stage 6 uses for the
+            # record; the maps' migration is not placed on them)
+            migrate_from = "^(Forest|Disturbed|Shrubland|Grassland|Agriculture|Wetland): ",
+            # the annual NLCD classes the record's migration starts from (slr_record_migration): forest, shrub, grass, farm, woody wetland
+            nlcd_migrate_from = c(41L, 42L, 43L, 52L, 71L, 81L, 82L, 90L))
 
 # the Sweet 2022 table (tools/make_sea_level.R)
 slr_table <- function(path) data.table::fread(path)
@@ -53,22 +73,31 @@ slr_options <- function(x, ssp = NA_character_) {
   # the rate from the record, slowed or sped up (user 2026-12-01): a percentage of it, 0-200 (blank = 100); ignored when a rate is set
   pct <- suppressWarnings(as.numeric(g("AccretionPercent"))); if (is.na(pct)) pct <- 100
   if (pct < 0 || pct > 200) stop("Sea Level: the accretion percentage must be 0-200 (100 = the rate from the record)")
-  list(on = on, scenario = if (is.na(sc)) NA_character_ else sprintf("%s - %s", sc, pc), accretion = acc, percent = pct) }
+  # migration onto upland, blank = on (the to-do 2 design: "Marsh migration onto upland: on")
+  mg <- g("Migration"); migrate <- is.na(mg) || isTRUE(as.logical(mg)) || identical(suppressWarnings(as.integer(mg)), -1L)
+  list(on = on, scenario = if (is.na(sc)) NA_character_ else sprintf("%s - %s", sc, pc), accretion = acc, percent = pct, migrate = migrate) }
 
 # the half-foot steps needed to cover net rises up to `net_m` (m)
 slr_steps <- function(net_m) seq(0, min(SLR$max_ft, ceiling(max(0, net_m, na.rm = TRUE) / SLR$ft / SLR$step) * SLR$step), by = SLR$step)
 
 # per pixel, from its classes at each step (a matrix, pixels x steps, steps in order from 0): the step index (1-based) at which it
-# first becomes water (lw) and, for a marsh pixel, first leaves marsh (lm, to shore or water) and first is shore (ls); 0 = never in
-# the steps read; NA where the pixel has no class at 0 ft
+# first becomes water (lw) and, for a marsh pixel, first leaves marsh (lm, to shore or water) and first is shore (ls). Migration: the
+# step at which dry land, or forested or fresh wetland, first is salt marsh (le), and dry land first is fresh marsh (lp, when before le).
+# A pixel that migrated can then go to shore (ls, after it migrated) and to water (lw). 0 = never in the steps read (for le and lp, also
+# when water came first); NA where the pixel has no class at 0 ft
 slr_pixel_steps <- function(V) {
   first <- function(m) { k <- max.col(m, ties.method = "first"); k[!rowSums(m)] <- 0L; k }
   V[is.na(V)] <- SLR$nodata; v0 <- V[, 1]; ok <- v0 != SLR$nodata
   iw <- V == SLR$water; is <- V == SLR$shore; im <- matrix(V %in% SLR$marsh, nrow(V))
   lw <- first(iw); lw[v0 == SLR$water] <- 0L
   marsh0 <- v0 %in% SLR$marsh; lm <- first(!im & V != SLR$nodata); lm[!marsh0] <- 0L
-  ls <- first(is); ls[!marsh0 | v0 == SLR$shore | (lw > 0 & ls > lw) | (ls == 0)] <- 0L
-  out <- data.table::data.table(lw = lw, lm = lm, ls = ls); out[!ok, `:=`(lw = NA_integer_, lm = NA_integer_, ls = NA_integer_)]; out }
+  up0 <- v0 %in% SLR$upland; le <- first(matrix(V %in% SLR$salt, nrow(V))); le[!(up0 | v0 %in% c(SLR$wooded, SLR$fresh))] <- 0L
+  lp <- first(V == SLR$fresh); lp[!up0 | (le > 0 & lp >= le)] <- 0L
+  le[lw > 0 & lw < le] <- 0L; lp[lw > 0 & lw < lp] <- 0L
+  mig <- ifelse(lp > 0, lp, le)
+  ls <- first(is); ls[!((marsh0 & v0 != SLR$shore) | (mig > 0 & ls > mig)) | (lw > 0 & ls > lw) | (ls == 0)] <- 0L
+  out <- data.table::data.table(lw = lw, lm = lm, ls = ls, le = le, lp = lp)
+  out[!ok, `:=`(lw = NA_integer_, lm = NA_integer_, ls = NA_integer_, le = NA_integer_, lp = NA_integer_)]; out }
 
 # the share of a half-foot band (step index b, b >= 2: the band (steps[b-1], steps[b]]) that lies in (lo, hi] (m)
 slr_band_frac <- function(b, lo, hi, steps) { a <- steps[pmax(b - 1L, 1L)] * SLR$ft; z <- steps[b] * SLR$ft
@@ -124,6 +153,25 @@ slr_record_change <- function(nlcd, land, cell_km2, from, to) {
   a <- vapply(n$FileName, function(f) { v <- terra::values(terra::rast(f), mat = FALSE); sum(v[land] %in% 95L, na.rm = TRUE) * cell_km2 }, 0)
   b <- stats::coef(stats::lm(a ~ n$Year))[[2]]; b * (to - from) }
 
+# the record's marsh migration (km2) from `from` to `to`: land cells (inside `land`) that were dry land, farmland or woody wetland
+# (NLCD 41-43, 52, 71, 81, 82, 90) and became emergent herbaceous wetland (95), each end the most common class of three years (the
+# annual NLCD flickers between neighbouring classes from year to year); NA with fewer than two years at either end
+slr_record_migration <- function(nlcd, land, cell_km2, from, to) slr_record_moved(nlcd, land, cell_km2, from, to, SLR$nlcd_migrate_from, 95L)
+
+# the record's marsh drowning (km2) from `from` to `to`: emergent herbaceous wetland (95) that became open water (11) or barren (31),
+# the ends as in slr_record_migration. (User 2026-12-02: the drowning looked far too small. Before, the accretion fit used the net
+# change in emergent wetland, so the marsh the record gains by migration hid what it lost: Dorchester 1992-2023 gained 16.5 km2 and
+# lost 7.6, a net +11 that read as no loss, and the fit cancelled the whole rise, 6.35 mm a year; on the loss alone, 5.7.)
+slr_record_drowning <- function(nlcd, land, cell_km2, from, to) slr_record_moved(nlcd, land, cell_km2, from, to, 95L, c(11L, 31L))
+
+# land cells in class `a_cls` at the start and `z_cls` at the end, km2; each end the most common class of three years (the annual NLCD
+# flickers between neighbouring classes); NA with fewer than two years at either end
+slr_record_moved <- function(nlcd, land, cell_km2, from, to, a_cls, z_cls) {
+  end_class <- function(ys) { f <- nlcd[Year %in% ys, FileName]; if (length(f) < 2) return(NULL)
+    terra::values(terra::app(terra::rast(f), "modal", na.rm = TRUE), mat = FALSE) }
+  a <- end_class((from - 1L):(from + 1L)); z <- end_class((to - 2L):to); if (is.null(a) || is.null(z)) return(NA_real_)
+  sum(land & a %in% a_cls & z %in% z_cls, na.rm = TRUE) * cell_km2 }
+
 # the classes of the model grid at the historical end: the Build's start classes with its historical water change applied in order
 # (rows: Timestep, TransitionGroupId, MultiplierFileName of the WaterChange maps; map: per group, destination by source class)
 slr_classes_at_end <- function(v0, rows, map) {
@@ -136,11 +184,13 @@ slr_classes_at_end <- function(v0, rows, map) {
 
 # each year's whole-cell placement (as stage 6's water change, src/mortality.R mortality_select): per group, the share of each cell
 # changing that year; a share on a cell of a class with no pathway in the family (wetland, water, barren) lands on the next-ranked
-# cells, a share on a cell outside the family (cropland, developed) is dropped. Returns the 0/1 vectors by year and group, and a summary.
-slr_place <- function(shares, cur, land, map, cell_km2, years) {
-  fam <- unique(unlist(lapply(map, function(m) c(m$from, m$to)))); carry <- setNames(numeric(length(map)), names(map)); sel <- list(); summ <- list()
+# cells, a share on a cell outside the family (cropland, developed) is dropped. The family is the classes of the drowning groups
+# (`base`); a migration group adds its own source classes (dry land and farmland), so only its share on developed land is dropped.
+# Returns the 0/1 vectors by year and group, and a summary.
+slr_place <- function(shares, cur, land, map, cell_km2, years, base = unname(SLR$groups)) {
+  fam <- unique(unlist(lapply(map[intersect(names(map), base)], function(m) c(m$from, m$to)))); carry <- setNames(numeric(length(map)), names(map)); sel <- list(); summ <- list()
   for (j in seq_along(years)) { room <- as.numeric(land); nxt <- cur
-    for (g in names(map)) { sh <- shares[[g]][, j]; m <- map[[g]]; out <- !(cur %in% fam); drop <- sum(sh[out]); sh[out] <- 0
+    for (g in names(map)) { sh <- shares[[g]][, j]; m <- map[[g]]; out <- !(cur %in% if (g %in% base) fam else union(fam, m$from)); drop <- sum(sh[out]); sh[out] <- 0
       can <- land & cur %in% m$from; s <- mortality_select(sh, can, rep(TRUE, length(cur)), room, carry[[g]], can); carry[[g]] <- s$carry
       v <- integer(length(cur)); if (length(s$sel)) { v[s$sel] <- 1L; nxt[s$sel] <- m$to[match(cur[s$sel], m$from)]; room[s$sel] <- 0 }
       sel[[paste(years[j], g)]] <- v

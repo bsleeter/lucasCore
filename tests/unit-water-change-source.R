@@ -39,9 +39,12 @@ so <- rd("transitions", "sources.csv")[Source == "WaterChange"]; grp <- rd("stsi
 check("pathway classes and types are in the stsim lists", all(c(pw$StateClassIdSource, pw$StateClassIdDest) %in% scl[[1]]) && all(pw$TransitionTypeId %in% tt[[1]]))
 check("no pathway is given twice", !anyDuplicated(pw[, paste(StateClassIdSource, TransitionTypeId)]))
 check("to Water leaves every wetland class, Barren, and the upland forest, shrub and grass classes", setequal(pw[TransitionTypeId == "Wetland Change: to Water", StateClassIdSource], c(grep("^(Wetland|Disturbed|Forest|Shrubland|Grassland): ", scl[[1]], value = TRUE), "Barren: All")))
-check("no agriculture or developed class has a wetland change pathway", !any(grepl("^(Agriculture|Developed): ", c(pw$StateClassIdSource, pw$StateClassIdDest))))
-check("new wetland is emergent, from Water or Barren only", setequal(pw[grepl("^Wetland: ", StateClassIdDest), StateClassIdDest], c("Wetland: Estuarine Emergent", "Wetland: Palustrine Emergent")) &&
-        setequal(pw[grepl("^Wetland: ", StateClassIdDest), StateClassIdSource], c("Water: All", "Barren: All")))
+check("no developed class has a wetland change pathway; agriculture has only marsh migration (2.5)", !any(grepl("^Developed: ", c(pw$StateClassIdSource, pw$StateClassIdDest))) &&
+        all(pw[grepl("^Agriculture: ", StateClassIdSource), TransitionTypeId] %in% c("Wetland Change: to Estuarine Emergent", "Wetland Change: to Palustrine Emergent")) && !any(grepl("^Agriculture: ", pw$StateClassIdDest)))
+check("new wetland is emergent; the record's sources (Water, Barren) and migration's (dry land, farmland, wetland) are all there", setequal(pw[grepl("^Wetland: ", StateClassIdDest), StateClassIdDest], c("Wetland: Estuarine Emergent", "Wetland: Palustrine Emergent")) &&
+        all(c("Water: All", "Barren: All", "Agriculture: Cropland", "Wetland: Palustrine Forested", "Wetland: Palustrine Emergent") %in% pw[StateClassIdDest == "Wetland: Estuarine Emergent", StateClassIdSource]) &&
+        !any(grepl("^Wetland: ", pw[StateClassIdDest == "Wetland: Palustrine Emergent", StateClassIdSource])))
+check("stage 6 keeps new marsh in the record to Water and Barren", any(grepl('p <- p[grepl("^(Water|Barren): ", StateClassIdSource)]', readLines(file.path("src", "6-historical-transitions.R")), fixed = TRUE)))
 check("to Barren leaves Water and the emergent wetlands", setequal(pw[StateClassIdDest == "Barren: All", StateClassIdSource], c("Water: All", "Wetland: Estuarine Emergent", "Wetland: Palustrine Emergent")))
 check("every source row names a type with a pathway", all(sub(" [Type]", "", so$TransitionGroupId, fixed = TRUE) %in% pw$TransitionTypeId) && setequal(sub(" [Type]", "", so$TransitionGroupId, fixed = TRUE), unique(pw$TransitionTypeId)))
 cd <- lapply(strsplit(so$Classes, "|", fixed = TRUE), as.integer)

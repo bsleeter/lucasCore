@@ -20,6 +20,11 @@
 # wcc_barren_rows). Its soil, deep soil and peat have no flow. Before, a marsh that became barren kept its dead plants for good.
 # Wetland to barren (emergent classes): the live plants die into litter and root litter; nothing leaves the cell.
 # Water or barren that becomes wetland, and barren that becomes water, have no row.
+# Marsh migration (2.5, sea-level rise in projections; user 2026-12-01 "Die in place"): dry land, farmland and wetland that become
+# Estuarine or Palustrine Emergent lose their plants into the dead pools of the cell (WCC_MIGRATE_DIE: stems to DOM: Snag Stem, coarse
+# roots to DOM: Belowground Fast, the rest to litter); nothing is emitted at the change, the soil stays, and the dead pools then decay
+# at the marsh class's rates. The pathways (tools/make_wetland_change.R) are used by stage 11 only; stage 6 keeps Water and Barren as
+# the sources of new marsh in the record.
 # Emission and mortality use the standard land-use change flow types; the transition group of each row says which event it is (user
 # 2026-11-26: "Why not just turn the standard pathways on?"). The emergent classes' flow multipliers used to set every LULC flow group
 # to 0 (defaults/stockflow/nonforest-multipliers-wetland.csv), which silenced these rows and the classes' own fire rows; those 380
@@ -36,6 +41,11 @@ WCC_LITTER <- paste("DOM:", c("Aboveground Very Fast", "Aboveground Fast", "Abov
 WCC_COLS <- c("Iteration", "Timestep", "FromStratumId", "FromSecondaryStratumId", "FromTertiaryStratumId", "FromStateClassId", "FromAgeMin", "FromStockTypeId", "ToStratumId", "ToStateClassId", "ToAgeMin",
               "ToStockTypeId", "TransitionGroupId", "StateAttributeTypeId", "FlowTypeId", "TargetType", "Multiplier", "TransferToStratumId", "TransferToSecondaryStratumId", "TransferToTertiaryStratumId", "TransferToStateClassId", "TransferToAgeMin")
 WCC_POOLS <- c("CoastalSoil", "CoastalPlant", "InlandSoil", "InlandPlant")
+# marsh migration: the two groups, the classes that migrate (tools/make_wetland_change.R writes their pathways), and where the plants go
+WCC_MIGRATE <- c(salt = "Wetland Change: to Estuarine Emergent", fresh = "Wetland Change: to Palustrine Emergent")
+WCC_MIGRATE_FROM <- "^(Forest|Disturbed|Shrubland|Grassland|Agriculture|Wetland): "
+WCC_MIGRATE_DIE <- data.table::data.table(from = paste("Biomass:", c("Foliage", "Fine Root", "Fine Root", "Coarse Root", "Merchantable", "Other Wood")),
+                                          to = paste("DOM:", c("Aboveground Very Fast", "Aboveground Very Fast", "Belowground Very Fast", "Belowground Fast", "Snag Stem", "Snag Branch")), m = c(1, 0.5, 0.5, 1, 1, 1))
 
 WCC_TREE <- "^Forest: |Forested$|Group$"; WCC_DECAY <- "FloodedWoodDecay"   # the classes with trees (forest, forested wetland, and their disturbed twins); the rate column
 WCC_WOOD <- data.table::data.table(live = c("Biomass: Merchantable", "Biomass: Coarse Root"), dead = c("DOM: Snag Stem", "DOM: Belowground Fast"), flow = c("Emission: Snag Stem -> Atmosphere", "Emission: BG Fast -> Atmosphere"))
@@ -65,7 +75,9 @@ wcc_rows <- function(v, pw) {
   die <- data.table::data.table(from = paste("Biomass:", c("Foliage", "Fine Root", "Fine Root", "Coarse Root", "Coarse Root", "Merchantable", "Other Wood")),
                                 to = paste("DOM:", c("Aboveground Very Fast", "Aboveground Very Fast", "Belowground Very Fast", "Aboveground Fast", "Belowground Fast", "Snag Stem", "Snag Branch")), m = c(1, 0.5, 0.5, 0.5, 0.5, 1, 1))
   barren <- data.table::rbindlist(lapply(emg, function(cl) one(cl, die$from, die$to, WCC_BARREN, WCC_TYPES[["die"]], die$m)))
-  x <- rbind(water, barren)[Multiplier > 0]; x[, Multiplier := format(Multiplier, scientific = FALSE, trim = TRUE, drop0trailing = TRUE)]
+  mig <- unique(pw[TransitionTypeId %in% WCC_MIGRATE & grepl(WCC_MIGRATE_FROM, StateClassIdSource), .(StateClassIdSource, TransitionTypeId)])
+  migrate <- data.table::rbindlist(lapply(seq_len(nrow(mig)), function(i) one(mig$StateClassIdSource[i], WCC_MIGRATE_DIE$from, WCC_MIGRATE_DIE$to, paste(mig$TransitionTypeId[i], "[Type]"), WCC_TYPES[["die"]], WCC_MIGRATE_DIE$m)))
+  x <- rbind(water, barren, migrate)[Multiplier > 0]; x[, Multiplier := format(Multiplier, scientific = FALSE, trim = TRUE, drop0trailing = TRUE)]
   for (k in setdiff(WCC_COLS, names(x))) x[, (k) := NA_character_]
   data.table::setcolorder(x, WCC_COLS); x[] }
 

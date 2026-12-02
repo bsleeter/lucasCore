@@ -42,4 +42,20 @@ u <- paste(readLines("ui/LucasCoreUpdates.cs", warn = FALSE), collapse = "\n")
 check("the library update adds both columns", grepl('AddColumn(store, "lucasCore_DataSource", "SeaLevelMarshFolder", "TEXT")', u, fixed = TRUE) &&
       grepl('AddColumn(store, "lucasCore_DataSource", "SeaLevelScenarioFile", "TEXT")', u, fixed = TRUE))
 check("the update description has no apostrophe", !grepl("'", regmatches(u, regexpr('\\[Update\\(2\\.4, "[^"]*"', u))))
+# marsh migration (2.5): the page's Migration column and the four output columns, in package.xml and in update 2.5
+oc <- c("MigrationLagMm", "ToSalt", "ToFresh", "PlacedSalt", "PlacedFresh")
+check("package.xml: the Sea Level page has Migration and Sea Level by Year the five migration columns", grepl('<column name="Migration" [^>]*dataType="Boolean" isOptional="True"/>', x) &&
+      all(vapply(oc, function(k) grepl(sprintf('<column name="%s" [^>]*dataType="Double"', k), x), TRUE)))
+check("update 2.5 adds them, with no apostrophe in its description", grepl('AddColumn(store, "lucasCore_SeaLevel", "Migration", "INTEGER")', u, fixed = TRUE) &&
+      all(vapply(oc, function(k) grepl(sprintf('"%s"', k), u, fixed = TRUE), TRUE)) && grepl('"lucasCore_OutputSeaLevel", c, "DOUBLE"', u, fixed = TRUE) &&
+      !grepl("'", regmatches(u, regexpr('\\[Update\\(2\\.5, "[^"]*"', u))))
+# migration lag (user 2026-12-02): fitted to the record's migration as accretion is, and migration read at the rise less it
+sp <- paste(readLines(file.path("src", "11-projection-climate.R"), warn = FALSE), collapse = "\n")
+check("stage 11 fits the migration lag to the record's migration (slr_record_migration, slr_hindcast on the le and lp steps)",
+      grepl("slr_record_migration(nlcd, land, cell_km2, SLR$epoch, y1)", sp, fixed = TRUE) && grepl("slr_hindcast(c(rd$px$le, rd$px$lp), rise_h, hy, mrec / rd$px_km2, steps)", sp, fixed = TRUE))
+check("stage 11 reads migration at the rise less its lag, not at the drowning's net rise",
+      grepl("slr_cell_share(rd$px$le, rd$px$cell, mlo[j], mnet[j]", sp, fixed = TRUE) && grepl("slr_cell_share(rd$px$lp, rd$px$cell, mlo[j], mnet[j]", sp, fixed = TRUE) &&
+      grepl("MigrationLagMm = ", sp, fixed = TRUE))
+check("stage 11 fits accretion to the record's drowning loss, not the net change in emergent wetland",
+      grepl("lost <- slr_record_drowning(nlcd, land, cell_km2, SLR$epoch, y1)", sp, fixed = TRUE) && grepl("slr_hindcast(rd$px$lm, rise_h, hy, lost / rd$px_km2, steps)", sp, fixed = TRUE))
 cat(sprintf("%d checks, %d failed\n", n, fails)); if (fails) quit(status = 1)

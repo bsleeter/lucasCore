@@ -170,6 +170,15 @@ run_dataset <- function(h, ctx, layout, check_only = FALSE) {
   if (!up && !newer && (is.null(h$have) || isTRUE(h$held_in_region))) for (d in setdiff(unique(c(ctx$region_home, ctx$home)), ctx$store))
     if (dataset_up_to_date(d, col, ctx$region)) { log(sprintf("%s: up to date in %s", h$name, home_label(ctx$home, d)))
       return(out("skipped", nrow(read_files(d)[Column == col]), nxt = held_in(home_label(ctx$home, d)))) }
+  # National data first (user 2026-12-01: "always use national data if it's available on disk and not refetch things"): a handler
+  # that can grow is held at the top of the home when the national copy covers the region and holds every file this run asks for
+  # (its have() asked of the top). Annual NLCD and tree canopy were fetched again for Dorchester County with all of CONUS on disk.
+  if (!up && !newer && !is.null(h$have) && !identical(ctx$store, ctx$home) && dataset_up_to_date(ctx$home, col, ctx$region)) {
+    first0 <- strsplit(layout[Column == col, HomePath], "|", fixed = TRUE)[[1]][1]
+    c2 <- ctx; c2$store <- ctx$home; c2$place <- file.path(ctx$home, if (grepl("*", first0, fixed = TRUE)) dirname(first0) else first0); c2$dl <- file.path(ctx$home, ".downloads", col)
+    it <- tryCatch(h$plan(c2), error = function(e) NULL)
+    if (!is.null(it) && nrow(it) && all(h$have(c2, it))) { log(sprintf("%s: up to date in %s (all %d asked files in the national copy)", h$name, home_label(ctx$home, ctx$home), nrow(it)))
+      return(out("skipped", nrow(read_files(ctx$home)[Column == col]), nxt = held_in(home_label(ctx$home, ctx$home)))) } }
   # write-once: a folder that holds this dataset for another region is never refetched over
   m <- read_manifest(ctx$store)[Column == col]
   if (nrow(m) && identical(m$Status, "done") && !isTRUE(manifest_covers(ctx$store, col, ctx$region$box)))

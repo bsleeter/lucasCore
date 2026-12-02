@@ -1,6 +1,6 @@
 # lucasCore User Guide
 
-*A snapshot of the lucasCore User Guide, exported 2026-11-27. Also as a [web page](index.html), beside the [package](../blueprint/index.html) and [data](../blueprint/data.html) blueprints.*
+*A snapshot of the lucasCore User Guide, exported 2026-12-02. Also as a [web page](index.html), beside the [package](../blueprint/index.html) and [data](../blueprint/data.html) blueprints.*
 
 How to build and run a LUCAS land-use and carbon model with the lucasCore SyncroSim package, walked through on the Northern Sierra Nevada pyrome (P26) at 150 m.
 
@@ -1951,7 +1951,7 @@ In Southern Sierra Nevada (Pyrome 27, ACCESS-CM2, five iterations, 2024-2050) th
 
 #### 7.3.3 Sea-level rise
 
-From lucasCore 2.4, a Projection Climate scenario can drown coastal marsh as the sea rises. Each projection year, the rise at the study area (Sweet et al. 2022 scenarios, local land sinking included) less the marsh's accretion picks the NOAA Sea Level Rise Viewer marsh migration map to read: the class each 10 m pixel takes at that rise. Marsh that the maps turn to water becomes Wetland Change: to Water, and marsh they turn to unconsolidated shore becomes Wetland Change: to Barren. The cells are placed whole, ranked by the share of their pixels that changed, as the historical water change is (section 3.10). The carbon of drowned marsh follows the Build's Wetland Change Carbon page.
+From lucasCore 2.4, a Projection Climate scenario can drown coastal marsh as the sea rises. Each projection year, the rise at the study area (Sweet et al. 2022 scenarios, local land sinking included) less the marsh's accretion picks the NOAA Sea Level Rise Viewer marsh migration map to read: the class each 10 m pixel takes at that rise. Marsh that the maps turn to water becomes Wetland Change: to Water, and marsh they turn to unconsolidated shore becomes Wetland Change: to Barren. The cells are placed whole, ranked by the share of their pixels that changed, as the historical water change is (section 3.10). The carbon of drowned marsh follows the Build's Wetland Change Carbon page. From lucasCore 2.5, marsh also moves inland where the maps show it (Marsh migration, below).
 
 1. **Download the maps.** Tick **NOAA SLR Viewer marsh migration** (SeaLevelMarshFolder) on the Data Download page (section 1.6.4) and run it for the study area: 21 maps for each coastal state the region reaches, a few minutes and about 50 MB for a refuge. The Sweet scenarios ship with the package. The maps cover the coastal states of the lower 48 except Florida; an inland region is recorded with a note and no maps.
 2. **Add the Projection Setup as a dependency** of the Projection Climate scenario, below the Build result, as for fire years (section 7.3.2). Its transition maps are carried into the climate result.
@@ -1961,18 +1961,35 @@ From lucasCore 2.4, a Projection Climate scenario can drown coastal marsh as the
 | Setting | Choices | Default (blank) |
 | --- | --- | --- |
 | Sea-level rise (tick box) | Ticked or not | Off |
+| Marsh moves inland (tick box, from 2.5) | Ticked or not | Ticked |
 | How high the sea rises | 0.3, 0.5, 1.0, 1.5 or 2.0 m of global rise by 2100 (Sweet et al. 2022) | By the climate scenario: SSP1-2.6, SSP2-4.5 and SSP3-7.0 take 0.5 m, SSP5-8.5 takes 1.0 m |
 | Percentile | Low, median or high | Median |
 | Marsh accretion: a rate I set | 0-30 mm a year | From the record (below) |
 | Marsh accretion: from the record, at a percentage of its rate | 0-200% (a slider) | 100% |
 
-**Accretion from the record.** Marsh builds up as the sea rises. The stage applies the same rule to the Build's history, from 1992 to its last year, and finds the slowest accretion at which the maps lose no more emergent wetland than the annual NLCD shows. Where the record shows little loss, that is about the past rate of rise: the marsh is taken to keep pace at that rate and to lose ground as the rise outpaces it. The percentage slows or speeds it (50 halves it). A rate set on the page overrides both.
+**Accretion from the record.** Marsh builds up as the sea rises. The stage applies the same rule to the Build's history, from 1992 to its last year, and finds the slowest accretion at which the maps lose no more emergent wetland to open water and shore than the annual NLCD shows. Only the loss counts: marsh the record gained inland (swamp forest and farmland turning to marsh) does not offset it, or the gains would hide the drowning. Where the record shows little loss, that is about the past rate of rise: the marsh is taken to keep pace at that rate and to lose ground as the rise outpaces it. The percentage slows or speeds it (50 halves it). A rate set on the page overrides both.
+
+**Marsh migration** (from lucasCore 2.5; the tick box **Marsh moves inland**, on by default). Dry land, farmland and swamp forest that the maps turn to salt or brackish marsh become Wetland Change: to Estuarine Emergent, and those they turn to fresh marsh become Wetland Change: to Palustrine Emergent. Fresh marsh that turns salty becomes Estuarine Emergent. Developed land never migrates. Cells are placed whole by rank, as for drowning, and a cell that migrated can drown later. NOAA's first half foot already holds much land at marsh height (in Dorchester County, MD, 304 km2 at 0.5 ft against 30-50 km2 at each later step), so read at the full rise the maps would turn far more land to marsh than the record shows. Migration is therefore read at the rise less its own lag, fitted to the record as accretion is: the slowest rate at which the maps move no more land into emergent wetland since 1992 than the annual NLCD shows (forest, shrub, grass, farmland and woody wetland that became emergent wetland). Migration needs a Build made with lucasCore 2.5 or later; with an older Build, untick it or build again.
+
+**Carbon of land that becomes marsh.** The plants die in place: stems become standing dead wood, coarse roots belowground dead wood, and leaves and fine roots litter. Nothing is emitted at the change and the soil stays with the cell; the dead pools then decay at the marsh class's rates.
 
 The Projection Climate result's Projection Results > **Sea Level by Year** table lists the rise, the accretion, the net rise and the area the maps change and the stage placed each year; the stage 11 log has lines beginning *Sea Level*.
 
 In Sabine National Wildlife Refuge (Louisiana, 150 m, SSP2-4.5), relative sea level rose 24 cm from 1992 to 2023 while the record's marsh held, so accretion came out at 7.7 mm a year. With 0.5 m by 2100, 12.3 km2 of marsh drowned by 2053 and 31.9 km2 by 2100; with 1.0 m, 20.6 km2 by 2053 and about 110 km2 to water and 146 km2 to shore by 2100.
 
-Limitations: NOAA's maps place pixels by elevation alone, so land behind levees drowns as open marsh would (Sabine's managed fresh marsh unit under 1.0 m); marsh does not yet move onto upland; the loss is interior ponding rather than edge erosion; one sea-level point serves the whole study area; and Florida is not covered.
+In Dorchester County, Maryland (SSP2-4.5, one iteration, 2023-2100), the record from 1992 to 2023 lost 7.6 km2 of marsh to water and shore and gained 16.5 km2 inland. Accretion came out at 5.7 mm a year and the migration lag at about 6 mm a year. Local rise from 2023 to 2100 is 65 cm with Sweet's 0.5 m and 108 cm with 1.0 m. The table compares 2100 with no sea-level rise, with 0.5 m and the record's accretion, with 0.5 m and no accretion, and with 1.0 m and the record's accretion (km2; carbon in Tg C).
+
+| 2100 | Salt marsh | Forested wetland | Shore | Water | Total ecosystem carbon |
+| --- | --- | --- | --- | --- | --- |
+| 2023 (record) | 284 | 446 | 2 | 169 |  |
+| No sea-level rise | 273 | 457 | 1 | 169 | 69.2 |
+| 0.5 m, accretion 5.7 mm a year | 447 | 260 | 52 | 184 | 70.2 |
+| 0.5 m, no accretion | 104 | 249 | 281 | 310 | 66.3 |
+| 1.0 m, accretion 5.8 mm a year | 198 | 213 | 285 | 293 | 68.4 |
+
+With 0.5 m and the record's accretion, the marsh builds up about 44 cm by 2100 and loses ground only where the remaining 21 cm reaches it, while migration onto farmland and swamp forest more than replaces it. With no accretion, or with 1.0 m, most of the southern marsh around Blackwater and the islands turns to shore and open water. The accretion setting decides most of the result: compare a run at a lower percentage before relying on one.
+
+Limitations: NOAA's maps place pixels by elevation alone, so land behind levees drowns as open marsh would (Sabine's managed fresh marsh unit under 1.0 m); the record's accretion and migration lag are one rate each for the whole study area, so exposed islands and shores that erode faster than the average keep too much marsh (Dorchester's outer islands); the loss is interior ponding rather than edge erosion; one sea-level point serves the whole study area; and Florida is not covered. With sea level on, run the Projection Climate scenario with multiprocessing off: run in a multiprocessing job, its result comes back without the starting maps' grid description, and a projection on it stops with "Object reference not set to an instance of an object".
 
 ### 7.4 Comparing runs (stage 14)
 

@@ -73,6 +73,13 @@ years_of <- function(ctx, have) { y1 <- if (is.na(ctx$years[2])) max(have) else 
 
 clipping <- function(ctx) !is.null(ctx$region$poly) && !ctx$keep
 whole_conus <- function(ctx) is.null(ctx$region$poly)   # all of CONUS (Home layout National): the sources' national files
+# National data first (user 2026-12-01: "always use national data if it's available on disk and not refetch things"): the national
+# copy of a region's file, at the same place under the top of the home (an all-of-CONUS download, or one saved there), or NA when
+# there is none or this download is itself the national one. A handler clips the region from it instead of fetching the year.
+national_copy <- function(ctx, out) { if (whole_conus(ctx) || is.null(ctx$home) || is.null(ctx$store)) return(NA_character_)
+  f <- file.path(ctx$home, substring(ctx$place, nchar(ctx$store) + 2L), out); mine <- file.path(ctx$place, out)
+  ok <- file.exists(f) & normalizePath(f, winslash = "/", mustWork = FALSE) != normalizePath(mine, winslash = "/", mustWork = FALSE)
+  ifelse(ok, f, NA_character_) }
 
 # the one GeoTIFF in a downloaded zip, unpacked to dest (sidecars left behind, as the region's files have none). R's unzip may
 # refuse a member over 4 GB (LANDFIRE elevation): then Windows' tar, which reads zip64
@@ -312,9 +319,11 @@ download_handlers <- function() {
     plan = function(ctx) { b <- ctx$region$box   # the map's extent in EPSG:5070 (checked 2026-11-01): no download for a region east of it
       if (!is.null(ctx$region$poly) && (b[1] > 592484 || b[3] < -2875426 || b[2] > 3290176 || b[4] < 309856))
         stop("the region lies outside RCMAP's western US rangelands: no file is needed (stage 5 takes grassland and shrubland types from NLCD)", call. = FALSE)
-      own <- file.path(ctx$home, "supplied", c("1985_vegetation_state.zip", RCMAP_TIF)); own <- own[file.exists(own)]
+      # national data first: the whole map already at the top of the home (unpacked) is clipped from, not unzipped again from supplied/
+      own <- c(national_copy(ctx, RCMAP_TIF), file.path(ctx$home, "supplied", c("1985_vegetation_state.zip", RCMAP_TIF))); own <- own[!is.na(own) & file.exists(own)]
       if (length(own)) return(data.table::data.table(url = RCMAP_URL, file = basename(own[1]), fetch = FALSE, supplied = own[1],
-        note = sprintf("Supplied by hand as %s: ScienceBase's download page asks for a captcha", basename(own[1]))))
+        note = if (startsWith(own[1], file.path(ctx$home, "supplied"))) sprintf("Supplied by hand as %s: ScienceBase's download page asks for a captcha", basename(own[1]))
+               else "Clipped from the whole map at the top of the home (national data first)"))
       if (url_gone(RCMAP_URL)) stop(sprintf("by hand: ScienceBase no longer serves this file to a script. Open %s in a browser, download 1985_vegetation_state.zip (883 MB; it may ask you to tick a captcha or sign in), put it in %s and run again",
                                             RCMAP_ITEM, file.path(ctx$home, "supplied")), call. = FALSE)
       data.table::data.table(url = RCMAP_URL, file = "1985_vegetation_state.zip", fetch = TRUE) },
@@ -446,9 +455,21 @@ download_handlers <- function() {
       # under load the WCS now and then answers a full-size tile with no data (P26 2026-11-01: one tile each in 2001, 2003 and 2009).
       # NLCD's no-data cells are the same every year, so each tile's count of class cells must equal the most seen in any year;
       # a tile short of it is fetched again
-      classed <- function(p) { v <- terra::values(terra::rast(p), mat = FALSE); sum(!is.na(v) & v >= 11 & v <= 95) }
+      # (a tile the WCS answered with an error page instead of a GeoTIFF counts as short, and is fetched again: Dorchester 2026-12-01)
+      classed <- function(p) tryCatch({ v <- terra::values(terra::rast(p), mat = FALSE); sum(!is.na(v) & v >= 11 & v <= 95) }, error = function(e) -1)
       ref <- rep(0, nrow(tl)); got <- matrix(NA_real_, nrow(items), nrow(tl)); zero_ok <- rep(FALSE, nrow(tl))   # zero_ok: blank after 4 tries (outside CONUS)
+      # a year whose national file is in the home (the all-of-CONUS download, land-cover/nlcd-annual on the national grid) is clipped
+      # from it, not fetched: the same grid and cells as the WCS tiles, with no network (user 2026-12-01)
+      nat_of <- function(i) { f <- national_copy(ctx, items$out[i])
+        if (is.na(f) || any(abs(as.vector(terra::ext(terra::rast(f))) - NLCD_NATIONAL_EXT) > 1)) return(NA_character_); f }
+      from_national <- function(i, f) { dest <- file.path(ctx$place, items$out[i]); dir.create(dirname(dest), recursive = TRUE, showWarnings = FALSE)
+        # (the national file labels its CRS as Albers on WGS84; the cells are the WCS's EPSG:5070 ones, checked cell for cell on Dorchester
+        # 1999, 2010 and 2025, so the clip takes the WCS's label as a region download always has)
+        r <- terra::crop(terra::rast(f), terra::ext(min(tl$xmin), max(tl$xmax), min(tl$ymin), max(tl$ymax)), snap = "near"); terra::crs(r) <- "EPSG:5070"
+        terra::writeRaster(r, dest, overwrite = TRUE, datatype = "INT1U", gdal = c("COMPRESS=DEFLATE", "TILED=YES", "BIGTIFF=IF_SAFER"))
+        ctx$log(sprintf("  NLCD %d (clipped from the national copy in the home)", items$year[i])) }
       one_year <- function(i) { y <- items$year[i]
+        nat <- nat_of(i); if (!is.na(nat)) return(from_national(i, nat))
         u <- sprintf("%s?service=WCS&version=1.0.0&request=GetCoverage&coverage=%s&crs=EPSG:5070&bbox=%.0f,%.0f,%.0f,%.0f&width=%d&height=%d&time=%d-01-01T00:00:00.000Z&format=GeoTIFF",
                      NLCD_WCS, NLCD_COV, tl$xmin, tl$ymin, tl$xmax, tl$ymax, tl$nx, tl$ny, y)
         parts <- file.path(ctx$dl, y, sprintf("tile%02d.tif", seq_len(nrow(tl))))
@@ -633,6 +654,10 @@ download_handlers <- function() {
       # each year is written under a part name and renamed when whole: a read that breaks off (the gateway now and then returns an
       # empty range; P26 1985, 2026-11-18) leaves a partial file that terra still holds, so it is released and removed before the next try
       for (i in seq_len(nrow(items))) { dest <- file.path(ctx$place, items$file[i]); part <- paste0(dest, ".part.tif")
+        # national data first: a year already in the top of the home is clipped from it, not read from the gateway's zip
+        nat <- national_copy(ctx, items$out[i])
+        if (!is.na(nat)) { clip_raster(nat, part, ctx$region); if (file.exists(dest)) file.remove(dest); file.rename(part, dest)
+          ctx$log(sprintf("  Tree canopy cover %d (clipped from the national copy in the home)", items$year[i])); next }
         for (k in 1:4) { ok <- tryCatch({ clip_raster(remote_member(items$url[i], items$member[i]), part, ctx$region); TRUE },
             error = function(e) { ctx$log(sprintf("  Tree canopy cover %d: %s (try %d)", items$year[i], conditionMessage(e), k)); FALSE })
           gc(); if (ok) break; unlink(part); Sys.sleep(10 * k) }
