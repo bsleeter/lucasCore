@@ -37,7 +37,7 @@ if [ -n "$SYNC" ]; then
   [ -n "$MSG" ] || MSG="Update from the development repository ($(git -C "$ROOT" rev-parse --short "$REF"))"
 fi
 # development records that are not part of the software
-EXCLUDE=("docs/guide/source" "docs/guide/build-guide.R" "docs/How to Publish a Software Release.txt")
+EXCLUDE=("docs/guide/source" "docs/guide/build-guide.R" "docs/How to Publish a Software Release.txt" ".claude")
 
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 git -C "$ROOT" archive --format=tar "$REF" | tar -x -C "$WORK" || exit 2

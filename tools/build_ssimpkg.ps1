@@ -14,7 +14,7 @@ $tarf = "$stage.tar"
 git archive --format=tar --output="$tarf" HEAD; if ($LASTEXITCODE) { throw "git archive failed" }
 tar -x -f $tarf -C $stage; if ($LASTEXITCODE) { throw "tar failed" }
 Remove-Item $tarf
-foreach ($d in "dev", "docs", "tests", ".gitignore") { $p = Join-Path $stage $d; if (Test-Path $p) { Remove-Item -Recurse -Force $p } }
+foreach ($d in "dev", "docs", "tests", ".gitignore", ".claude") { $p = Join-Path $stage $d; if (Test-Path $p) { Remove-Item -Recurse -Force $p } }
 $out = Join-Path (Resolve-Path $OutDir) "lucasCore-$ver.ssimpkg"
 if (Test-Path $out) { Remove-Item $out }
 & $PM --create="$stage" --file="$out" --force
