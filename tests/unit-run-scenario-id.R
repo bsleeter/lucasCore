@@ -17,15 +17,15 @@ for (e in ex) if (is.call(e) && identical(e[[1]], as.name("<-")) && as.character
 expect("shared.R defines job_scenario_id and run_scenario_id", exists("job_scenario_id") && exists("run_scenario_id"))
 
 # ---- the id in a job's path ----
-expect("job: forward slashes", identical(job_scenario_id("F:/libs/Dorchester SLR.ssim.temp/MultiProc/Scenario-40/t11885/Job-1.ssim"), 40L))
-expect("job: backslashes", identical(job_scenario_id("F:\\libs\\Dorchester SLR.ssim.temp\\MultiProc\\Scenario-1234\\t11885\\Job-1.ssim"), 1234L))
-expect("not a job: the library itself", is.na(job_scenario_id("F:/libs/Dorchester SLR.ssim")))
-expect("not a job: a library named like a scenario folder", is.na(job_scenario_id("F:/libs/Scenario-40/Dorchester.ssim")))
+expect("job: forward slashes", identical(job_scenario_id("libs/Model A.ssim.temp/MultiProc/Scenario-40/t11885/Job-1.ssim"), 40L))
+expect("job: backslashes", identical(job_scenario_id("libs\\Model A.ssim.temp\\MultiProc\\Scenario-1234\\t11885\\Job-1.ssim"), 1234L))
+expect("not a job: the library itself", is.na(job_scenario_id("libs/Model A.ssim")))
+expect("not a job: a library named like a scenario folder", is.na(job_scenario_id("libs/Scenario-40/Model A.ssim")))
 
 # ---- run_scenario_id: the job folder's id, not the job copy's 1; main_library: the library the user opened ----
-env <- list(LibraryFilePath = "F:/libs/Dorchester SLR.ssim.temp/MultiProc/Scenario-39/t11885/Job-1.ssim")
+env <- list(LibraryFilePath = "libs/Model A.ssim.temp/MultiProc/Scenario-39/t11885/Job-1.ssim")
 expect("in a job: the result's own id", identical(run_scenario_id(), 39L))
-expect("in a job: the main library", identical(main_library(), "F:/libs/Dorchester SLR.ssim"))
+expect("in a job: the main library", endsWith(main_library(), "/libs/Model A.ssim"))   # (normalizePath makes the path absolute)
 
 # ---- resume.R: lookups in the main library use the result's id; a call on the job's scenario object is a call on this result ----
 .rs <- new.env(); .rs$on <- TRUE; .rs$ok <- TRUE; .rs$files <- character(); .rs$md5 <- new.env(); .rs$written <- character(); .rs$reads <- list()
