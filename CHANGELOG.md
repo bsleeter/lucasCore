@@ -2,6 +2,12 @@
 
 Changes to lucasCore by version. Version numbers follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- Projection > Sea Level has its own page instead of the plain grid: the scenarios in words, the one a blank follows for the
+  scenario's SSP, a slider for the accretion percentage or a rate of your own, what the setting now does, and on a result what the run
+  used. The sheet is unchanged, so no library update.
+
 ## 2.4.0 - 2026-12-01
 
 Projections can drown coastal marsh as the sea rises, from NOAA's Sea Level Rise Viewer marsh migration maps and the Sweet et al.

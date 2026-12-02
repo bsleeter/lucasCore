@@ -36,6 +36,12 @@ settings shown in the user's terms (a percentage of a stated rate, not a bare nu
   is the pointer to the code under test.
 - The plain-R unit tests (`tests/unit-*.R`) need no SyncroSim and run in any worktree.
 - Before pointing SyncroSim at a branch's folder, or back, ask the user (Studio must be closed), and say which is active afterwards.
+- A registered folder takes the version in its `package.xml`, and an installed copy of the same version must be removed first
+  (`--remove=lucasCore --version=<v>`); put it back afterwards with `--finstall=releases/lucasCore-<v>.ssimpkg`.
+- Studio opens a library with the package version recorded in it (`core_Package`), not the newest one: a library made with an
+  older version keeps showing that version's pages. To try a branch, update a copy of a library to the branch's version. The
+  console's `--update` does not follow a folder registration (it looks for `lucasCoreUI.dll` in the package repository), although
+  Studio does.
 - A library opened with a newer package is updated, and that cannot be undone. Test a branch on a copy of a library, never on the
   originals in `dev/libs`. Those libraries live only in the main checkout (they are gitignored), so a worktree has none of its own.
 

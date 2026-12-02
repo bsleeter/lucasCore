@@ -1955,16 +1955,16 @@ From lucasCore 2.4, a Projection Climate scenario can drown coastal marsh as the
 
 1. **Download the maps.** Tick **NOAA SLR Viewer marsh migration** (SeaLevelMarshFolder) on the Data Download page (section 1.6.4) and run it for the study area: 21 maps for each coastal state the region reaches, a few minutes and about 50 MB for a refuge. The Sweet scenarios ship with the package. The maps cover the coastal states of the lower 48 except Florida; an inland region is recorded with a note and no maps.
 2. **Add the Projection Setup as a dependency** of the Projection Climate scenario, below the Build result, as for fire years (section 7.3.2). Its transition maps are carried into the climate result.
-3. **Open Projection > Sea Level** and tick **Sea-Level Rise**.
+3. **Open Projection > Sea Level** and tick **Sea-level rise** at the top. The page names the scenario a blank follows for this scenario's SSP (from its Climate page) and says what the accretion setting now does; on a result it shows what the run used.
 4. **List the Projection Climate result above the Projection Setup** in every projection that uses it: the climate result, then the setup, then the Build. This is the reverse of step 15 above, and only for sea-level rise. The climate result holds the setup's transition maps with the sea-level ones added, and the setup's starting maps; listed below the setup, its sea-level maps are hidden and the projection runs with no sea-level rise. tools/new-projection.R puts it in this order by itself.
 
 | Setting | Choices | Default (blank) |
 | --- | --- | --- |
-| Sea-Level Rise | Ticked or not | Off |
-| Scenario | 0.3, 0.5, 1.0, 1.5 or 2.0 m of global rise by 2100 (Sweet et al. 2022) | By the climate scenario: SSP1-2.6, SSP2-4.5 and SSP3-7.0 take 0.5 m, SSP5-8.5 takes 1.0 m |
+| Sea-level rise (tick box) | Ticked or not | Off |
+| How high the sea rises | 0.3, 0.5, 1.0, 1.5 or 2.0 m of global rise by 2100 (Sweet et al. 2022) | By the climate scenario: SSP1-2.6, SSP2-4.5 and SSP3-7.0 take 0.5 m, SSP5-8.5 takes 1.0 m |
 | Percentile | Low, median or high | Median |
-| Marsh Accretion | A rate, 0-30 mm a year | From the record (below) |
-| Accretion, Percent of the Rate From the Record | 0-200 | 100 |
+| Marsh accretion: a rate I set | 0-30 mm a year | From the record (below) |
+| Marsh accretion: from the record, at a percentage of its rate | 0-200% (a slider) | 100% |
 
 **Accretion from the record.** Marsh builds up as the sea rises. The stage applies the same rule to the Build's history, from 1992 to its last year, and finds the slowest accretion at which the maps lose no more emergent wetland than the annual NLCD shows. Where the record shows little loss, that is about the past rate of rise: the marsh is taken to keep pace at that rate and to lose ground as the rise outpaces it. The percentage slows or speeds it (50 halves it). A rate set on the page overrides both.
 

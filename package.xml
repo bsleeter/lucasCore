@@ -789,7 +789,7 @@
 	<!-- to-do 2 (lucasCore 2.4, src/sea-level.R): coastal marsh drowning by sea-level rise from NOAA Sea Level Rise Viewer marsh migration maps and the Sweet et al. 2022
 	     scenarios (defaults/sea-level). Blank = off. Needs the Projection Setup result among the dependencies (its transition spatial multipliers are carried over). A new
 	     sheet: no library update -->
-	<dataSheet name="SeaLevel" displayName="Sea Level" isSingleRow="True">
+	<dataSheet name="SeaLevel" displayName="Sea Level" isSingleRow="True" viewClassName="lucasCoreUI.SeaLevelView" viewClassAssembly="lucasCoreUI">
 		<column name="Enabled" displayName="Sea-Level Rise (coastal marsh to water and shore; blank = off)" dataType="Boolean" isOptional="True"/>
 		<column name="Scenario" displayName="Scenario, Global Rise by 2100 (Sweet et al. 2022; blank = by the SSP: SSP1-2.6, SSP2-4.5 and SSP3-7.0 0.5 m, SSP5-8.5 1.0 m)" dataType="Integer" isOptional="True" validationType="List" formula1="1:0.3 m (Low)|2:0.5 m (Intermediate-Low)|3:1.0 m (Intermediate)|4:1.5 m (Intermediate-High)|5:2.0 m (High)"/>
 		<column name="Percentile" displayName="Percentile (blank = Median)" dataType="Integer" isOptional="True" validationType="List" formula1="1:Low (17th)|2:Median|3:High (83rd)"/>
