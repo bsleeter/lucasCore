@@ -55,11 +55,12 @@ settings shown in the user's terms (a percentage of a stated rate, not a bare nu
 
 ## Release steps
 
-1. Main holds the merged work; the unit tests pass and `tools/release-snapshot.sh --scan-only` is clean.
+1. Main holds the merged work; the unit tests pass.
 2. Version in `package.xml`, the CHANGELOG's Unreleased heading becomes the version and date; commit.
 3. Build with `tools/build_ssimpkg.ps1` and copy `lucasCore-<version>.ssimpkg` into `releases/` (gitignored; holds every release).
 4. Ask, then tag `v<version>`, push main and the tag, and publish the GitHub release with the package attached and the CHANGELOG
    section as its notes.
-5. Sync the code.usgs.gov copy (`tools/release-snapshot.sh --sync=<release copy>`), or tell the user it is not synced.
-6. Ask the user whether to update the libraries in `dev/libs` to the new version. Do not do it unasked, and not while a run is active.
-7. Update the to-do doc (the Claude Doc "lucasCore to-do list") for what shipped.
+5. Ask the user whether to update the libraries in `dev/libs` to the new version. Do not do it unasked, and not while a run is active.
+6. Update the to-do doc (the Claude Doc "lucasCore to-do list") for what shipped.
+
+The code.usgs.gov copy (`tools/release-snapshot.sh`) is not part of a release: leave it alone unless the user asks for it.
