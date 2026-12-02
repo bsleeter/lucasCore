@@ -2,7 +2,7 @@
 
 Changes to lucasCore by version. Version numbers follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 2.4.2 - 2026-12-02
 
 - Scenarios run at the same time (SyncroSim multiprocessing) find their dependencies again. Each runs as scenario 1 of a copy of
   the library, and the stages looked that id up in the library itself, so a Projection Climate run found no Build result and stopped
