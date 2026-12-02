@@ -3,7 +3,7 @@
 # whose national file is in the home is clipped from it: annual NLCD (H$NlcdFolder; not fetched from MRLC's WCS, on the same 30 m grid
 # and labelled EPSG:5070 as a WCS tile is) and USFS tree canopy (H$TreeCanopyFolder; not read from the gateway's zip). Also: an NLCD
 # tile the WCS answered with an error page counts as short (fetched again) instead of stopping the dataset. The clips need national
-# files in LUCAS_DATA_HOME (default E:/lucasData): without them those checks are skipped.
+# files in LUCAS_DATA_HOME: without them those checks are skipped.
 suppressPackageStartupMessages({ library(data.table); library(terra) })
 pkg_file <- function(...) file.path(...)
 for (f in c("datahome.R", "download.R", "download-sources.R")) source(file.path("src", f))
@@ -12,7 +12,7 @@ check <- function(what, ok) { n <<- n + 1L; if (!isTRUE(ok)) fails <<- fails + 1
 src <- paste(readLines(file.path("src", "download-sources.R"), warn = FALSE), collapse = "\n")
 check("an unreadable tile counts as short (-1), so it is fetched again", grepl("error = function(e) -1)", src, fixed = TRUE))
 
-home <- Sys.getenv("LUCAS_DATA_HOME", "E:/lucasData"); nat <- file.path(home, "land-cover", "nlcd-annual", "Annual_NLCD_LndCov_2010_CU_C1V2.tif")
+home <- Sys.getenv("LUCAS_DATA_HOME"); nat <- file.path(home, "land-cover", "nlcd-annual", "Annual_NLCD_LndCov_2010_CU_C1V2.tif")
 if (!file.exists(nat)) cat("SKIP the national clip: no national NLCD 2010 in", home, "\n") else {
   h <- download_handlers()$NlcdFolder; st <- file.path(tempfile("store")); box <- c(1700000, 1850000, 1710000, 1860000)   # 10 x 10 km on the Chesapeake shore
   ctx <- list(home = home, store = st, place = file.path(st, "land-cover", "nlcd-annual"), dl = file.path(st, ".downloads", "NlcdFolder"),

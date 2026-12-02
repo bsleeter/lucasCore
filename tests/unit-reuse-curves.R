@@ -6,7 +6,7 @@ source(file.path("tools", "reuse-curves.R"))
 fails <- 0L; n <- 0L
 check <- function(what, ok) { n <<- n + 1L; if (!isTRUE(ok)) fails <<- fails + 1L; cat(if (isTRUE(ok)) "PASS " else "FAIL ", what, "\n", sep = "") }
 dflt <- c(curve_defaults(".", "GrowthOptions"), curve_defaults(".", "ClimateOptions"))
-dir <- tempfile("libs"); dir.create(dir); FIA <- "E:/lucasData/forest/fia-datamart"
+dir <- tempfile("libs"); dir.create(dir); FIA <- "lucasData/forest/fia-datamart"
 # a stand-in library: result `id` with curves, its Growth Curve Options, PRISM grid and stage 2 FIA folder
 mk <- function(name, id, go = list(), prism = NA, fia = FIA, curves = TRUE, age = 0) {
   f <- file.path(dir, name); con <- dbConnect(RSQLite::SQLite(), f)
@@ -23,7 +23,7 @@ check("the library being built is never its own source", identical(find_curves(w
 invisible(mk("c.ssim", 3, go = list(Penalty = 0.5)))
 check("a different fitting setting does not match", is.null(find_curves(curve_key(list(Penalty = 0.2), NA, FIA, dflt), dir, dflt = dflt)))
 check("the same non-default setting matches", identical(find_curves(curve_key(list(Penalty = 0.5), NA, FIA, dflt), dir, dflt = dflt)$scenario, 3L))
-check("a different FIA DataMart folder does not match", is.null(find_curves(curve_key(list(), NA, "D:/other/fia", dflt), dir, exclude = character(), dflt = dflt)))
+check("a different FIA DataMart folder does not match", is.null(find_curves(curve_key(list(), NA, "other/fia", dflt), dir, exclude = character(), dflt = dflt)))
 invisible(mk("d.ssim", 4, prism = 2L))
 check("a different PRISM grid does not match", identical(find_curves(curve_key(list(), 2L, FIA, dflt), dir, dflt = dflt)$scenario, 4L) &&
       !identical(find_curves(want, dir, dflt = dflt)$scenario, 4L))

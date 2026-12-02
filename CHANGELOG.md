@@ -2,7 +2,10 @@
 
 Changes to lucasCore by version. Version numbers follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 2.5.0 - 2026-12-02
+
+Marsh moves inland as the sea rises, as well as drowning at its seaward edge, and accretion is fitted to the marsh the record lost.
+Opening a library with 2.5.0 runs a library update (below); migration needs a Build made with 2.5.0.
 
 ### Added
 

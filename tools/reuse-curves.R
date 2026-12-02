@@ -14,7 +14,7 @@
 # neither shows in the options. The libraries searched: dev/libs of the main checkout (a worktree has none; LUCAS_LIBS overrides).
 # Usage, as a tool: Rscript tools/reuse-curves.R <library.ssim> [--scenario=Build] [--from=<library.ssim>] [--fit]
 #   sets that scenario's Growth Curve Options (copy, or --fit: fit new curves) and prints what it chose.
-# From another script: source("tools/reuse-curves.R"); reuse_curves(<library>, <scenario>, defaults_of) (dev/sea-level/new-sabine-library.R).
+# From another script: source("tools/reuse-curves.R"); reuse_curves(<library>, <scenario>, defaults_of) (the Dorchester and Sabine test-library script does).
 # =============================================================================
 suppressPackageStartupMessages({ library(rsyncrosim); library(data.table) })
 
