@@ -548,7 +548,7 @@ if (nrow(fire_rows) && fire_m < 3) { g <- fire_g; ms <- mem[[g]]; u <- unit_map(
   fire_out$ign <- ign_file
   # severity shares: the drawn year's mix in the unit; a unit and year without fire takes its long-term mix (no fire burns then anyway)
   lt <- matrix(vapply(A, rowSums, numeric(length(units))), nrow = length(units)); all_sh <- colSums(lt) / max(sum(lt), 1e-12)
-  lt <- lt / pmax(rowSums(lt), 1e-12); lt[rowSums(lt) == 0, ] <- matrix(all_sh, sum(rowSums(lt) == 0), length(ms), byrow = TRUE)
+  lt <- lt / pmax(rowSums(lt), 1e-12); z0 <- rowSums(lt) == 0; if (any(z0)) lt[z0, ] <- matrix(all_sh, sum(z0), length(ms), byrow = TRUE)
   ffile <- list(); sfile <- list(); lost <- 0; tot_p <- 0; nm_g <- gsub("[^A-Za-z0-9]+", "-", sub(TYPE_SUFFIX, "", g, fixed = TRUE))
   if (fire_clim) {
     # (to-do 9, src/fire-climate.R) the fire years come from the Projection Climate result: one pattern map, and the drawn year's burned

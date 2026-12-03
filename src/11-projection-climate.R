@@ -60,7 +60,10 @@ sl <- as.data.table(datasheet(prj, ds("ClimateScenario"), optional = TRUE, looku
 if (!nrow(s)) fail("Climate: scenario '%s' is not in the project's Climate Scenarios list", sc_name)
 years <- (y1 + 1):last
 if (!nrow(fm)) say("Every climate effect is None in the Build's Climate Options: no climate multipliers, CO2 only")
-if (!nrow(fm) && co2_choice == "None" && !linked && !fire_linked) { say("CO2 fertilization is None too: nothing to write"); finish_checks(); progressBar(type = "end"); quit(save = "no") }
+# the Sea Level page (read here: sea level alone, with every climate effect and CO2 None, still runs; 2.5.1)
+source(pkg_file("src", "sea-level.R"))
+slo <- tryCatch(slr_options(tryCatch(read_ds("SeaLevel"), error = function(e) data.table()), ssp = sc_name), error = function(e) fail("%s", conditionMessage(e)))
+if (!nrow(fm) && co2_choice == "None" && !linked && !fire_linked && !slo$on) { say("CO2 fertilization is None too, and Sea Level is off: nothing to write"); finish_checks(); progressBar(type = "end"); quit(save = "no") }
 out <- list(rows = data.table(), summ = data.table())
 if (nrow(fm) || mk$on || fire_analog) {
   if (is.na(gcm)) fail("Climate: choose a Climate Model")
@@ -236,8 +239,6 @@ if (fire_linked) {
 # ---- sea-level rise (to-do 2, src/sea-level.R): coastal marsh drowning from NOAA's marsh migration maps -----------------------
 # The Sea Level page (blank = off). The rows go to stsim_TransitionSpatialMultiplier, which hides the Projection Setup's: the setup's
 # rows are carried over (every group but the two this writes after the historical end), so the setup must be a dependency.
-source(pkg_file("src", "sea-level.R"))
-slo <- tryCatch(slr_options(tryCatch(read_ds("SeaLevel"), error = function(e) data.table()), ssp = sc_name), error = function(e) fail("%s", conditionMessage(e)))
 slr <- NULL
 if (slo$on) {
   L0 <- ssimLibrary(main_library()); dep_tsm <- NULL; nlcd <- NULL

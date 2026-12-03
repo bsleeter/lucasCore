@@ -58,7 +58,11 @@ check("fit: terrain predictor rises with elevation", cor(fit$eta_ter, X[, "Eleva
 check("fit: pinyon-juniper above sagebrush by about the planted 2", abs(diff(fit$bT[c("Shrubland: Sagebrush", "Forest: Pinyon/Juniper Group")]) - 2) < 0.4)
 check("fit: the record's mix", abs(fit$sbar[["H"]] - mean(R$D$Sev == "High")) < 1e-12)
 v <- sev_veg(fit, cls, age); check("vegetation part: class effect on each cell, 0 for a class the fit did not see", abs(v[1] - (fit$bT[fit$type_of[cls[1]]] + fit$bA[sev_age_cls(age[1])])) < 1e-9 && sev_veg(fit, "Water", 50) == fit$bA[["31-60"]])
-check("fit: too few cells gives NULL", is.null(sev_fit(R$D[1:50], X)))
+check("fit: too few cells gives a reason, not a fit", is.character(sev_fit(R$D[1:50], X)))
+thin <- data.table::copy(R$D); thin[Sev != "Low", Sev := "Low"]; thin[1:31, Sev := "High"]; thin[32:130, Sev := "Medium"]
+check("fit: a record nearly all low severity (Dorchester: 31 high, 99 medium) gives a reason, not a fit", is.character(r <- sev_fit(thin, X)) && grepl("31 high and 99 medium", r))
+sep <- data.table::copy(R$D); sep[Year == 2001, Sev := "Low"]
+check("fit: a year with one severity only (separates under year as a factor) still fits", is.list(sev_fit(sep, X)))
 
 # ---- the high-severity rule ----------------------------------------------------------------------------------------------------
 hr <- sev_high_rows("Fire: High Severity [Type]", c("Fire: High Severity", "Fire: High Severity Forest"), 5L, 2024L)

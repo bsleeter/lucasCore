@@ -22,7 +22,7 @@
 # but 20 / 30 / 50% under method 1 (record 16 / 23 / 61%), which the split by type addresses.
 # =============================================================================
 
-SEVP <- list(veg = 0.7, soft = 0.2, broad = 9600, fine = 1800, wts = c(0.5, 1, 0.3), pool = 20L, high_gap = 5L, min_group = 200L, min_cells = 1000L, min_type = 300L,
+SEVP <- list(veg = 0.7, soft = 0.2, broad = 9600, fine = 1800, wts = c(0.5, 1, 0.3), pool = 20L, high_gap = 5L, min_group = 200L, min_cells = 1000L, min_type = 300L, min_sev = 100L,
              agebreaks = c(-1, 10, 30, 60, 100, 1e4), never = 99L)
 SEV_HIGH_TYPE <- "Fire: No High Severity After High Severity"
 SEV_TYPES <- c(SEV_HIGH_TYPE, "Fire: Severity by Time Since Fire", "Fire: Reburn")   # (the last two: an earlier version's rows, removed on a rerun)
@@ -69,17 +69,26 @@ sev_record <- function(yrs, sev, cls_at, age_at, ncell) {
 
 # the ordered logit on the record: terrain splines, state class (classes under SEVP$min_type cells pooled by cover), age class,
 # time-since-fire class, year as a factor. X: the terrain matrix. Returns the terrain predictor on the grid and the classed effects,
-# each centred on the record's burned cells, and the record's mix
+# each centred on the record's burned cells, and the record's mix; or, when the record cannot carry the fit, a sentence saying why
+# (patches then stay off): under SEVP$min_cells burned cells, under SEVP$min_sev high or medium cells (Dorchester County, MD: 31 high
+# and 99 medium of 11,340, the marsh burns nearly all low), or a fit that does not converge. A fit that fails with year as a factor
+# (years with only one severity separate perfectly) is tried once more without it
 sev_fit <- function(D, X) {
   D <- data.table::copy(D)[!is.na(Class)]; D <- cbind(D, data.table::as.data.table(X)[D$Cell]); D <- D[stats::complete.cases(D[, .(Elevation, Slope, Northness, Eastness, TPI1km, TPI3km, Age)])]
-  if (nrow(D) < SEVP$min_cells) return(NULL)
+  if (nrow(D) < SEVP$min_cells) return(sprintf("%d burned cells in the fire record, under %d", nrow(D), SEVP$min_cells))
+  nH <- sum(D$Sev == "High"); nM <- sum(D$Sev == "Medium")
+  if (min(nH, nM) < SEVP$min_sev) return(sprintf("the fire record has %d high and %d medium severity cells of %d (%.1f%% low), under %d of each: no patches to place",
+                                                  nH, nM, nrow(D), 100 * mean(D$Sev == "Low"), SEVP$min_sev))
   D[, Cover := sub(":.*", "", Class)]; D[, Type := Class]; few <- D[, .N, by = Type][N < SEVP$min_type, Type]; D[Type %in% few, Type := paste(Cover, "(other)")]
   few <- D[, .N, by = Type][N < SEVP$min_type, Type]; D[Type %in% few, Type := "(other)"]
   D[, Type := stats::relevel(factor(Type), ref = names(sort(-table(Type)))[1])]
   D[, AgeC := factor(sev_age_cls(Age), levels = SEV_AGE_LEV)]; D[, TSFc := factor(sev_tsf_cls(TSF), levels = SEV_TSF_LEV)]
   D[, Year := factor(Year)]
   fml <- Sev ~ Year + splines::ns(Elevation, 3) + splines::ns(Slope, 3) + Northness + Eastness + splines::ns(TPI1km, 3) + splines::ns(TPI3km, 3) + Type + AgeC + TSFc
-  fit <- suppressWarnings(MASS::polr(fml, data = D, Hess = FALSE)); b <- stats::coef(fit)
+  polr1 <- function(fml) tryCatch(suppressWarnings(MASS::polr(fml, data = D, Hess = FALSE)), error = function(e) e)
+  fit <- polr1(fml); if (inherits(fit, "error")) fit <- polr1(stats::update(fml, . ~ . - Year))
+  if (inherits(fit, "error")) return(sprintf("the severity model did not fit the record (%s)", conditionMessage(fit)))
+  b <- stats::coef(fit)
   coefv <- function(pfx, lev) { v <- b[paste0(pfx, lev)]; v[is.na(v)] <- 0; v <- stats::setNames(v, lev); v - mean(v[as.character(D[[pfx]])]) }
   bT <- coefv("Type", levels(D$Type)); bA <- coefv("AgeC", SEV_AGE_LEV); bF <- coefv("TSFc", SEV_TSF_LEV)
   ter <- names(b)[grepl("Elevation|Slope|Northness|Eastness|TPI", names(b))]
@@ -167,7 +176,7 @@ sev_build <- function(a) {
   fit <- NULL; sm <- NULL; tmv <- NULL; tst <- NULL; its <- NULL; n_gap <- NA_real_
   if (a$patches) {
     X <- sev_terrain(a$dem, a$P); fit <- sev_fit(R$D, X)
-    if (is.null(fit)) a$say("Fire severity patches: %d burned cells in the fire record, under %d: off (the drawn year's mix cell by cell)", nrow(R$D), SEVP$min_cells) }
+    if (is.character(fit)) { a$say("Fire severity patches: %s: off (the drawn year's mix cell by cell)", fit); fit <- NULL } }
   if (!is.null(fit)) {
     z0 <- fit$eta_ter + SEVP$veg * sev_veg(fit, a$cls0, a$age0); mixes <- sev_type_mix(R$D, fit); grp <- unname(fit$type_of[a$cls0])
     set.seed(a$seed * 1000L + 61L); files <- list()

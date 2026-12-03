@@ -2,6 +2,21 @@
 
 Changes to lucasCore by version. Version numbers follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- **Severity patches on a fire record nearly all low severity** (stage 9, `src/fire-severity.R`). The Projection Setup stopped with
+  "attempt to find suitable starting values failed" when the fire record held almost no high or medium severity (Dorchester County,
+  MD: 31 high and 99 medium of 11,340 burned cells). Patches now need at least 100 high and 100 medium severity cells; below that
+  they stay off and the run log says why. A fit that fails with the year as a factor is tried again without it before patches are
+  turned off. The high-severity rule is unaffected.
+- **Sea level with every climate effect and CO2 off** (stage 11). A Projection Climate run with the Build's climate effects None, CO2
+  fertilization None and no fire or mortality hand-over stopped with "nothing to write" before reaching sea level, so a sea-level-only
+  result came out empty without an error. It now runs the sea-level step.
+- User Guide: a page shows only when a stage in the scenario's pipeline reads it (section 1.6); severity patches need a record with
+  enough high and medium severity (section 6.5).
+
 ## 2.5.0 - 2026-12-02
 
 Marsh moves inland as the sea rises, as well as drowning at its seaward edge, and accretion is fitted to the marsh the record lost.
