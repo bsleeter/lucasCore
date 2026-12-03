@@ -1640,7 +1640,7 @@ The warning triangle on the result is SyncroSim's note that the lucasCore packag
 
 **Checking the result.** Open the result scenario and the **LUCAS Core > Build > Build Results** pages it wrote:
 
-- **Suitability Summary** (27): for each surface, the events and controls it was fitted on, the deviance explained, and the out-of-sample test: the surface is fitted on 1986-2012, mapped from 2012, and scored on the change of 2013-2023 (28). AUC is the chance that a cell that changed scores higher than one that did not (0.5 = random); the top 1% and top 10% shares say how much of the test change fell on the most suitable land.
+- **Suitability Summary** (27): for each surface, the events and controls it was fitted on, the deviance explained, and the out-of-sample test: the surface is fitted on 1986-2012, mapped from 2012, and scored on the change of 2013-2023 (28). AUC is the chance that a cell that changed scores higher than one that did not (0.5 = random); the top 1% and top 10% shares say how much of the test change fell on the most suitable land. A surface that does no better than random in this test (AUC 0.5 or below) is not used: from lucasCore 2.5.2 its transitions are placed at random among the allowed cells, with no covariates or adjacency, and the summary lists it as "Covariates dropped: no better than random out of sample". Earlier versions stopped the setup.
 
 ![The Suitability Summary of setup result 11: Suitability Summary marked 27 and the Ag Contraction Test AUC row, 0.847, marked 28, among the rows of controls, deviance explained, events, patches and test shares of each surface](images/fig-6.8.png)
 

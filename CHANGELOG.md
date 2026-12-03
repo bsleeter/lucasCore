@@ -2,6 +2,17 @@
 
 Changes to lucasCore by version. Version numbers follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- **A suitability surface that does no better than random no longer stops the Projection Setup.** When a fitted surface scores an
+  AUC of 0.5 or below in stage 10's out-of-sample test (or has no change in the test years to score it on), its transitions are
+  placed at random among the allowed cells, as with Method None: no covariates and no adjacency, while the excluded GAP status and
+  the historical patch sizes still apply. The run log, the Suitability Summary ("Covariates dropped: no better than random out of
+  sample") and the Validation sheet say so. Before, the setup stopped with "the out-of-sample map beats random placement" (Alligator
+  River, NC: selection harvest, AUC 0.478).
+
 ## 2.5.1 - 2026-12-02
 
 ### Changed

@@ -11,7 +11,8 @@
 #           weighted sample of unchanged pixels per year, fitted on the Suitability Fitting Region (blank = the study area) at the
 #           Fitting Resolution (30 m = native NLCD; coarser is faster), with the covariates switched on in Suitability Covariates.
 #           Tested out of sample (fit before the last Test Years, map from that year, scored on the change since), then refitted
-#           on all years and predicted from the historical end year over the study area
+#           on all years and predicted from the historical end year over the study area. A map that does no better than random in
+#           that test (AUC 0.5 or below) is not used: the surface places at random among the allowed cells, as None does
 #   Rules   the old LUCAS rules: a weight per WUI class (SILVIS 2020) and per GAP status (Rule Weights; defaults from the CONUS 1km
 #           build), multiplied
 #   None    stage 9's map (random among allowed cells)
@@ -415,6 +416,7 @@ for (sname in unique(al$Surface)) {
       d[, `:=`(LC = factor(LC, lev$LC), GAP = factor(GAP, lev$GAP), County = factor(County, lev$County))]
       if ("Owner" %in% names(d)) d[, Owner := factor(Owner, lev$Owner)]
       if (nrow(d)) p[ok] <- predict(m, d, type = "response", block.size = 5e5); p[is.na(p)] <- 0; p }
+    rnd <- FALSE   # TRUE: the fitted map did no better than random out of sample, so the surface places at random (below)
     if (test_y > 0 && y1 - test_y > y0 + 5) { ty <- y1 - test_y
       m1 <- fitm(smp[Year <= ty]); cells <- which(!is.na(values(rast(reg_file(sname)), mat = FALSE)))
       pr <- pred_g(m1, ty, cells); a0 <- values(rast(nl_c(ty)), mat = FALSE)[cells]
@@ -431,7 +433,16 @@ for (sname in unique(al$Surface)) {
           sname, y0 + 1, ty, ty, n1 * res_f^2 / 1e6, ty + 1, y1, aucv, 100 * top[1], 100 * top[2])
       out_sum[[length(out_sum) + 1]] <- data.table(Surface = sname, Item = c("Test AUC", "Test share of change in the top 1% of land", "Test share of change in the top 10% of land", "Test change (km2)"),
         Value = c(aucv, top, n1 * res_f^2 / 1e6), Note = sprintf("fit %d-%d, map from %d, scored on %d-%d; random placement: 0.5, 0.01, 0.10", y0 + 1, ty, ty, ty + 1, y1))
-      check(STAGE, sprintf("%s: the out-of-sample map beats random placement", sname), is.finite(aucv) && aucv > 0.5, sprintf("AUC %.3f", aucv)) }
+      # a map no better than random (AUC 0.5 or below, or no change in the test years to score it on) does not stop the setup
+      # (user 2026-12-03, Alligator River selection harvest, AUC 0.478): the surface falls back to random placement among the allowed
+      # cells - no covariates, no adjacency; the stage 9 map (excluded GAP status) and the patch sizes still apply
+      rnd <- !(is.finite(aucv) && aucv > 0.5)
+      check(STAGE, sprintf("%s: placed by the fitted map only where it beats random placement out of sample", sname), TRUE,
+            sprintf("AUC %.3f: %s", aucv, if (rnd) "no better than random, so placed at random" else "the fitted map is used"))
+      if (rnd) { say("%s: the out-of-sample map does no better than random placement (AUC %.3f): covariates dropped, every allowed cell weighs 1 (random within the strata, no adjacency)", sname, aucv)
+        out_sum[[length(out_sum) + 1]] <- data.table(Surface = sname, Item = "Covariates dropped: no better than random out of sample", Value = aucv,
+          Note = sprintf("test AUC %.3f (random placement: 0.5); every allowed cell weighs 1, no adjacency", aucv)) } }
+    if (rnd) surf <- mask(init(rast(P), 1), P) else {
     m <- fitm(smp); sm_m <- summary(m)
     out_sum[[length(out_sum) + 1]] <- data.table(Surface = sname, Item = c("Events (km2)", "Controls", "Deviance explained"), Value = c(nev * res_f^2 / 1e6, smp[Event == 0, .N], sm_m$dev.expl),
       Note = c(sprintf("%d m cells, %d-%d, fitting region", res_f, y0 + 1, y1), "weighted to the unchanged land of each year", paste(tm, collapse = " + ")))
@@ -452,6 +463,7 @@ for (sname in unique(al$Surface)) {
       nd[[share_k]] <- xs; ef <- predict(m, nd, type = "link", exclude = grep("County", tm, value = TRUE)); amt <- exp(ef - max(ef))
       for (g in gs[Adjacency == TRUE, TransitionGroupId]) { adj_set[[g]] <- data.table(TransitionGroupId = g, StateAttributeTypeId = attr_k, NeighborhoodRadius = adj_r, UpdateFrequency = adj_up)
         adj_mult[[g]] <- data.table(TransitionGroupId = g, AttributeValue = xs, Amount = round(amt, 5)) } }
+    }   # (the fitted map is used)
     }   # (enough events to fit)
   } else {
     # Rules: WUI class weight x GAP status weight on the model grid
