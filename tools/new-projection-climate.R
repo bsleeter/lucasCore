@@ -10,7 +10,7 @@
 #                                               [--replicate=r1i1p1f1] [--last=2100] [--name="..."] [--replace]
 #                                               [--setup=<Projection Setup result id> [--timing=0.3] [--amount=50]]
 #   --setup   a Projection Setup result whose Mortality page hands the timing and amount of drought and insect mortality to the
-#             Projection Climate result (lucasCore 2.0.3): this scenario then also depends on it, below the Build, and writes the drawn
+#             Projection Climate result (lucasCore 2.0.3): this scenario then also depends on it, after the Build, and writes the drawn
 #             years for projections from that setup. --timing (0 to 1) and --amount (percent) are the two settings of its Mortality
 #             and Climate page; without them the setup's blocks stay as drawn
 # Prints the new scenario id on the last line.

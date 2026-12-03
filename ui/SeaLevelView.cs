@@ -49,7 +49,7 @@ namespace lucasCoreUI
                 "show it under the sea level of each projection year, less what the marsh builds up by accretion. The change is placed on the model grid as " +
                 "Wetland Change: to Water and to Barren, on top of the Projection Setup's own wetland change. Inland study areas, the Great Lakes and Florida have no maps, so nothing changes there.", 680));
             top.Controls.Add(Wrapped("Needs: the NOAA marsh migration maps in Data Sources (Data Download, dataset SeaLevelMarshFolder), and the Projection Setup result among this " +
-                "scenario's dependencies, below the Build result. Projections then list this result above the Projection Setup.", 680));
+                "scenario's dependencies, added after the Build result. Projections then list this result above the Projection Setup.", 680));
             AddGroup(Group("Sea-level rise in projections (off unless ticked)", top));
 
             var rise = Column();

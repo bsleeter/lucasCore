@@ -51,7 +51,7 @@ fk <- tryCatch(fire_climate_options(tryCatch(read_ds("FireClimate"), error = fun
 fs9 <- list(dv = dep_find("stsim_DistributionValue", function(z) z[!is.na(DistributionTypeId) & DistributionTypeId == FIRE_RATE_ALL]))
 if (!is.null(fs9$dv)) fs9$sch <- dep_find(ds("OutputProjectionSchedule"), function(z) z[SamplingSet == FIRE_SET])
 fire_linked <- !is.null(fs9$dv) && !is.null(fs9$sch); fire_analog <- fire_linked && fk$analog
-if (mk$on && !linked) fail(paste("Mortality and Climate: a timing strength or an increase in dry periods needs a Projection Setup result among this scenario's dependencies, below the Build result,",
+if (mk$on && !linked) fail(paste("Mortality and Climate: a timing strength or an increase in dry periods needs a Projection Setup result among this scenario's dependencies, added after the Build result,",
   "whose Mortality page has Timing and Amount set to 'From the Projection Climate result' (it holds the drawn blocks and the rates by year). Add it, or clear the two settings"))
 if (is.na(sc_name)) fail("Climate: choose a Scenario (SSP)")
 if (is.na(last)) last <- 2100L
@@ -243,13 +243,17 @@ slr <- NULL
 if (slo$on) {
   L0 <- ssimLibrary(main_library()); dep_tsm <- NULL; nlcd <- NULL
   full_path <- function(f, id, sheet) ifelse(is.na(f), NA_character_, file.path(paste0(main_library(), ".data"), sprintf("Scenario-%d", id), sheet, basename(f)))
+  # the Projection Setup result: the dependency with a projection schedule (stage 9 always writes one), in either order (2.5.1: it was
+  # the first with transition maps after the first projection year, which missed a setup whose maps all start that year, as when its
+  # fire years come from the Projection Climate result)
   setup_id <- NA_integer_
   for (id in run_dependencies()) { S0 <- rsyncrosim::scenario(L0, id)
-    if (is.null(dep_tsm)) { z <- as.data.table(datasheet(S0, "stsim_TransitionSpatialMultiplier", optional = TRUE, lookupsAsFactors = FALSE))
-      if (nrow(z) && any(z$Timestep > y1 + 1L, na.rm = TRUE)) { dep_tsm <- z[, MultiplierFileName := full_path(MultiplierFileName, id, "stsim_TransitionSpatialMultiplier")]; setup_id <- id } }
+    if (is.na(setup_id) && nrow(datasheet(S0, ds("OutputProjectionSchedule"), optional = TRUE, lookupsAsFactors = FALSE))) {
+      z <- as.data.table(datasheet(S0, "stsim_TransitionSpatialMultiplier", optional = TRUE, lookupsAsFactors = FALSE))
+      if (nrow(z)) { dep_tsm <- z[, MultiplierFileName := full_path(MultiplierFileName, id, "stsim_TransitionSpatialMultiplier")]; setup_id <- id } }
     if (is.null(nlcd)) { z <- as.data.table(datasheet(S0, ds("OutputNlcdAnnual"), optional = TRUE, lookupsAsFactors = FALSE))
       if (nrow(z)) nlcd <- z[, FileName := full_path(FileName, id, ds("OutputNlcdAnnual"))] } }
-  if (is.null(dep_tsm)) fail("Sea Level: add the Projection Setup result to this scenario's dependencies, below the Build result: its transition spatial multipliers are carried into this result, whose own rows would otherwise hide them. %s", dependency_note())
+  if (is.null(dep_tsm)) fail("Sea Level: add the Projection Setup result to this scenario's dependencies, with the Build result: its transition spatial multipliers are carried into this result, whose own rows would otherwise hide them. %s", dependency_note())
   scl <- stsim_list("StateClass"); sid <- function(n) as.integer(scl$Id[match(n, scl$Name)])
   tr <- dependency_rows("stsim_Transition"); if (is.null(tr)) fail("Sea Level: no dependency has transition pathways: depend on a Build result")
   wc_groups <- unique(dep_tsm[grepl("^WaterChange-", basename(MultiplierFileName)) | TransitionGroupId %in% SLR$groups, TransitionGroupId])
@@ -264,7 +268,13 @@ if (slo$on) {
     list(from = sid(p$StateClassIdSource), to = sid(p$StateClassIdDest)) }), mgroups)
   if (length(mgroups) && any(vapply(mmap, function(m) !length(m$from), TRUE))) fail("Sea Level: the Build has no pathways from dry land to marsh (lucasCore 2.5 or later Builds): run the Build again, or untick marsh migration on the Sea Level page")
   land <- !is.na(values(P, mat = FALSE)); cell_km2 <- prod(res(P)) / 1e6
-  v0 <- values(rast(ic$StateClassFileName[1]), mat = FALSE)
+  # the start-year landscape: the Build's start maps (the first dependency other than the setup with initial conditions, in either
+  # order; 2.5.1: it was whichever dependency was listed first) with the record's water change up to the historical end replayed
+  b_ic <- NULL; for (id in setdiff(run_dependencies(), setup_id)) { z <- as.data.table(datasheet(rsyncrosim::scenario(L0, id), "stsim_InitialConditionsSpatial", optional = TRUE, lookupsAsFactors = FALSE))
+    if (nrow(z)) { b_ic <- full_path(z$StateClassFileName[1], id, "stsim_InitialConditionsSpatial"); break } }
+  v0 <- values(rast(if (!is.null(b_ic)) b_ic else ic$StateClassFileName[1]), mat = FALSE)
+  sic <- as.data.table(datasheet(rsyncrosim::scenario(L0, setup_id), "stsim_InitialConditionsSpatial", optional = TRUE, lookupsAsFactors = FALSE))
+  if (nrow(sic)) for (k in grep("FileName$", names(sic), value = TRUE)) sic[[k]] <- full_path(sic[[k]], setup_id, "stsim_InitialConditionsSpatial")
   cur <- slr_classes_at_end(v0, dep_tsm[grepl("^WaterChange-", basename(MultiplierFileName)) & Timestep <= y1], pmap)
   # the Data Sources (recorded in Data Sources Used): the Sweet 2022 scenarios (blank = the package copy) and the region's NOAA marsh
   # migration maps from Data Sources Home (the Data Download's SeaLevelMarshFolder)
@@ -318,9 +328,7 @@ if (slo$on) {
     slr <- list(tsm = rbind(keep[, setdiff(names(keep), c("TransitionSpatialMultiplierId", "ScenarioId")), with = FALSE], rbindlist(rows), fill = TRUE))
     # a projection lists this result above the setup (tools/new-projection.R), so this result's initial conditions must be the setup's
     # hand-over (the historical run's final maps), not the Build's start maps a Projection Climate result otherwise holds
-    sic <- as.data.table(datasheet(rsyncrosim::scenario(L0, setup_id), "stsim_InitialConditionsSpatial", optional = TRUE, lookupsAsFactors = FALSE))
-    if (nrow(sic)) { for (k in grep("FileName$", names(sic), value = TRUE)) sic[[k]] <- full_path(sic[[k]], setup_id, "stsim_InitialConditionsSpatial")
-      slr$ic <- sic[, setdiff(names(sic), c("InitialConditionsSpatialId", "ScenarioId")), with = FALSE] }
+    if (nrow(sic)) slr$ic <- sic[, setdiff(names(sic), c("InitialConditionsSpatialId", "ScenarioId")), with = FALSE]
     ps <- dcast(pl$summ, Timestep ~ TransitionGroupId, value.var = "Placed"); fl <- dcast(pl$summ, Timestep ~ TransitionGroupId, value.var = "Flagged")
     slr$summ <- data.table(Timestep = yrs, Scenario = slo$scenario, Site = site, RiseCm = round(100 * (lev(yrs) - lev(y1)), 1), AccretionMm = round(acc, 2), NetCm = round(100 * net, 1),
       ToWater = round(fl[[SLR$groups[["water"]]]], 3), ToBarren = round(fl[[SLR$groups[["barren"]]]], 3), PlacedWater = ps[[SLR$groups[["water"]]]], PlacedBarren = ps[[SLR$groups[["barren"]]]])

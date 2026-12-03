@@ -14,6 +14,12 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
 - **Sea level with every climate effect and CO2 off** (stage 11). A Projection Climate run with the Build's climate effects None, CO2
   fertilization None and no fire or mortality hand-over stopped with "nothing to write" before reaching sea level, so a sea-level-only
   result came out empty without an error. It now runs the sea-level step.
+- **Sea level found no Projection Setup whose fire years come from the climate result** (stage 11). It took the setup to be the
+  dependency with transition maps after the first projection year; a setup that draws its fire years from the Projection Climate
+  result writes all its maps in that year, so the run failed with "add the Projection Setup result to this scenario's dependencies"
+  although the setup was there. Stage 11 now finds the setup by its projection schedule and the Build's start maps by their own
+  rows, so the two dependencies may be listed in either order. The User Guide (7.3.2, 7.3.3) now adds the Build result first, then
+  the setup result.
 - User Guide: a page shows only when a stage in the scenario's pipeline reads it (section 1.6); severity patches need a record with
   enough high and medium severity (section 6.5).
 
