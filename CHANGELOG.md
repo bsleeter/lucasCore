@@ -4,6 +4,20 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
 
 ## Unreleased
 
+### Changed
+
+- **One dependency order for every model.** A Projection Climate scenario now always depends on the Projection Setup result, added
+  after the Build result so it shows above it, and every projection with a climate result lists, from the top, the Projection
+  Climate result, the Projection Setup result, then the Build result (add the Build, then the setup, then the climate result). The
+  climate result then carries the setup's starting maps, and with Sea Level on the setup's transition maps with the sea-level ones
+  added, so one order serves every projection. Before, projections listed the setup above the climate result except with sea level,
+  where the climate result had to go on top; a sea-level projection listed the usual way ran with no sea-level rise and no warning
+  (Dorchester County, MD). Stage 11 stops when the setup result is missing or listed below the Build result.
+  `tools/new-projection-climate.R` takes `--setup` (default: the newest Projection Setup result) and lists it above the Build;
+  `tools/new-projection.R` puts the climate result on top and stops on a climate result whose Climate scenario did not list this
+  setup above the Build (its starting maps would be the Build's). A climate result made before this change from a scenario with the
+  Build on top (or without the setup) must be run again before it goes above a setup. User Guide sections 2, 3.9, 7.3, 7.3.2, 7.3.3.
+
 ### Fixed
 
 - **Severity patches on a fire record nearly all low severity** (stage 9, `src/fire-severity.R`). The Projection Setup stopped with
@@ -18,8 +32,7 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   dependency with transition maps after the first projection year; a setup that draws its fire years from the Projection Climate
   result writes all its maps in that year, so the run failed with "add the Projection Setup result to this scenario's dependencies"
   although the setup was there. Stage 11 now finds the setup by its projection schedule and the Build's start maps by their own
-  rows, so the two dependencies may be listed in either order. The User Guide (7.3.2, 7.3.3) now adds the Build result first, then
-  the setup result.
+  rows.
 - User Guide: a page shows only when a stage in the scenario's pipeline reads it (section 1.6); severity patches need a record with
   enough high and medium severity (section 6.5).
 

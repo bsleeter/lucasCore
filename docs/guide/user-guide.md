@@ -400,8 +400,8 @@ The Build is made once per study area. The historical run is made once per Build
 | Model Record | stage 16 | Build result | Optional check of the Build's FGDC metadata record, which stage 17 also writes (Appendix B) |
 | Historical run | ST-Sim | Build result | Land cover, transitions and carbon, start to end year |
 | Projection Setup | stages 9, 10 | Build result | Projection transitions and fire to the end year in Run Settings, suitability surfaces, and the historical run's final state as the projection's starting maps |
-| Projection Climate (one per climate future) | stage 11 | Build result; also the Projection Setup result, below it, when the setup's Mortality or Fire page takes the timing or fire years from the Projection Climate result (sections 3.9, 7.3.2) | Climate multipliers of the projection years from one LOCA2 scenario, climate model and replicate |
-| Projection | ST-Sim | Projection Setup result, Projection Climate result, Build result | Land cover, transitions and carbon, historical end to projection end |
+| Projection Climate (one per climate future) | stage 11 | Projection Setup result, Build result (add the Build first, then the setup) | Climate multipliers of the projection years from one LOCA2 scenario, climate model and replicate |
+| Projection | ST-Sim | Projection Climate result, Projection Setup result, Build result (add the Build first, then the setup, then the climate result) | Land cover, transitions and carbon, historical end to projection end |
 | Data Release | stage 17 | Build result | Optional, for USGS releases. A folder with the runs' tables and maps, metadata records, a review packet and a backup of the library (Appendix B) |
 
 > Why runs stand alone: an ST-Sim-only scenario can be rerun, copied for another climate scenario and run side by side with others under multiprocessing (sections 5.3 and 7.3). A scenario that runs lucasCore stages and then ST-Sim in one pipeline cannot run beside other scenarios.
@@ -913,7 +913,7 @@ The stage 9 log has lines beginning *Drought and insect mortality*. **Projection
 **Exploring a climate response.** By default the blocks fall with no regard to the climate of the projection, so every climate future gets the same event. We looked for a climate signal in the record of 1991 to 2022 across 35 western pyromes. It is there, but weak: dry years have somewhat more mortality than wet ones when all pyromes are pooled, and a single region's record cannot rank its own years. That is not enough to fit a response, so two settings on a Projection Climate scenario let you explore one. To switch them on:
 
 1. On the Projection Setup's **Projection > Mortality** page, set Timing and Amount to *From the Projection Climate result*, and run the setup. The setup still draws the blocks and holds no climate, so it serves any number of climate futures.
-2. Make the Projection Climate scenario depend on the Build result and, below it, on that Projection Setup result. Without the setup result, stage 11 stops with an error that names it.
+2. Make the Projection Climate scenario depend on the Build result and, above it, on that Projection Setup result (add the Build first; section 7.3, step 10). Without the setup result, stage 11 stops with an error that names it.
 3. On the Projection Climate scenario's **Projection > Mortality and Climate** page, set one or both sliders, and run it.
 4. Make the projection depend on the setup and the Projection Climate result as usual.
 
@@ -1793,11 +1793,11 @@ Each climate future is its own small scenario on the Build result, so one Build 
 **Make the climate future.**
 
 9. Right-click **Definitions** (or a folder for the climate futures, here **Climate**), choose **New > Scenario** and name it after the run (12), for example `Climate - CanESM ssp245`.
-10. Add the **Build result** (`[53]`) as a dependency (13). It supplies the grid, the historical end year and the climate effects. It is the only dependency unless the Projection Setup hands something to this result: if the setup's **Projection > Mortality** page sets Timing and Amount, or its **Projection > Fire** page sets Fire years, to *From the Projection Climate result*, also add that **Projection Setup result** (section 3.9 and section 7.3.2). Add the Build result first, then the setup result. Studio puts each new dependency at the top, so the setup result shows above the Build result. Stage 11 finds each by what it holds, so the order does not change the result. The P26 example uses neither setting.
+10. Add the **Build result** (`[53]`) and the **Projection Setup result** (`[57]`) as dependencies (13): the Build result first, then the setup result. Studio puts each new dependency at the top, so the setup result shows above the Build result. The Build supplies the grid, the historical end year and the climate effects. The setup supplies the starting maps, which this result carries into every projection that lists it on top (step 15), and any drawn years it hands over: if the setup's **Projection > Mortality** page sets Timing and Amount, or its **Projection > Fire** page sets Fire years, to *From the Projection Climate result*, this result writes them for the projections from that setup (section 3.9 and section 7.3.2). From lucasCore 2.5.1 stage 11 stops when the setup result is missing or listed below the Build result. The P26 example uses neither setting.
 
 ![The Explorer with the climate scenario, \[17\] Climate - CanESM ssp245 in the Climate folder, marked 12, and its Dependencies folder holding the Build result \[53\], marked 13; \[20\] Climate - CanESM ssp585 below it has the same dependency](images/fig-7.12.png)
 
-*Figure 7.12. The Projection Climate scenario and its dependency, the Build result. A setup that hands mortality or fire to the climate result is a second dependency, added after the Build result.*
+*Figure 7.12. The Projection Climate scenario and its dependencies. Made before lucasCore 2.5.1, the figure shows the Build result alone; from 2.5.1 the Projection Setup result is added after it and shows above it.*
 
 11. On **General > Pipeline** (14), untick **Inherit values**, choose **No Data**, and add **11 - Projection Climate** as the only stage (15).
 
@@ -1838,7 +1838,7 @@ Each climate future is its own small scenario on the Build result, so one Build 
 **Run a projection with it.**
 
 14. Right-click **Definitions**, choose **New > Scenario** and name it after the climate future, for example `P26 - Projection CanESM ssp245`.
-15. Add three dependencies that list, from the top: the **Projection Setup result**, the **Projection Climate result**, then the **Build result**. Studio puts each new dependency at the top, so add them in reverse: the Build result, then the climate result, then the setup result. A Projection Climate result with Sea Level on goes above the setup instead (section 7.3.3).
+15. Add three dependencies that list, from the top: the **Projection Climate result**, the **Projection Setup result**, then the **Build result**. Studio puts each new dependency at the top, so add them in the order Build result, setup result, climate result: the same order as the Projection Climate scenario's (step 10), with the climate result added last. Every model uses this one order (from lucasCore 2.5.1). The climate result holds the projection years' climate multipliers and the setup's starting maps, and with Sea Level on the setup's transition maps with the sea-level ones added; every other page comes from the setup or the Build. A climate result made before 2.5.1 from a Projection Climate scenario without the setup above the Build carries the Build's start-year maps instead: run that scenario again (step 10) before listing its result on top.
 16. Set the scenario up as the projection of section 7.1; a new scenario inherits none of these choices:
     - **General > Pipeline**: untick **Inherit values**, choose **No Data**, and add **ST-Sim** as the only stage (otherwise the pipeline comes from the setup: stages 9 and 10).
     - **ST-Sim > Run Control**: start year `2023`, end year `2050`, total iterations `1` (as many as the setup drew), and tick **Run model spatially**.
@@ -1847,11 +1847,11 @@ Each climate future is its own small scenario on the Build result, so one Build 
     - **Output Filters > Transition Groups**: the transition group output filter, for a Build made before 24 October 2026 (copy the rows from the historical run, as in section 7.1).
 17. Save and run.
 
-The P26 example runs two climate futures of one climate model, CanESM5: a moderate scenario, SSP2-4.5 (`[19]`, 18), and a high-emission scenario, SSP5-8.5 (`[22]`, 20). Each has its own Projection Climate result (`[58]` from `Climate - CanESM ssp245` and `[59]` from `Climate - CanESM ssp585`), and each projection lists its dependencies in the same order: setup, climate, Build (19, 21). The Projection Climate scenarios are kept in a **Climate** folder in the Explorer.
+The P26 example runs two climate futures of one climate model, CanESM5: a moderate scenario, SSP2-4.5 (`[19]`, 18), and a high-emission scenario, SSP5-8.5 (`[22]`, 20). Each has its own Projection Climate result (`[58]` from `Climate - CanESM ssp245` and `[59]` from `Climate - CanESM ssp585`), and each projection lists its dependencies in the same order: climate, setup, Build (19, 21; the figure was made before 2.5.1 and shows the earlier order, setup, climate, Build). The Projection Climate scenarios are kept in a **Climate** folder in the Explorer.
 
 ![The Explorer with two climate projections: \[19\] P26 - Projection CanESM ssp245 marked 18, with dependencies Projection Setup \[57\], Climate ssp245 \[58\] and Build \[53\] marked 19; and \[22\] P26 - Projection CanESM ssp585 marked 20, with dependencies Projection Setup \[57\], Climate ssp585 \[59\] and Build \[53\] marked 21](images/fig-7.18.png)
 
-*Figure 7.18. Two climate projections on one Projection Setup: SSP2-4.5 and SSP5-8.5, each with its own Projection Climate result between the setup and the Build.*
+*Figure 7.18. Two climate projections on one Projection Setup: SSP2-4.5 and SSP5-8.5, each with its own Projection Climate result. Made before lucasCore 2.5.1, the figure shows the climate result between the setup and the Build; from 2.5.1 it goes on top.*
 
 > **Why this order.** The setup result has no flow multipliers, so the climate result supplies them, ahead of the Build's 1.0 maps. The climate result was made on the Build result and carries copies of its pages, including its 1985 initial conditions, so it must come after the setup result, whose 2023 starting maps must win. With the climate result first, the projection would start from the Build's 1985 landscape.
 
@@ -1936,7 +1936,7 @@ From lucasCore 2.2 a projection's fire years can follow its climate. Burned area
 To switch it on:
 
 1. On the Projection Setup's **Projection > Fire** page, set **Fire years** to *From the Projection Climate result* (section 6.5), and run the setup.
-2. Make the Projection Climate scenario depend on the Build result and, below it, on that Projection Setup result. Stage 11 does not stop without the setup result: it writes no fire years, and the projections on it lack them. Check that its log has lines beginning *Fire and Climate*.
+2. Make the Projection Climate scenario depend on the Build result and, above it, on that Projection Setup result (add the Build first; section 7.3, step 10). Without the setup result, stage 11 stops (from lucasCore 2.5.1). Check that its log has lines beginning *Fire and Climate*.
 3. On the Projection Climate scenario's **Projection > Fire and Climate** page, leave the defaults or change them (table below), and run it.
 4. Make the projection depend on the setup and the Projection Climate result as usual.
 
@@ -1954,9 +1954,9 @@ In Southern Sierra Nevada (Pyrome 27, ACCESS-CM2, five iterations, 2024-2050) th
 From lucasCore 2.4, a Projection Climate scenario can drown coastal marsh as the sea rises. Each projection year, the rise at the study area (Sweet et al. 2022 scenarios, local land sinking included) less the marsh's accretion picks the NOAA Sea Level Rise Viewer marsh migration map to read: the class each 10 m pixel takes at that rise. Marsh that the maps turn to water becomes Wetland Change: to Water, and marsh they turn to unconsolidated shore becomes Wetland Change: to Barren. The cells are placed whole, ranked by the share of their pixels that changed, as the historical water change is (section 3.10). The carbon of drowned marsh follows the Build's Wetland Change Carbon page. From lucasCore 2.5, marsh also moves inland where the maps show it (Marsh migration, below).
 
 1. **Download the maps.** Tick **NOAA SLR Viewer marsh migration** (SeaLevelMarshFolder) on the Data Download page (section 1.6.4) and run it for the study area: 21 maps for each coastal state the region reaches, a few minutes and about 50 MB for a refuge. The Sweet scenarios ship with the package. The maps cover the coastal states of the lower 48 except Florida; an inland region is recorded with a note and no maps.
-2. **Add the Projection Setup as a dependency** of the Projection Climate scenario, added after the Build result, as for fire years (section 7.3.2). Its transition maps are carried into the climate result.
+2. **The Projection Setup is a dependency** of the Projection Climate scenario, above the Build result, as for every Projection Climate scenario (section 7.3, step 10). Its transition maps are carried into the climate result.
 3. **Open Projection > Sea Level** and tick **Sea-level rise** at the top. The page names the scenario a blank follows for this scenario's SSP (from its Climate page) and says what the accretion setting now does; on a result it shows what the run used.
-4. **List the Projection Climate result above the Projection Setup** in every projection that uses it: the climate result, then the setup, then the Build. This is the reverse of step 15 above, and only for sea-level rise. The climate result holds the setup's transition maps with the sea-level ones added, and the setup's starting maps; listed below the setup, its sea-level maps are hidden and the projection runs with no sea-level rise. tools/new-projection.R puts it in this order by itself.
+4. **Projections list the Projection Climate result on top**, as every projection does (section 7.3, step 15): the climate result, then the setup, then the Build. The climate result holds the setup's transition maps with the sea-level ones added; listed below the setup, its sea-level maps would be hidden and the projection would run with no sea-level rise. tools/new-projection.R puts it in this order by itself.
 
 | Setting | Choices | Default (blank) |
 | --- | --- | --- |

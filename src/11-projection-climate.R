@@ -1,13 +1,13 @@
 # =============================================================================
 # 11-projection-climate.R - stage 11: the climate and CO2 flow multipliers of the projection years, from one LOCA2 run and its SSP
 # =============================================================================
-# A Projection Climate scenario depends on a Build result and runs this stage alone. It takes from the Build the strata grid
+# A Projection Climate scenario depends on a Build result and, above it, a Projection Setup result, and runs this stage alone. It takes from the Build the strata grid
 # (stage 1), the historical end year (Build Options) and the climate effects (Climate Options), and from its own Climate page the
 # LOCA2 scenario (SSP), climate model and replicate. It writes multipliers for the historical end + 1 to the Climate page's Last Year
 # (blank = 2100), each an anomaly against the climate model's own 1991-2020 normal (historical run + SSP run: the delta method), so
 # 1.0 means the climate the curves and decay rates were fitted to and the series joins stage 7's PRISM years without a step from model
-# bias. Projections depend on this result after their Projection Setup (tools/new-projection.R --climate): the setup has no flow spatial
-# multipliers, so this result supplies that feed, and a projection needs only its own years (user decision 2026-10-24: one Build and one
+# bias. Projections list this result above their Projection Setup (tools/new-projection.R --climate; 2.5.1: add the Build, then the
+# setup, then this result): it carries the setup's starting maps and adds the flow spatial multipliers the setup lacks, and a projection needs only its own years (user decision 2026-10-24: one Build and one
 # Projection Setup serve any number of climate futures).
 # CO2 fertilization (to-do 46, src/co2.R): the Climate page's CO2 series (blank = Central) multiplies growth by 1 + beta ln(CO2 / the
 # CO2 of the historical end year), CO2 from the SSP, beta by vegetation type, ECM share and stand age. The rows go to stsim_FlowMultiplier
@@ -28,6 +28,19 @@ opt <- read_ds("BuildOptions"); y1 <- opt$EndYear[1]
 ic <- as.data.table(datasheet(scn, "stsim_InitialConditionsSpatial", optional = TRUE, lookupsAsFactors = FALSE))
 if (!nrow(ic) || is.na(ic$StratumFileName[1])) fail("no strata rasters: this scenario must depend on a Build result")
 P <- rast(ic$StratumFileName[1])
+# ---- dependencies (2.5.1: one order for every model): the Projection Setup result listed above the Build result (add the Build, then
+# the setup), so this result carries the setup's starting maps and projections can list it on top. Without the setup, or with the Build
+# above it, the result would carry the Build's maps and restart a projection from them (Dorchester projection 84, user decision 2026-12-02)
+local({ L0 <- ssimLibrary(main_library()); deps <- run_dependencies()
+  has <- function(id, sheet) nrow(datasheet(rsyncrosim::scenario(L0, id), sheet, optional = TRUE, lookupsAsFactors = FALSE)) > 0
+  is_setup <- vapply(deps, function(id) has(id, ds("OutputProjectionSchedule")), TRUE)
+  if (!any(is_setup)) fail(paste("add the Projection Setup result to this scenario's dependencies, after the Build result (Studio lists it on top):",
+    "this result carries the setup's starting maps, which projections start from. %s"), dependency_note())
+  top <- which(is_setup)[1]; above <- deps[seq_len(top - 1)]
+  above <- above[vapply(above, function(id) has(id, "stsim_InitialConditionsSpatial"), TRUE)]
+  if (length(above)) fail(paste("list the Projection Setup result (%d) above the Build result: result %s is above it, so this result would carry",
+    "its starting maps, not the setup's. Remove the setup from the dependencies and add it again (Studio puts it on top). %s"),
+    deps[top], paste(above, collapse = ", "), dependency_note()) })
 wopt <- wetland_settings(); fm <- climate_flows(read_ds("ClimateOptions"), STAGE, wetland_q10s(wopt))   # (Carbon Assumptions: Wetland Methane)
 
 # ---- the run: SSP, model and replicate --------------------------------------------------------------------------------------

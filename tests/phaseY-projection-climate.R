@@ -20,22 +20,22 @@ L <- ssimLibrary(f); sc <- as.data.table(scenario(L, summary = TRUE))
 bid <- max(sc[IsResult == "Yes" & grepl("Build", Name, fixed = TRUE), ScenarioId]); hid <- max(sc[IsResult == "Yes" & grepl("Historical", Name), ScenarioId])
 cat("Build result", bid, "; historical result", hid, "\n")
 
-# ---- 1. Projection Climate ---------------------------------------------------------------------------------------------
-cid <- tool("new-projection-climate.R", c(sprintf("--build=%d", bid), sprintf("--scenario=%s", opt("scenario", "SSP2-4.5")), sprintf("--model=%s", opt("model", "ACCESS-CM2")), "--last=2000", "--replace"))
-t0 <- Sys.time(); RC <- run(scenario(L, cid)); cat(sprintf("climate took %.1f min\n", as.numeric(Sys.time() - t0, units = "mins")))
-lg <- logl(RC); cat(unique(lg[grepl("Projection climate|Join|projection: mean|Failure|FAIL", lg)]), sep = "\n")
-fsm <- as.data.table(datasheet(RC, "stsim_FlowSpatialMultiplier", lookupsAsFactors = FALSE))
-cs <- as.data.table(datasheet(RC, "lucasCore_OutputClimateSummary", lookupsAsFactors = FALSE))
-cat(sprintf("climate result: %d multiplier rows, years %d-%d; summary %d rows (%s)\n", nrow(fsm), min(fsm$Timestep), max(fsm$Timestep), nrow(cs), paste(unique(cs$Climate), collapse = ", ")))
-v <- as.data.table(datasheet(RC, "lucasCore_OutputValidation")); clim_ok <- nrow(fsm) > 0 && min(fsm$Timestep) == 1991 && max(fsm$Timestep) == 2001 && all(v$Status == "Pass") && !any(grepl("[Failure]", lg, fixed = TRUE))
-
-# ---- 2. Projection Setup (end year in Run Settings) ---------------------------------------------------------------------
+# ---- 1. Projection Setup (end year in Run Settings) ---------------------------------------------------------------------
 sid <- tool("new-projection-setup.R", c(sprintf("--build=%d", bid), sprintf("--historical=%d", hid), "--method=None", "--end=2000", "--name=Projection Setup (phaseY)", "--replace"))
 saveDatasheet(scenario(L, sid), data.frame(ProjectionEndYear = 2000L, Iterations = 1L), "lucasCore_ProjectionOptions")
 t0 <- Sys.time(); RS9 <- run(scenario(L, sid)); cat(sprintf("setup took %.1f min\n", as.numeric(Sys.time() - t0, units = "mins")))
 lg <- logl(RS9); cat(unique(lg[grepl("^Projection [0-9]|Failure|FAIL", lg)]), sep = "\n")
 ps <- as.data.table(datasheet(RS9, "lucasCore_OutputProjectionSchedule")); setup_ok <- nrow(ps) > 0 && max(ps$Timestep) == 2000 && !any(grepl("[Failure]", lg, fixed = TRUE))
 cat(sprintf("setup: schedule %d rows, years %d-%d\n", nrow(ps), min(ps$Timestep), max(ps$Timestep)))
+
+# ---- 2. Projection Climate (on the setup, listed above the Build: 2.5.1) ---------------------------------------------------------------------------------------------
+cid <- tool("new-projection-climate.R", c(sprintf("--build=%d", bid), sprintf("--setup=%d", scenarioId(RS9)), sprintf("--scenario=%s", opt("scenario", "SSP2-4.5")), sprintf("--model=%s", opt("model", "ACCESS-CM2")), "--last=2000", "--replace"))
+t0 <- Sys.time(); RC <- run(scenario(L, cid)); cat(sprintf("climate took %.1f min\n", as.numeric(Sys.time() - t0, units = "mins")))
+lg <- logl(RC); cat(unique(lg[grepl("Projection climate|Join|projection: mean|Failure|FAIL", lg)]), sep = "\n")
+fsm <- as.data.table(datasheet(RC, "stsim_FlowSpatialMultiplier", lookupsAsFactors = FALSE))
+cs <- as.data.table(datasheet(RC, "lucasCore_OutputClimateSummary", lookupsAsFactors = FALSE))
+cat(sprintf("climate result: %d multiplier rows, years %d-%d; summary %d rows (%s)\n", nrow(fsm), min(fsm$Timestep), max(fsm$Timestep), nrow(cs), paste(unique(cs$Climate), collapse = ", ")))
+v <- as.data.table(datasheet(RC, "lucasCore_OutputValidation")); clim_ok <- nrow(fsm) > 0 && min(fsm$Timestep) == 1991 && max(fsm$Timestep) == 2001 && all(v$Status == "Pass") && !any(grepl("[Failure]", lg, fixed = TRUE))
 
 # ---- 3. projections with and without the climate result ------------------------------------------------------------------
 p1 <- tool("new-projection.R", c(sprintf("--build=%d", scenarioId(RS9)), sprintf("--climate=%d", scenarioId(RC)), "--years=5", "--name=Projection climate (phaseY)", "--replace"))

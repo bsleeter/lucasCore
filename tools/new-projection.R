@@ -54,12 +54,14 @@ nm <- opt("name", sprintf("Projection %d-%d from %s", yh + 1, ye, sc[ScenarioId 
 if (nrow(sc[Name == nm & IsResult == "No"])) { if (!"--replace" %in% a) stop(sprintf("scenario '%s' exists (use --replace)", nm))
   for (i in sc[Name == nm & IsResult == "No", ScenarioId]) delete(L, scenario = i, force = TRUE) }
 S <- rsyncrosim::scenario(P, nm)
-# the setup first (its multipliers, adjacency, state attributes and initial conditions - the hand-over - win), then the Projection
-# Climate result (the setup has no flow spatial multipliers, so its projection-year multipliers win that feed over the Build's
-# PRISM ones; it must come after the setup: its result also carries the Build's start-year initial conditions map, a stage 11 input,
-# which would replace the hand-over and break ST-Sim), then the build (it supplies the whole Flow Pathways feed), then the
-# definitions. Without a climate result the projection years run at normal climate (the Build's PRISM multipliers end with 1.0 the
-# year after the historical end).
+# One order for every projection (2.5.1): the Projection Climate result first, then the setup, then the Build, then the definitions.
+# The climate result holds the projection-year flow multipliers (the setup has none, so they win over the Build's PRISM ones) and,
+# because its Climate Setup lists the Projection Setup above the Build, the setup's starting maps (the hand-over); with Sea Level on
+# it also holds the setup's transition maps with the sea-level ones added. Every other sheet the projection needs comes from the setup
+# (multipliers, adjacency, state attributes, targets) or the Build (the whole Flow Pathways feed). A climate result made with the
+# Build above the setup (or without the setup) carries the Build's start-year map instead, which would replace the hand-over: the
+# check below stops on it. Without a climate result the projection years run at normal climate (the Build's PRISM multipliers end
+# with 1.0 the year after the historical end).
 clim <- as.integer(opt("climate", NA))
 if (!is.na(clim)) { if (!clim %in% sc[IsResult == "Yes", ScenarioId]) stop("--climate must be a result scenario id (a Projection Climate result)")
   if (!nrow(suppressWarnings(as.data.table(datasheet(scenario(L, clim), "stsim_FlowSpatialMultiplier", optional = TRUE))))) stop(sprintf("result %d has no flow multipliers: run its stage 11 first", clim))
@@ -71,11 +73,13 @@ nr <- function(id, sheet, keep = function(z) z) { z <- suppressWarnings(as.data.
 if (setup && nr(bid, "stsim_DistributionValue", function(z) z[!is.na(DistributionTypeId) & startsWith(as.character(DistributionTypeId), "Mortality Rate")]) > 0) {
   if (is.na(clim)) stop(sprintf("Projection Setup %d takes the timing and amount of drought and insect mortality from a Projection Climate result (its Mortality page): pass --climate=<a Projection Climate result that depends on this setup> (tools/new-projection-climate.R --setup=%d)", bid, bid))
   if (!nr(clim, "core_ExternalVariableValue")) stop(sprintf("Projection Climate result %d has no drawn years for drought and insect mortality: it must depend on Projection Setup %d (tools/new-projection-climate.R --setup=%d) and be run with lucasCore 2.0.3 or later", clim, bid, bid)) }
-# a Projection Climate result with Sea Level on (src/sea-level.R) holds the transition spatial multipliers: the setup's, carried over, with
-# sea level's, and the setup's hand-over initial conditions; it goes above the setup, whose own multipliers would otherwise hide its rows
-slr_on <- length(cl) && nr(cl, "stsim_TransitionSpatialMultiplier") > 0
-if (slr_on) cat(sprintf("note: Projection Climate result %d holds sea-level transition maps: it is listed above the Projection Setup\n", cl))
-dependency(S) <- if (setup && !slr_on) c(bid, cl, build_of, also, sfd) else c(cl, bid, if (setup) build_of, also, sfd)   # legacy (a Build result, stage 9 in the pipeline): its multipliers would win, so climate first
+# the climate result must come from a Climate Setup that listed this Projection Setup above the Build (its starting maps are then the setup's)
+if (setup && length(cl)) { cpar <- sc[ScenarioId == cl, ParentId]; cd <- as.data.table(dependency(scenario(L, if (is.na(cpar)) cl else cpar)))
+  top <- if (nrow(cd)) cd[order(Priority), ScenarioId][1] else NA
+  if (is.na(top) || top != bid) stop(sprintf(paste0("Projection Climate result %d was made %s: its starting maps are not this setup's, and listed above the setup it would ",
+    "restart the projection from them. Run its Climate Setup again with the Build result, then Projection Setup result %d added after it (on top)"),
+    cl, if (!nrow(cd) || !bid %in% cd$ScenarioId) sprintf("without Projection Setup result %d among its dependencies", bid) else sprintf("with result %d above Projection Setup result %d", top, bid), bid)) }
+dependency(S) <- c(cl, bid, if (setup) build_of, also, sfd)   # (legacy, a Build result with stage 9 in the pipeline: climate first too)
 if (legacy) { saveDatasheet(S, data.frame(HistoricalScenarioId = hid), "lucasCore_ProjectionStart")
   # Projection Start shares a feed with Projection Options, and a dependency supplies whole feeds: copy the options
   po <- suppressWarnings(as.data.frame(datasheet(B, "lucasCore_ProjectionOptions", lookupsAsFactors = FALSE)))

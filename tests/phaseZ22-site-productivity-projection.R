@@ -3,7 +3,7 @@
 # =============================================================================
 # On the test library lucasCore-suitability.ssim, after tests/phaseZ20-site-productivity-build.R (its on and off test Builds):
 # 1. a Projection Climate scenario on each test Build (tools/new-projection-climate.R, LOCA2 SSP2-4.5 ACCESS-CM2, to 2030; dependencies
-#    the test Build, then Build 47 for stage 1)
+#    the Projection Setup above the test Build, then Build 47 for stage 1)
 # 2. a 3-year projection on each (tools/new-projection.R on Projection Setup (hand-over test), result 122 on Build 47, with --climate), so the two
 #    differ only in the climate result they depend on
 # Checks: stage 11's checks pass; on: its climate rows typed Climate and one Site Productivity row whose map is in the climate result's
@@ -26,8 +26,8 @@ B <- c(on = newest("Build test (site productivity)"), off = newest("Build test (
 
 climate <- function(k) { nm <- sprintf("Projection Climate test (site productivity %s)", k)
   if (reuse && !is.na(id <- newest(nm))) return(scenario(L, id))
-  id <- tool("new-projection-climate.R", c(sprintf("--build=%d", B[[k]]), "--scenario=SSP2-4.5", "--model=ACCESS-CM2", "--last=2030", sprintf("--name=%s", nm), "--replace"))
-  S <- scenario(L, id); dependency(S) <- unique(c(B[[k]], 47L))
+  id <- tool("new-projection-climate.R", c(sprintf("--build=%d", B[[k]]), sprintf("--setup=%d", SETUP), "--scenario=SSP2-4.5", "--model=ACCESS-CM2", "--last=2030", sprintf("--name=%s", nm), "--replace"))
+  S <- scenario(L, id); dependency(S) <- unique(c(SETUP, B[[k]], 47L))
   t0 <- Sys.time(); r <- run(S); cat(sprintf("climate %s: %.1f min\n", k, as.numeric(Sys.time() - t0, units = "mins"))); r }
 projection <- function(k, C) { nm <- sprintf("Projection test (site productivity %s)", k)
   if (reuse && !is.na(id <- newest(nm))) return(scenario(L, id))
