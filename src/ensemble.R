@@ -64,7 +64,10 @@ ens_plan <- function(rows, settings, base = function(sheet, column) NA_real_) {
   rows$Member <- trimws(as.character(rows$Member)); rows$Setting <- trimws(as.character(rows$Setting)); rows$Value <- suppressWarnings(as.numeric(as.character(rows$Value)))
   if (any(is.na(rows$Member) | !nzchar(rows$Member))) ens_fail("A line of the member list has no member name")
   odd <- grepl("[][\"]", rows$Member); if (any(odd)) ens_fail("Member %s: a member name cannot hold a double quote or a square bracket (it becomes part of a scenario name)", rows$Member[odd][1])
-  if (any(is.na(rows$Setting) | !nzchar(rows$Setting))) ens_fail("Member %s has a line with no setting chosen", rows$Member[which(is.na(rows$Setting) | !nzchar(rows$Setting))[1]])
+  # a line with no setting is how the page keeps a member that changes nothing yet: it is refused as such when it is all the member has
+  blank <- is.na(rows$Setting) | !nzchar(rows$Setting); only <- setdiff(rows$Member[blank], rows$Member[!blank])
+  if (length(only)) ens_fail("Member %s changes nothing yet: choose a setting for it to change, or remove it", only[1])
+  rows <- rows[!blank, , drop = FALSE]
   bad <- setdiff(rows$Setting, settings$Key); if (length(bad)) ens_fail("%s is not a setting a member can change (defaults/ensemble/settings.csv lists them)", bad[1])
   base_of <- function(key) { s <- settings[settings$Key == key, ]; v <- suppressWarnings(as.numeric(base(s$Sheet, s$Column))); if (!length(v) || is.na(v[1])) s$default else v[1] }
   out <- list()
@@ -92,6 +95,15 @@ ens_plan <- function(rows, settings, base = function(sheet, column) NA_real_) {
   if (anyDuplicated(sig)) { j <- which(duplicated(sig))[1]; ens_fail("Members %s and %s make the same changes", out[[match(sig[j], sig)]]$name, out[[j]]$name) }
   if (anyDuplicated(tolower(vapply(out, function(o) o$name, "")))) ens_fail("Two members have the same name in another case")
   out }
+
+# the standard set (defaults/ensemble/standard-set.csv; the page's Add the standard set): one member per alternative of each
+# setting, every other setting as the Build has it. The file names every choice, so the lines that are what the Build already has
+# are dropped here, and a member left with no line is not made. A member the list already has (by name) is left alone.
+ens_standard <- function(pkg, settings, base = function(sheet, column) NA_real_, have = character()) {
+  x <- utils::read.csv(file.path(pkg, "defaults", "ensemble", "standard-set.csv"), stringsAsFactors = FALSE, colClasses = c("character", "character", "numeric"))
+  bad <- setdiff(x$Setting, settings$Key); if (length(bad)) ens_fail("defaults/ensemble/standard-set.csv: %s is not a setting of settings.csv", bad[1])
+  now <- vapply(x$Setting, function(k) { s <- settings[settings$Key == k, ]; v <- suppressWarnings(as.numeric(base(s$Sheet, s$Column))); if (!length(v) || is.na(v[1])) s$default else v[1] }, 1)
+  x <- x[is.na(now) | now != x$Value, , drop = FALSE]; x[!tolower(x$Member) %in% tolower(have), , drop = FALSE] }
 
 ens_scenario_name <- function(build, member) sprintf("%s [%s]", build, member)
 

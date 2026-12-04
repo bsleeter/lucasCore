@@ -1,12 +1,16 @@
 // =============================================================================
-// EnsembleView.cs - the Build > Ensemble page: the members of this Build's ensemble and the setting each changes
+// EnsembleView.cs - the Build > Ensemble page: the members of this Build's ensemble and the settings each changes
 // =============================================================================
-// To-do 1 (user 2026-12-04; the Claude Doc "lucasCore uncertainty plan"; src/ensemble.R). Multi-row sheet lucasCore_EnsembleMember, one line
-// per setting a member changes: a remove button, the member's name, the setting (a drop-down of defaults/ensemble/settings.csv, in the
-// words of the page each setting is on), its value (a drop-down of the setting's choices, or a number box with its range) and what this
-// Build itself has there. "+ setting" on a line adds another setting to that member, for a member that combines two. The choices and
-// ranges are read from package.xml, as src/ensemble.R reads them, so the page, the tool and the stages agree. No stage reads the sheet:
-// tools/new-ensemble.R makes one Build scenario per member from it, and checks the list in full before it makes any.
+// To-do 1 (user 2026-12-04; the Claude Doc "lucasCore uncertainty plan"; src/ensemble.R). One card per member: its name, a line saying
+// what it changes, and (opened with Show settings) every setting a member may change, each filled in with what this Build has. Changing
+// a setting on the card makes it one of the member's changes; putting it back to the Build's value takes it out again. So a user sees
+// every setting that is available while changing only one (user 2026-12-04, after a first layout of one line per changed setting whose
+// notes did not line up). Columns have fixed widths; a setting's note is its tooltip and shows under the card's settings when the
+// setting has the focus. Add the standard set fills in defaults/ensemble/standard-set.csv: one member per alternative of each setting.
+// The sheet (lucasCore_EnsembleMember) holds only the changes, one row per member and setting (Member, Setting, Value); a member with
+// no change yet is one row with no setting. The settings are defaults/ensemble/settings.csv, and their choices and ranges are read from
+// package.xml, as src/ensemble.R reads them. tools/new-ensemble.R makes one Build scenario per member from the sheet, and checks the
+// list in full before it makes any.
 // =============================================================================
 using System;
 using System.Collections.Generic;
@@ -38,14 +42,26 @@ namespace lucasCoreUI
             public double Min = double.NaN, Max = double.NaN, Default = double.NaN;
             public bool IsInteger;
             public bool IsList { get { return Type == "list"; } }
-            public override string ToString() { return Label; }
         }
 
-        private readonly TableLayoutPanel m_table = new TableLayoutPanel { AutoSize = true, ColumnCount = 6, Margin = new Padding(0, 6, 0, 3) };
+        // a member's card: the controls ShowData refreshes in place
+        private class Card
+        {
+            public string Member; public TextBox Name; public Label Summary; public Button Toggle; public Label Hint;
+            public Dictionary<string, ComboBox> Picks = new Dictionary<string, ComboBox>();
+            public Dictionary<string, TextBox> Numbers = new Dictionary<string, TextBox>();
+            public Dictionary<string, Label> Marks = new Dictionary<string, Label>();
+        }
+
+        private const int W_LABEL = 290, W_VALUE = 330, W_MARK = 330;
+        private readonly FlowLayoutPanel m_cards = new FlowLayoutPanel { AutoSize = true, WrapContents = false, FlowDirection = FlowDirection.TopDown, Margin = new Padding(0, 6, 0, 3) };
         private readonly Button m_add = new Button { Text = "Add a member", AutoSize = true, Margin = new Padding(3, 6, 3, 3) };
-        private readonly Label m_state = new Label { AutoSize = true, MaximumSize = new Size(640, 0), ForeColor = SystemColors.GrayText, Margin = new Padding(3, 6, 3, 3) };
-        private readonly ToolTip m_tip = new ToolTip();
+        private readonly Button m_standard = new Button { Text = "Add the standard set", AutoSize = true, Margin = new Padding(3, 6, 3, 3) };
+        private readonly Label m_state = new Label { AutoSize = true, MaximumSize = new Size(900, 0), ForeColor = SystemColors.GrayText, Margin = new Padding(3, 6, 3, 3) };
+        private readonly ToolTip m_tip = new ToolTip { AutoPopDelay = 30000 };
         private List<Setting> m_settings = new List<Setting>();
+        private readonly List<Card> m_shownCards = new List<Card>();
+        private readonly HashSet<string> m_open = new HashSet<string>();
         private string m_problem = "";
         private string m_shown = null;
 
@@ -54,29 +70,25 @@ namespace lucasCoreUI
         private static string Cell(DataRow r, string c) { return r[c] == DBNull.Value ? "" : Convert.ToString(r[c]).Trim(); }
         private static double Number(object v) { return v == null || v == DBNull.Value ? double.NaN : Convert.ToDouble(v, INV); }
         private static string Plain(double v) { return v.ToString("0.############", INV); }
+        private static Label Fixed(string text, int width, Color color) { return new Label { Text = text, AutoSize = false, Width = width, Height = 20, AutoEllipsis = true, ForeColor = color, TextAlign = ContentAlignment.MiddleLeft, Margin = new Padding(3, 3, 6, 3), Tag = Fit.Fixed }; }
 
-        // the sheet's lines, a member's lines together, members in the order the sheet first names them
-        private List<DataRow> Rows()
-        {
-            if (Sheet == null) return new List<DataRow>();
-            List<DataRow> all = Live(Sheet.GetData()).ToList();
-            List<string> order = all.Select(r => Cell(r, "Member")).Distinct().ToList();
-            return all.OrderBy(r => order.IndexOf(Cell(r, "Member"))).ToList();
-        }
+        private List<DataRow> Rows() { return Sheet == null ? new List<DataRow>() : Live(Sheet.GetData()).ToList(); }
+        private List<string> Members() { return Rows().Select(r => Cell(r, "Member")).Distinct().ToList(); }
+        private List<DataRow> RowsOf(string member) { return Rows().Where(r => Cell(r, "Member") == member).ToList(); }
 
         public EnsembleView()
         {
             this.SuspendLayout();
             var c = Column();
-            c.Controls.Add(Note("An ensemble is a set of Builds of this study area that each start the model a different, defensible way: another stand age map, forest type map, forest threshold or carbon method. Runs of every member then give each reported number a range from the starting conditions. List the members here, each with the setting it changes from this Build. A member that combines two settings has two lines with the same name. This Build is the central member; it is not listed."));
-            c.Controls.Add(Note("The page only holds the list. The member Builds are made from it by tools/new-ensemble.R, which copies this Build once per member, changes the member's settings and leaves everything else as it is here. A member Build copies every stage its change does not reach from this Build's result, so run this Build first."));
-            for (int k = 0; k < 6; k++) m_table.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            c.Controls.Add(m_table);
-            var r = Row(); r.Controls.Add(m_add); c.Controls.Add(r);
+            c.Controls.Add(Note("An ensemble is a set of Builds of this study area that each start the model a different, defensible way: another stand age map, forest type map, forest threshold or carbon method. Runs of every member then give each reported number a range from the starting conditions. Each member below is a copy of this Build with one or more settings changed. Show settings lists every setting a member may change, filled in with what this Build has: change the ones the member should differ in and leave the rest. This Build is the central member; it is not listed."));
+            c.Controls.Add(Note("Add the standard set makes one member for each alternative of each setting, with every other setting as this Build has it. The page only holds the list. The member Builds are made from it by tools/new-ensemble.R. A member Build copies every stage its change does not reach from this Build's result, so run this Build first."));
+            var r = Row(); r.Controls.Add(m_add); r.Controls.Add(m_standard); c.Controls.Add(r);
+            c.Controls.Add(m_cards);
             c.Controls.Add(m_state);
             AddGroup(Group("Ensemble members", c));
             EndGroups();
-            m_add.Click += (s, e) => AddLine(null);
+            m_add.Click += (s, e) => AddMember();
+            m_standard.Click += (s, e) => AddStandard();
             this.ResumeLayout(false);
         }
 
@@ -145,144 +157,216 @@ namespace lucasCoreUI
         }
 
         private Setting Find(string key) { return m_settings.FirstOrDefault(s => s.Key == key); }
-        private string Words(Setting s, double v)
+        private static string Words(Setting s, double v)
         {
-            if (double.IsNaN(v)) return "blank";
+            if (double.IsNaN(v)) return "the package default";
             if (!s.IsList) return Plain(v);
             Pick p = s.Choices.FirstOrDefault(q => q.Code == v); return p == null ? Plain(v) : p.Name;
         }
 
-        // what this Build has for a setting: its own row of the setting's sheet, else the package default
-        private string Here(Setting s)
+        // what this Build has for a setting: its own row of the setting's sheet, else the package default (NaN when that is not a fixed value)
+        private double BuildValue(Setting s)
         {
-            double v = double.NaN; bool own = false;
             try
             {
                 DataSheet ds = this.Scenario == null ? null : this.Scenario.GetDataSheet("lucasCore_" + s.Sheet);
-                if (ds != null && ds.HasData()) { DataRow r = ds.GetDataRow(); if (r != null && r[s.Column] != DBNull.Value) { v = Number(r[s.Column]); own = true; } }
+                if (ds != null && ds.HasData()) { DataRow r = ds.GetDataRow(); if (r != null && r[s.Column] != DBNull.Value) return Number(r[s.Column]); }
             }
             catch (Exception) { }
-            if (own) return "This Build: " + Words(s, v) + ".";
-            return double.IsNaN(s.Default) ? "This Build: blank here (the package default, or what a dependency sets)." : "This Build: " + Words(s, s.Default) + " (blank here: the package default, unless a dependency sets it).";
+            return s.Default;
+        }
+        // what a member has for a setting: its own change, else what the Build has
+        private double MemberValue(string member, Setting s, out bool changed)
+        {
+            DataRow r = RowsOf(member).FirstOrDefault(o => Cell(o, "Setting") == s.Key);
+            changed = r != null && r["Value"] != DBNull.Value;
+            return changed ? Number(r["Value"]) : BuildValue(s);
         }
 
-        // ---- changes ------------------------------------------------------------------------------------------------------------------
-        private void Modify(DataRow row, string column, object value)
+        // ---- changes to the sheet -----------------------------------------------------------------------------------------------------
+        // a member's value for a setting: a change when it differs from the Build's, no change (its row taken out) when it is the Build's
+        // or blank. A member keeps at least one row, with no setting, so it stays on the page while it changes nothing.
+        private void SetValue(string member, Setting st, double v)
         {
-            object now = row[column];
-            if (Equals(now, value) || Convert.ToString(now, INV) == Convert.ToString(value, INV)) return;
-            Sheet.BeginModifyRows(); row[column] = value ?? DBNull.Value; Sheet.EndModifyRows();
-        }
-
-        // a new line: of a new member (member == null), or one more setting of a member
-        private void AddLine(string member)
-        {
-            if (m_settings.Count == 0) return;
-            List<DataRow> rows = Rows();
-            if (member == null)
+            List<DataRow> mine = RowsOf(member); DataRow row = mine.FirstOrDefault(o => Cell(o, "Setting") == st.Key);
+            double build = BuildValue(st); bool same = double.IsNaN(v) || (!double.IsNaN(build) && build == v);
+            if (same)
             {
-                HashSet<string> names = new HashSet<string>(rows.Select(r => Cell(r, "Member")), StringComparer.OrdinalIgnoreCase);
-                int n = names.Count + 1; while (names.Contains("Member " + n)) n++;
-                member = "Member " + n;
+                if (row == null) return;
+                if (mine.Count > 1) Sheet.DeleteRows(new[] { row });
+                else { Sheet.BeginModifyRows(); row["Setting"] = DBNull.Value; row["Value"] = DBNull.Value; Sheet.EndModifyRows(); }
+                return;
             }
-            HashSet<string> used = new HashSet<string>(rows.Where(r => Cell(r, "Member") == member).Select(r => Cell(r, "Setting")));
-            Setting next = m_settings.FirstOrDefault(s => !used.Contains(s.Key)); if (next == null) return;
+            if (row == null) row = mine.FirstOrDefault(o => Cell(o, "Setting").Length == 0);
+            if (row != null) { Sheet.BeginModifyRows(); row["Setting"] = st.Key; row["Value"] = v; Sheet.EndModifyRows(); return; }
+            AddRow(member, st.Key, v);
+        }
+        private void AddRow(string member, string key, double v)
+        {
             DataSheet ds = Sheet; DataTable dt = ds.GetData();
-            ds.BeginAddRows(); DataRow nr = dt.NewRow(); nr["Member"] = member; nr["Setting"] = next.Key; dt.Rows.Add(nr); ds.EndAddRows();
-            m_shown = null; RefreshControls();
+            ds.BeginAddRows(); DataRow nr = dt.NewRow(); nr["Member"] = member; nr["Setting"] = key == null ? (object)DBNull.Value : key; nr["Value"] = double.IsNaN(v) ? (object)DBNull.Value : v; dt.Rows.Add(nr); ds.EndAddRows();
+        }
+        private void AddMember()
+        {
+            HashSet<string> names = new HashSet<string>(Members(), StringComparer.OrdinalIgnoreCase);
+            int n = names.Count + 1; while (names.Contains("Member " + n)) n++;
+            AddRow("Member " + n, null, double.NaN); m_open.Add("Member " + n); RefreshControls();
+        }
+        // defaults/ensemble/standard-set.csv: its members this list does not have, each with the lines that differ from this Build
+        private void AddStandard()
+        {
+            try
+            {
+                List<string[]> csv = Defaults.ReadCsv(Defaults.PackageFile("defaults", "ensemble", "standard-set.csv"));
+                HashSet<string> have = new HashSet<string>(Members(), StringComparer.OrdinalIgnoreCase); int added = 0;
+                bool was = Refreshing; Refreshing = true;   // (one refresh after the last row, not one a row)
+                try
+                {
+                    foreach (var g in csv.Skip(1).Where(r => r.Length >= 3 && r[0].Trim().Length > 0).GroupBy(r => r[0].Trim()))
+                    {
+                        if (have.Contains(g.Key)) continue; bool any = false;
+                        foreach (string[] r in g)
+                        {
+                            Setting st = Find(r[1].Trim()); double v; if (st == null || !double.TryParse(r[2], NumberStyles.Float, INV, out v)) continue;
+                            double build = BuildValue(st); if (!double.IsNaN(build) && build == v) continue;
+                            AddRow(g.Key, st.Key, v); any = true;
+                        }
+                        if (any) added++;
+                    }
+                }
+                finally { Refreshing = was; }
+                m_note = added == 0 ? "The standard set is already in the list." : string.Format("{0} member{1} of the standard set added. Remove the ones that are not credible for this study area, and change any value.", added, added == 1 ? "" : "s");
+            }
+            catch (Exception ex) { m_note = "The standard set could not be read (defaults/ensemble/standard-set.csv): " + ex.Message; }
+            RefreshControls();
+        }
+        private string m_note = "";
+        private void Rename(string was, string now)
+        {
+            now = now.Trim().Replace("\"", "'").Replace("[", "(").Replace("]", ")");   // (a member's name becomes part of a scenario name)
+            if (now.Length == 0 || now == was) return;
+            if (Members().Any(m => string.Equals(m, now, StringComparison.OrdinalIgnoreCase) && m != was)) { m_note = "Another member is already named " + now + "."; return; }
+            Sheet.BeginModifyRows(); foreach (DataRow r in RowsOf(was)) r["Member"] = now; Sheet.EndModifyRows();
+            if (m_open.Remove(was)) m_open.Add(now);
         }
 
-        // ---- the table: one line per row of the sheet, rebuilt when the rows change and refreshed in place otherwise ----------------
-        private void Build(List<DataRow> rows)
+        // ---- the cards: rebuilt when the members or the opened cards change, refreshed in place otherwise ---------------------------
+        private void Build(List<string> members)
         {
-            m_table.SuspendLayout();
-            m_table.Controls.Clear(); m_table.RowStyles.Clear(); m_table.RowCount = 0;
-            Action<Control[]> line = cs => { int i = m_table.RowCount; m_table.RowCount = i + 1; m_table.RowStyles.Add(new RowStyle(SizeType.AutoSize)); for (int k = 0; k < cs.Length; k++) if (cs[k] != null) m_table.Controls.Add(cs[k], k, i); };
-            Func<string, Label> head = t => new Label { Text = t, AutoSize = true, Font = new Font(this.Font, FontStyle.Bold), Margin = new Padding(3, 3, 12, 3), Tag = Fit.Fixed };
-            if (rows.Count > 0) line(new Control[] { null, head("Member"), head("Setting it changes"), head("Value in the member"), null, null });
-            foreach (DataRow row in rows)
+            m_cards.SuspendLayout(); m_cards.Controls.Clear(); m_shownCards.Clear();
+            foreach (string member in members)
             {
-                DataRow rw = row;
-                var name = Box(150); name.TextAlign = HorizontalAlignment.Left;
-                // a renamed line takes its member's other lines with it when it was the member's first line
-                name.Validated += (s, e) =>
-                {
-                    if (Refreshing) return; string v = name.Text.Trim(); string was = Cell(rw, "Member"); if (v.Length == 0 || v == was) { RefreshControls(); return; }
-                    List<DataRow> mine = Rows().Where(r => Cell(r, "Member") == was).ToList();
-                    Sheet.BeginModifyRows(); foreach (DataRow r in (mine.Count > 0 && mine[0] == rw ? mine : new List<DataRow> { rw })) r["Member"] = v; Sheet.EndModifyRows();
-                    m_shown = null; RefreshControls();
-                };
-                var set = List(300);
-                set.SelectionChangeCommitted += (s, e) => { var it = set.SelectedItem as Setting; if (it != null && it.Key != Cell(rw, "Setting")) { Sheet.BeginModifyRows(); rw["Setting"] = it.Key; rw["Value"] = DBNull.Value; Sheet.EndModifyRows(); } RefreshControls(); };
-                var pick = List(300);
-                pick.SelectionChangeCommitted += (s, e) => { var it = pick.SelectedItem as Pick; if (it != null) Modify(rw, "Value", it.Code); RefreshControls(); };
-                var num = Box(80);
-                num.Validated += (s, e) =>
-                {
-                    if (Refreshing) return; Setting st = Find(Cell(rw, "Setting")); string v = num.Text.Trim(); double d;
-                    if (v.Length == 0) Modify(rw, "Value", DBNull.Value);
-                    else if (st != null && double.TryParse(v, NumberStyles.Float, CultureInfo.CurrentCulture, out d) && d >= st.Min && d <= st.Max && (!st.IsInteger || d == Math.Floor(d))) Modify(rw, "Value", d);
-                    RefreshControls();
-                };
-                var value = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
-                var range = new Label { AutoSize = true, ForeColor = SystemColors.GrayText, Margin = new Padding(0, 7, 6, 3), Tag = Fit.Fixed };
-                value.Controls.Add(pick); value.Controls.Add(num); value.Controls.Add(range);
-                var more = new Button { Text = "+ setting", AutoSize = true, FlatStyle = FlatStyle.Flat, Margin = new Padding(3, 3, 6, 3) };
-                m_tip.SetToolTip(more, "Add another setting to this member, for a member that combines two");
-                more.Click += (s, e) => AddLine(Cell(rw, "Member"));
+                string m = member; var card = new Card { Member = m };
+                var box = new TableLayoutPanel { AutoSize = true, ColumnCount = 1, CellBorderStyle = TableLayoutPanelCellBorderStyle.None, Margin = new Padding(0, 0, 0, 2), Padding = new Padding(0) };
+                var head = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
                 var rm = new Button { Text = "✕", Width = 26, Height = 24, FlatStyle = FlatStyle.Flat, ForeColor = Color.Firebrick, Margin = new Padding(3, 3, 3, 3) };
-                m_tip.SetToolTip(rm, "Remove this line (a member with no lines left is removed)");
-                rm.Click += (s, e) => { Sheet.DeleteRows(new[] { rw }); m_shown = null; RefreshControls(); };
-                var note = new Label { AutoSize = true, MaximumSize = new Size(360, 0), ForeColor = SystemColors.GrayText, Margin = new Padding(3, 7, 3, 3) };
-                line(new Control[] { rm, name, set, value, more, note });
+                m_tip.SetToolTip(rm, "Remove this member");
+                rm.Click += (s, e) => { Sheet.DeleteRows(RowsOf(m).ToArray()); m_open.Remove(m); RefreshControls(); };
+                card.Name = Box(230); card.Name.TextAlign = HorizontalAlignment.Left; card.Name.Font = new Font(this.Font, FontStyle.Bold);
+                card.Name.Validated += (s, e) => { if (Refreshing) return; Rename(m, card.Name.Text); RefreshControls(); };
+                card.Toggle = new Button { AutoSize = false, Width = 110, Height = 24, FlatStyle = FlatStyle.Flat, Margin = new Padding(3, 3, 9, 3) };
+                card.Toggle.Click += (s, e) => { if (!m_open.Remove(m)) m_open.Add(m); RefreshControls(); };
+                card.Summary = Fixed("", W_VALUE + W_MARK - 60, SystemColors.GrayText);
+                head.Controls.Add(rm); head.Controls.Add(card.Name); head.Controls.Add(card.Toggle); head.Controls.Add(card.Summary);
+                box.Controls.Add(head);
+                if (m_open.Contains(m))
+                {
+                    var body = new TableLayoutPanel { AutoSize = true, ColumnCount = 3, Margin = new Padding(32, 0, 0, 6) };
+                    body.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, W_LABEL)); body.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, W_VALUE)); body.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, W_MARK));
+                    card.Hint = new Label { AutoSize = true, MaximumSize = new Size(W_LABEL + W_VALUE + W_MARK - 20, 0), ForeColor = SystemColors.GrayText, Margin = new Padding(3, 4, 3, 3), Tag = Fit.Fixed, Text = "Click a setting to read what it means here; hover for the same note." };
+                    foreach (Setting st0 in m_settings)
+                    {
+                        Setting st = st0; int i = body.RowCount; body.RowCount = i + 1; body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+                        string tip = st.Note + " Set for the Build on the " + st.Page + " page.";
+                        Label lab = Fixed(st.Label, W_LABEL - 9, SystemColors.ControlText); m_tip.SetToolTip(lab, tip);
+                        lab.Click += (s, e) => { card.Hint.Text = st.Label + ": " + tip; };
+                        Control value;
+                        if (st.IsList)
+                        {
+                            ComboBox pick = List(W_VALUE - 15); foreach (Pick p in st.Choices) pick.Items.Add(p);
+                            pick.SelectionChangeCommitted += (s, e) => { var it = pick.SelectedItem as Pick; if (it != null) SetValue(m, st, it.Code); RefreshControls(); };
+                            pick.Enter += (s, e) => { card.Hint.Text = st.Label + ": " + tip; };
+                            m_tip.SetToolTip(pick, tip); card.Picks[st.Key] = pick; value = pick;
+                        }
+                        else
+                        {
+                            TextBox num = Box(70);
+                            num.Validated += (s, e) =>
+                            {
+                                if (Refreshing) return; string t = num.Text.Trim(); double d;
+                                if (t.Length == 0) SetValue(m, st, double.NaN);
+                                else if (double.TryParse(t, NumberStyles.Float, CultureInfo.CurrentCulture, out d) && d >= st.Min && d <= st.Max && (!st.IsInteger || d == Math.Floor(d))) SetValue(m, st, d);
+                                else m_note = string.Format("{0} must be {1}from {2} to {3}; the entry was put back.", st.Label, st.IsInteger ? "a whole number " : "", Plain(st.Min), Plain(st.Max));
+                                RefreshControls();
+                            };
+                            num.Enter += (s, e) => { card.Hint.Text = st.Label + ": " + tip; };
+                            m_tip.SetToolTip(num, tip); card.Numbers[st.Key] = num;
+                            var f = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
+                            f.Controls.Add(num); f.Controls.Add(new Label { Text = string.Format("{0} to {1}; blank = as the Build", Plain(st.Min), Plain(st.Max)), AutoSize = true, ForeColor = SystemColors.GrayText, Margin = new Padding(0, 7, 3, 3), Tag = Fit.Fixed });
+                            value = f;
+                        }
+                        Label mark = Fixed("", W_MARK - 9, SystemColors.GrayText); card.Marks[st.Key] = mark;
+                        body.Controls.Add(lab, 0, i); body.Controls.Add(value, 1, i); body.Controls.Add(mark, 2, i);
+                    }
+                    box.Controls.Add(body); box.Controls.Add(card.Hint); card.Hint.Margin = new Padding(35, 0, 3, 8);
+                }
+                m_cards.Controls.Add(box); m_shownCards.Add(card);
             }
-            m_table.ResumeLayout(true);
+            m_cards.ResumeLayout(true);
         }
 
         protected override void ShowData()
         {
-            List<DataRow> rows = Rows();
-            string ids = string.Join(",", rows.Select(r => r.GetHashCode().ToString()));
-            if (ids != m_shown) { Build(rows); m_shown = ids; }
-            var problems = new List<string>(); string last = null;
-            for (int i = 0; i < rows.Count; i++)
+            List<string> members = Members();
+            string sig = string.Join("|", members) + "#" + string.Join("|", members.Where(m => m_open.Contains(m))) + "#" + m_settings.Count;
+            if (sig != m_shown) { Build(members); m_shown = sig; }
+            var problems = new List<string>(); var seen = new Dictionary<string, string>();
+            foreach (Card card in m_shownCards)
             {
-                DataRow r = rows[i]; string member = Cell(r, "Member"); Setting st = Find(Cell(r, "Setting")); double v = Number(r["Value"]);
-                var name = (TextBox)m_table.GetControlFromPosition(1, i + 1);   // line 0 is the header
-                var set = (ComboBox)m_table.GetControlFromPosition(2, i + 1);
-                var value = (FlowLayoutPanel)m_table.GetControlFromPosition(3, i + 1);
-                var note = (Label)m_table.GetControlFromPosition(5, i + 1);
-                var pick = (ComboBox)value.Controls[0]; var num = (TextBox)value.Controls[1]; var range = (Label)value.Controls[2];
-                if (!name.Focused) name.Text = member;
-                name.ForeColor = member == last ? SystemColors.GrayText : SystemColors.WindowText; last = member;   // a member's further lines read as its continuation
-                // the settings this line may take: every setting its member's other lines do not have
-                HashSet<string> taken = new HashSet<string>(rows.Where(o => o != r && Cell(o, "Member") == member).Select(o => Cell(o, "Setting")));
-                set.BeginUpdate(); set.Items.Clear(); foreach (Setting s in m_settings) if (!taken.Contains(s.Key) || s == st) set.Items.Add(s);
-                set.SelectedItem = st; set.EndUpdate();
-                bool list = st != null && st.IsList; pick.Visible = list; num.Visible = st != null && !list; range.Visible = st != null && !list;
-                if (st == null) { note.Text = Cell(r, "Setting").Length == 0 ? "Choose the setting." : "\"" + Cell(r, "Setting") + "\" is not a setting this version of the package lists."; problems.Add(member + ": a line has no setting the package lists"); continue; }
-                if (list)
+                string m = card.Member; List<DataRow> mine = RowsOf(m).Where(r => Cell(r, "Setting").Length > 0).ToList();
+                if (!card.Name.Focused) card.Name.Text = m;
+                card.Toggle.Text = m_open.Contains(m) ? "Hide settings" : "Show settings";
+                var parts = new List<string>(); var keyParts = new List<string>();
+                foreach (DataRow r in mine)
                 {
-                    pick.BeginUpdate(); pick.Items.Clear(); foreach (Pick p in st.Choices) pick.Items.Add(p);
-                    pick.SelectedItem = st.Choices.FirstOrDefault(p => p.Code == v); pick.EndUpdate();
+                    Setting st = Find(Cell(r, "Setting")); double v = Number(r["Value"]);
+                    if (st == null) { problems.Add(m + " has a setting this version of the package does not list (" + Cell(r, "Setting") + ")"); continue; }
+                    if (double.IsNaN(v)) continue;
+                    parts.Add(st.Label + " = " + Words(st, v)); keyParts.Add(st.Key + "=" + Plain(v));
+                    // a setting that acts only beside another: the other must hold in the member (its own change, else the Build's value)
+                    if (st.Requires.Length > 0 && st.Requires.Contains("="))
+                    {
+                        string[] q = st.Requires.Split('='); Setting other = Find(q[0].Trim()); double need; bool ch;
+                        if (other != null && double.TryParse(q[1], NumberStyles.Float, INV, out need) && MemberValue(m, other, out ch) != need)
+                            problems.Add(m + ": " + st.Label + " acts only when " + other.Label + " is \"" + Words(other, need) + "\"; set that on the member too");
+                    }
                 }
-                else
+                card.Summary.Text = parts.Count == 0 ? "changes nothing yet: Show settings, then change one" : "changes " + string.Join("; ", parts);
+                card.Summary.ForeColor = parts.Count == 0 ? Color.Firebrick : SystemColors.GrayText; m_tip.SetToolTip(card.Summary, card.Summary.Text);
+                if (parts.Count == 0) problems.Add(m + " changes nothing yet");
+                else { string k = string.Join("|", keyParts.OrderBy(x => x)); if (seen.ContainsKey(k)) problems.Add(seen[k] + " and " + m + " make the same changes"); else seen[k] = m; }
+                foreach (Setting st in m_settings)
                 {
-                    if (!num.Focused) num.Text = double.IsNaN(v) ? "" : v.ToString("0.############", CultureInfo.CurrentCulture);
-                    range.Text = string.Format("({0} to {1})", Plain(st.Min), Plain(st.Max));
+                    bool changed; double v = MemberValue(m, st, out changed); double build = BuildValue(st);
+                    ComboBox pick; TextBox num; Label mark;
+                    if (card.Picks.TryGetValue(st.Key, out pick)) { pick.SelectedItem = st.Choices.FirstOrDefault(p => p.Code == v); pick.Font = new Font(this.Font, changed ? FontStyle.Bold : FontStyle.Regular); }
+                    if (card.Numbers.TryGetValue(st.Key, out num)) { if (!num.Focused) num.Text = double.IsNaN(v) ? "" : v.ToString("0.############", CultureInfo.CurrentCulture); num.Font = new Font(this.Font, changed ? FontStyle.Bold : FontStyle.Regular); }
+                    if (card.Marks.TryGetValue(st.Key, out mark))
+                    {
+                        mark.Text = changed ? "changed: the Build has " + Words(st, build) : double.IsNaN(build) ? "as the Build (the package default)" : "as the Build";
+                        mark.ForeColor = changed ? Color.RoyalBlue : SystemColors.GrayText; m_tip.SetToolTip(mark, mark.Text);
+                    }
                 }
-                note.Text = st.Note + " " + Here(st) + " Set on the " + st.Page + " page.";
-                if (double.IsNaN(v)) problems.Add(member + ": no value chosen for " + st.Label);
-                if (taken.Contains(st.Key)) problems.Add(member + " sets " + st.Label + " twice");
             }
-            int members = rows.Select(r => Cell(r, "Member")).Distinct().Count();
-            m_add.Enabled = m_settings.Count > 0;
-            m_state.ForeColor = problems.Count > 0 || m_problem.Length > 0 ? Color.Firebrick : SystemColors.GrayText;
-            m_state.Text = m_settings.Count == 0 ? "The page could not read the list of settings (defaults/ensemble/settings.csv): " + m_problem
-                : rows.Count == 0 ? "No members yet: Add a member, name it and choose the setting it changes. The uncertainty plan asks for 10 to 20 members."
-                : problems.Count > 0 ? "To fix before the member Builds are made: " + string.Join("; ", problems.Distinct().Take(4)) + "."
+            m_add.Enabled = m_settings.Count > 0; m_standard.Enabled = m_settings.Count > 0;
+            bool bad = problems.Count > 0 || (m_settings.Count == 0 && m_problem.Length > 0);
+            m_state.ForeColor = bad ? Color.Firebrick : SystemColors.GrayText;
+            string say = m_settings.Count == 0 ? "The page could not read the list of settings (defaults/ensemble/settings.csv): " + m_problem
+                : members.Count == 0 ? "No members yet. Add the standard set gives a member for each alternative of each setting; Add a member starts one of your own. The uncertainty plan asks for 10 to 20 Builds."
+                : problems.Count > 0 ? "To fix before the member Builds are made: " + string.Join("; ", problems.Distinct().Take(4)) + (problems.Distinct().Count() > 4 ? "; and more." : ".")
                 : string.Format("{0} member{1}, with this Build {2} Builds in the ensemble. Save, then make the member Builds: Rscript tools/new-ensemble.R <library> --build={3} (add --dry-run to see the list checked first).",
-                                members, members == 1 ? "" : "s", members + 1, this.Scenario == null ? "<this Build's id>" : this.Scenario.Id.ToString());
+                                members.Count, members.Count == 1 ? "" : "s", members.Count + 1, this.Scenario == null ? "<this Build's id>" : this.Scenario.Id.ToString());
+            m_state.Text = m_note.Length > 0 ? m_note + " " + say : say; m_note = "";
         }
     }
 }

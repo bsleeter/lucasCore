@@ -177,10 +177,10 @@
 		<!-- to-do 1, user 2026-12-04 (the Claude Doc "lucasCore uncertainty plan"; src/ensemble.R): the members of this Build's ensemble, 10 to 20 Builds of
 		     the study area that each start the model a different way. One row per setting a member changes, so a member of two settings has two rows.
 		     Setting is a Key of defaults/ensemble/settings.csv (text, so a setting added there needs no library update); Value is that setting's list
-		     value or number. No stage reads the sheet: tools/new-ensemble.R makes one Build scenario per member from it. A new table, which SyncroSim
+		     value or number. No stage reads the sheet: tools/new-ensemble.R makes one Build scenario per member from it. It is an Input of the Build stages all the same, because Studio lists a page only for a sheet of a stage in the scenario pipeline (found 2026-12-04). A new table, which SyncroSim
 		     adds by itself -->
 		<column name="Member" displayName="Member (a short name; lines of the same name are one member)" dataType="String"/>
-		<column name="Setting" displayName="Setting the Member Changes (a Key of defaults/ensemble/settings.csv)" dataType="String"/>
+		<column name="Setting" displayName="Setting the Member Changes (a Key of defaults/ensemble/settings.csv; blank = a member that changes nothing yet)" dataType="String" isOptional="True"/>
 		<column name="Value" displayName="Value (the setting's list value or number)" dataType="Double" isOptional="True"/>
 	</dataSheet>
 
@@ -1789,6 +1789,7 @@
 		<dataSheet name="stsim_OutputOptions" type="Both"/>
 		<dataSheet name="OutputValidation" type="Output"/>
 		<dataSheet name="BuildReuse" type="Input"/>
+		<dataSheet name="EnsembleMember" type="Input"/>
 		<dataSheet name="OutputBuildStage" type="Output"/>
 	</transformer>
 
@@ -1805,6 +1806,7 @@
 		<dataSheet name="OutputValidation" type="Output"/>
 		<dataSheet name="OutputDataSources" type="Output"/>
 		<dataSheet name="BuildReuse" type="Input"/>
+		<dataSheet name="EnsembleMember" type="Input"/>
 		<dataSheet name="OutputBuildStage" type="Output"/>
 	</transformer>
 
@@ -1822,6 +1824,7 @@
 		<dataSheet name="OutputValidation" type="Output"/>
 		<dataSheet name="OutputDataSources" type="Output"/>
 		<dataSheet name="BuildReuse" type="Input"/>
+		<dataSheet name="EnsembleMember" type="Input"/>
 		<dataSheet name="OutputBuildStage" type="Output"/>
 	</transformer>
 
@@ -1857,6 +1860,7 @@
 		<dataSheet name="OutputValidation" type="Output"/>
 		<dataSheet name="OutputDataSources" type="Output"/>
 		<dataSheet name="BuildReuse" type="Input"/>
+		<dataSheet name="EnsembleMember" type="Input"/>
 		<dataSheet name="OutputBuildStage" type="Output"/>
 	</transformer>
 
@@ -1868,6 +1872,7 @@
 		<dataSheet name="OutputValidation" type="Output"/>
 		<dataSheet name="OutputDataSources" type="Output"/>
 		<dataSheet name="BuildReuse" type="Input"/>
+		<dataSheet name="EnsembleMember" type="Input"/>
 		<dataSheet name="OutputBuildStage" type="Output"/>
 	</transformer>
 
@@ -1897,6 +1902,7 @@
 		<dataSheet name="OutputValidation" type="Output"/>
 		<dataSheet name="OutputDataSources" type="Output"/>
 		<dataSheet name="BuildReuse" type="Input"/>
+		<dataSheet name="EnsembleMember" type="Input"/>
 		<dataSheet name="OutputBuildStage" type="Output"/>
 	</transformer>
 
@@ -1924,6 +1930,7 @@
 		<dataSheet name="OutputValidation" type="Output"/>
 		<dataSheet name="OutputDataSources" type="Output"/>
 		<dataSheet name="BuildReuse" type="Input"/>
+		<dataSheet name="EnsembleMember" type="Input"/>
 		<dataSheet name="OutputBuildStage" type="Output"/>
 	</transformer>
 
@@ -1938,6 +1945,7 @@
 		<dataSheet name="OutputValidation" type="Output"/>
 		<dataSheet name="OutputDataSources" type="Output"/>
 		<dataSheet name="BuildReuse" type="Input"/>
+		<dataSheet name="EnsembleMember" type="Input"/>
 		<dataSheet name="OutputBuildStage" type="Output"/>
 	</transformer>
 
@@ -1970,6 +1978,7 @@
 		<dataSheet name="OutputValidation" type="Output"/>
 		<dataSheet name="OutputDataSources" type="Output"/>
 		<dataSheet name="BuildReuse" type="Input"/>
+		<dataSheet name="EnsembleMember" type="Input"/>
 		<dataSheet name="OutputBuildStage" type="Output"/>
 	</transformer>
 

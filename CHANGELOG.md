@@ -8,8 +8,10 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
 
 - **A Build can list an ensemble of Builds for uncertainty in the starting conditions.** The new Build > Ensemble page (sheet
   `EnsembleMember`, `ui/EnsembleView.cs`) lists the ensemble's members: each member's name and the setting it changes from the
-  Build, such as the stand age map, the forest type map, the tree canopy threshold or the carbon method. A member that combines
-  two settings has two lines. The settings a member may change are `defaults/ensemble/settings.csv` (twelve to start with), and
+  Build, such as the stand age map, the forest type map, the tree canopy threshold or the carbon method. Each member is a card
+  that lists every setting with what the Build has, so one setting can be changed with the rest in view. Add the standard set
+  fills in one member per alternative of each setting (`defaults/ensemble/standard-set.csv`, 16 members on a Build with the
+  package defaults). The settings a member may change are `defaults/ensemble/settings.csv` (twelve to start with), and
   each one's choices or range come from `package.xml`. `tools/new-ensemble.R` checks the whole list and then makes one Build
   scenario per member, a copy of the Build with only the member's settings changed, described on the scenario. It stops on a value
   outside a setting's range, a member that changes nothing, two members that are the same Build, and a setting that would not act

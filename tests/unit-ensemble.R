@@ -55,4 +55,21 @@ expect("allowed: a canopy threshold when the Build itself uses tree canopy cover
        length(ens_plan(rows(list("a", "CanopyThreshold", 25)), S, function(sheet, column) if (column == "ForestDefinition") 2 else NA_real_)) == 1)
 expect("allowed: a share that is a fraction", length(ens_plan(rows(list("a", "ForestDefinition", 2), list("a", "CellShare", 0.25)), S, base)) == 1)
 
+expect("refused: a member with only a line that has no setting yet", says(ens_plan(data.frame(Member = c("a", "b"), Setting = c("ForestTypeMap", NA), Value = c(2, NA)), S, base), "b changes nothing yet"))
+expect("allowed: a line with no setting beside the member's real lines is passed over",
+       length(ens_plan(data.frame(Member = c("a", "a"), Setting = c(NA, "ForestTypeMap"), Value = c(NA, 2)), S, base)) == 1)
+
+# ---- the standard set ----
+std <- ens_standard(pkg, S); P <- ens_plan(std, S)
+expect("standard set: it can be made on a Build with the package defaults, and is 10 to 20 members", length(P) >= 10 && length(P) <= 20)
+expect("standard set: what the Build already has is left out (the package defaults here)", !any(c("Forest type LANDFIRE EVT", "Stand age NASA CMS", "Dead wood FIA measured") %in% std$Member))
+expect("standard set: a threshold member brings the forest definition it needs", all(c("ForestDefinition", "CanopyThreshold") %in% std$Setting[std$Member == "Canopy threshold 25"]))
+tm <- function(sheet, column) switch(column, ForestTypeMap = 3, StandAgeSource = 2, ForestDefinition = 2, NA_real_)   # a TreeMap Build that uses tree canopy cover
+std2 <- ens_standard(pkg, S, tm); P2 <- ens_plan(std2, S, tm)
+expect("standard set: on another Build the other alternatives are the members", all(c("Forest type LANDFIRE EVT", "Stand age NASA CMS", "Forest NLCD only") %in% std2$Member) && !any(c("Forest type TreeMap", "Stand age TreeMap", "Forest with canopy cover") %in% std2$Member))
+expect("standard set: a member keeps only the lines that change something", identical(std2$Setting[std2$Member == "Canopy threshold 25"], "CanopyThreshold") && length(P2) >= 10)
+expect("standard set: members the list already has are left alone", !"Forest type USFS groups" %in% ens_standard(pkg, S, have = "forest type usfs groups")$Member)
+expect("standard set: every list setting's every offered choice is a member", all(vapply(which(S$Type == "list" & S$Key != "SoilCarbonModel"), function(i) {
+  x <- utils::read.csv(file.path(pkg, "defaults", "ensemble", "standard-set.csv"), stringsAsFactors = FALSE); all(S$choices[[i]]$code %in% x$Value[x$Setting == S$Key[i]]) }, TRUE)))
+
 cat(sprintf("\n%d passed, %d failed\n", ok, bad)); if (bad) quit(status = 1)
