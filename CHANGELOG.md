@@ -12,6 +12,15 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   the historical patch sizes still apply. The run log, the Suitability Summary ("Covariates dropped: no better than random out of
   sample") and the Validation sheet say so. Before, the setup stopped with "the out-of-sample map beats random placement" (Alligator
   River, NC: selection harvest, AUC 0.478).
+- **Sea level runs on large study areas, and reads NOAA's maps at 30 m.** Over a large coastal area, Projection Climate's read of
+  NOAA's 10 m marsh migration maps passed R's limit of 2^31 values, and R stopped without a message ("The external program failed",
+  exit code -1073741819; Alligator River, NC: 572 million pixels a half-foot step). The maps now go onto the national NLCD 30 m grid
+  once per state and region, as one 6-band file beside them (`<state>_MarshMigration_30m.tif`: each pixel's class at 0 ft and the
+  first half-foot step at which it is water, not marsh, shore, salt marsh and fresh marsh), made the first time a run needs it. Each
+  30 m pixel is the 10 m pixel at its centre (nearest neighbour), an unbiased sample of NOAA's classes, which matches the 30 m
+  land-cover record that accretion and the migration lag are fitted to. Every scenario reads the same file, cut at its own highest
+  step, and gets what reading those steps' maps gives. The files are read and written in blocks of rows. Results differ slightly
+  from 2.5.1 (30 m pixels in place of 10 m).
 
 ## 2.5.1 - 2026-12-02
 

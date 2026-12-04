@@ -106,4 +106,42 @@ lag <- slr_hindcast(c(le, lp), 0.197, 31, 16, steps)
 check("migration lag: implied migration over the record equals the record's 16 pixels, at a lag below the past rate of rise",
       abs(slr_changed(c(le, lp), 0, 0.197 - lag / 1000 * 31, steps) - 16) < 0.01 && lag > 0 && lag < 197 / 31)
 
+# the first steps (slr_pixel_firsts) cut at n give slr_pixel_steps over the first n steps, for every n: one 30 m file of all 21 maps
+# serves every scenario
+set.seed(3); V21 <- matrix(sample(c(0L, 2:21), 21 * 4000, TRUE), ncol = 21)
+for (j in 2:21) { ch <- runif(nrow(V21)) < 0.12; V21[ch, j] <- sample(c(8L, 13L, 15L, 17L, 18L, 19L, 21L), sum(ch), TRUE) }   # classes that move with the rise
+V21[sample(length(V21), 300)] <- NA_integer_; F21 <- slr_pixel_firsts(V21)
+check("first steps cut at n match slr_pixel_steps over n steps, n = 1-21", all(vapply(1:21, function(n)
+  isTRUE(all.equal(slr_steps_from_firsts(F21, n), slr_pixel_steps(V21[, 1:n, drop = FALSE]))), TRUE)))
+
+# the 30 m file (slr_build_30m): NOAA's 10 m maps on the NLCD 30 m grid, each 30 m pixel the 10 m pixel at its centre; written and read
+# in blocks of rows (2026-12-03: one matrix of every step passed R's 2^31 elements and crashed R on Alligator River's 572 million
+# pixels), so blocks of any size give the same file and the same pixels
+suppressPackageStartupMessages(library(terra))
+td <- file.path(tempdir(), "slr-30m"); unlink(td, recursive = TRUE); dir.create(td); set.seed(7)
+x0 <- SLR_30M_ORIGIN[1] + 30 * 1000; y1 <- SLR_30M_ORIGIN[2] - 30 * 2000        # on the NLCD grid: 30 m cells hold 3 x 3 10 m pixels
+e10 <- ext(x0, x0 + 2910, y1 - 2190, y1)                   # 291 x 219 pixels of 10 m: 97 x 73 cells of 30 m
+nc10 <- 291; nr10 <- 219; M <- matrix(sample(c(0L, 2:21), nc10 * nr10, TRUE), nr10)
+for (k in 0:20) { if (k) { ch <- runif(length(M)) < 0.08 & M != 0L; M[ch] <- sample(c(19L, 21L, 13L, 15L, 17L), sum(ch), TRUE) }
+  writeRaster(rast(M, extent = e10, crs = "EPSG:5070"), file.path(td, sprintf("XX_MarshMigration_%02d.tif", k * 5L)), overwrite = TRUE, datatype = "INT1U") }
+pth <- function(s, k) file.path(td, sprintf("%s_MarshMigration_%02d.tif", s, round(k * 10)))
+slr_block_cells <- 1e8; f1 <- slr_build_30m(pth, "XX", file.path(td, "one.tif"))
+slr_block_cells <- 97 * 21 * 4; f4 <- slr_build_30m(pth, "XX", file.path(td, "four.tif"))   # 4 rows a block: the last block 1 row
+r1 <- rast(f1); check("30 m file: on the NLCD grid, 97 x 73 cells of 30 m, 6 bands", all(res(r1) == 30) && ncol(r1) == 97 && nrow(r1) == 73 && nlyr(r1) == 6 &&
+  (xmin(r1) - SLR_30M_ORIGIN[1]) %% 30 == 0 && (SLR_30M_ORIGIN[2] - ymax(r1)) %% 30 == 0)
+check("30 m file: blocks of 4 rows write the same file", isTRUE(all.equal(values(r1), values(rast(f4)))))
+cen <- function(m) m[seq(2, nr10, 3), seq(2, nc10, 3)]                              # each 30 m cell's centre 10 m pixel
+S <- sapply(0:20, function(k) as.integer(t(cen(as.matrix(rast(pth("XX", k / 2)), wide = TRUE)))))
+Fc <- as.matrix(slr_pixel_firsts(S)); Fc[Fc[, 1] == 0L, ] <- NA_integer_
+check("30 m file: every band is the centre 10 m pixel's class and first steps", isTRUE(all.equal(unname(values(r1)), unname(Fc), check.attributes = FALSE)))
+Pm <- rast(ext(x0, x0 + 2910, y1 - 2190, y1), resolution = 90, crs = "EPSG:5070"); values(Pm) <- 1; lnd <- runif(ncell(Pm)) > 0.1
+xt <- data.table(State = "XX", Xmin = x0, Xmax = x0 + 2910, Ymin = y1 - 2190, Ymax = y1)
+stp <- seq(0, 3, 0.5); slr_block_cells <- 1e8; a <- slr_read(Pm, lnd, stp, xt, path = pth)     # makes XX_MarshMigration_30m.tif beside the maps
+check("slr_read: makes the 30 m file beside the maps once", file.exists(file.path(td, "XX_MarshMigration_30m.tif")))
+slr_block_cells <- 1; b <- slr_read(Pm, lnd, stp, xt, path = pth)                     # 1 row a block, from the file now there
+check("slr_read: 30 m pixels (0.0009 km2), blocks of 1 row give the same pixels", isTRUE(a$px_km2 == 9e-4) && isTRUE(all.equal(a$px, b$px)))
+i <- which(!is.na(Fc[, 1])); cl <- cellFromXY(Pm, xyFromCell(r1, i)); i <- i[lnd[cl]]; cl <- cl[lnd[cl]]
+ref <- slr_pixel_steps(S[i, seq_along(stp), drop = FALSE])[, cell := cl]
+check("slr_read: the change steps over 7 steps (0-3 ft) and model cells of the centre pixels", isTRUE(all.equal(a$px, ref)))
+
 cat(sprintf("%d passed, %d failed\n", n_ok, n_bad)); if (n_bad) quit(status = 1)
