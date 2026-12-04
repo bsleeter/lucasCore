@@ -2,6 +2,22 @@
 
 Changes to lucasCore by version. Version numbers follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- **Tertiary units are chosen on Build Options and reach Studio's list.** The page lists the units of the tertiary source (every source
+  of a stack) in the study area's states, from a new table of each unit's states (`defaults/strata/unit-states.csv`,
+  `tools/make_unit_states.R`). Untick units to leave them out: their cells take the next source of a stack, else the source's fill.
+  **Update** saves the ticks in a new Tertiary Units sheet and adds the ticked units to the project's Tertiary Stratum list through
+  Studio. Stage 1 no longer adds them itself and stops, naming them, when its map has units the list lacks or ticks of another source.
+
+### Fixed
+
+- **A historical run started from Studio after a Build records its tertiary strata.** Stage 1 added the tertiary units with a console
+  import that Studio's own copy of the lists did not see, so such a run recorded every row as tertiary stratum 0 and a tertiary filter
+  showed no historical data (Alligator River, NC; Dorchester, MD). Run Figures now says when a run recorded no tertiary units.
+
 ## 2.5.2 - 2026-12-03
 
 ### Fixed

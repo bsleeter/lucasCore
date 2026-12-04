@@ -156,7 +156,7 @@ When lucasCore is added, it fills the **Definitions** project with everything a 
 | What | Where to see it (Definitions project properties) | Rows |
 | --- | --- | --- |
 | Primary strata: the FIA ecodivisions | ST-Sim > Strata > Primary Stratum | 19 |
-| Secondary and tertiary strata: every unit of every Stratum Source | ST-Sim > Strata > Secondary Stratum, Tertiary Stratum | 6,221 each |
+| Secondary strata: every unit of every Stratum Source. Tertiary strata: the units ticked on Build Options (section 3.3.5), empty in a new library | ST-Sim > Strata > Secondary Stratum, Tertiary Stratum | 10,235; none |
 | State classes, from NLCD land cover and FIA forest type groups | ST-Sim > States > State Class | 51 |
 | Transition types and groups: land use, harvest, fire, drought and insect mortality | ST-Sim > Transitions | 141 types, 15 groups |
 | Stock and flow types: the 14 carbon pools and their flows | ST-Sim > Advanced | 23 stocks, 54 flows |
@@ -637,6 +637,18 @@ Stage 1 logs how many cells each source of a stack gave. For Olympic National Pa
 - **Tiles.** Land Manager gives few secondary units (two here, the park with 59% of the land), so tiles of secondary units shorten a run little. Choose the Primary level for the tiles, or leave tiling off.
 - **Wood products.** Neither stack names a state, so the wood products stage (section 7.5) asks for the Region on its own page.
 - **Older libraries.** A library made before these sources has no rows for them in Stratum Sources. Close the library in Studio and run `Rscript tools/add-strata-stacks.R <library.ssim>` to add them.
+
+#### 3.3.5 Tertiary units
+
+Under the strata choices, the **Tertiary units** list shows the units of the tertiary source in the study area's states: the refuges of North Carolina for a study area in Dare County with FWS Refuges as tertiary, or every unit of every source of a stack (Land Manager lists parks, refuges, forests and the rest together). A study area drawn from a boundary file, or one unit the list has no states for, lists the units of every state.
+
+1. Untick the units you do not want. All start ticked. A unit you untick is left out of the tertiary map, and its cells take the next source of a stack that covers them, else the source's fill unit (for FWS Refuges, Not National Wildlife Refuge System land). The fill unit is always ticked.
+2. Press **Update**. This saves the ticks with the Build and adds the ticked units to the project's Tertiary Stratum list (ST-Sim > Strata) through Studio. The line under the list turns green when the ticks are saved and every ticked unit is in the list.
+3. Run the Build.
+
+Update must come before the Build: stage 1 stops, naming the units, if its tertiary map has a unit the project's list lacks. Update only adds to the list and never removes a unit, since earlier results may hold it. Changing the tertiary source clears the ticks.
+
+> **Why the page, and not the Build, adds the units.** Studio keeps its own copy of the project's lists, and a run started from Studio uses that copy. Until 2.5.2 stage 1 added the units itself, behind Studio's back, and a historical run started from the same Studio session recorded every cell as tertiary stratum 0, so a tertiary filter in Studio's charts showed nothing for it. The units added by Update are in Studio's copy at once. Run Figures (section 5.6) says when a run recorded no tertiary units; run it again from Studio to have them.
 
 ### 3.4 Climate Options
 

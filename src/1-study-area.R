@@ -108,7 +108,16 @@ if (fs_ > 0 && is.null(attr(S, "cells"))) say("Secondary: %d land cells outside 
 stack_say("Secondary", sec, S)
 P <- mask(P, S)
 progressBar()
-Tr <- strata_units(ter, env$PackageDirectory, R, P, rows); um_t <- attr(Tr, "unmatched"); ft_ <- attr(Tr, "filled"); num_t <- attr(Tr, "numbers")
+# the tertiary units ticked on Build Options (sheet TertiaryUnit; none = every unit of the source): a unit not ticked is left out, and
+# its cells go where uncovered cells go (strata.R, strata_keep)
+tsel <- read_ds("TertiaryUnit")
+tkeep <- if (nrow(tsel)) { k <- ul$Id[match(as.character(tsel$UnitId), ul$Name)]; k[!is.na(k)] } else NULL
+# ticks saved for another tertiary source (the source changed outside the page) would leave this one no units: stop rather than fill it all
+if (!is.null(tkeep) && !any(unit_source(tkeep) %in% strata_numbers(ter, env$PackageDirectory, rows)))
+  fail("Tertiary strata: the %d unit%s ticked on Build Options belong to another source than %s. Open Build Options, tick the units of %s and press Update (or clear the Tertiary Units sheet to use every unit), then run the Build again",
+       length(tkeep), if (length(tkeep) == 1) "" else "s", ter$Preset, ter$Preset)
+Tr <- strata_units(ter, env$PackageDirectory, R, P, rows, keep = tkeep); um_t <- attr(Tr, "unmatched"); ft_ <- attr(Tr, "filled"); num_t <- attr(Tr, "numbers")
+if (!is.null(tkeep)) say("Tertiary: %d unit%s ticked on Build Options; any other unit's cells take the next source of the slot or its fill", length(tkeep), if (length(tkeep) == 1) "" else "s")
 if (ft_ > 0 && is.null(attr(Tr, "cells"))) say("Tertiary: %d land cells outside the %s polygons filled (%s)", ft_, ter$Preset, ter$Fill)
 stack_say("Tertiary", ter, Tr)
 for (u in list(list(um_s, "Secondary"), list(um_t, "Tertiary"))) if (length(u[[1]]))
@@ -128,10 +137,14 @@ if (length(want)) {
                       lv[[1]], if (nrow(kp) == 1) "it" else "them", paste(sprintf("%s %d cells (%.1f%%)", kp$Name, kp$Cells, 100 * kp$Share), collapse = "; ")) }
   if (!is.null(gone)) { P <- mask(P, gone, maskvalues = 1); S <- mask(S, P); Tr <- mask(Tr, P) }
 }
-# the tertiary strata of this Build join the project's Tertiary Stratum list, which holds only the strata Builds use (shared.R)
-tadd <- tryCatch(define_tertiary_strata(Tr, ul), error = function(e) fail("Tertiary strata: %s", conditionMessage(e)))
-if (length(tadd)) say("Tertiary strata: %d unit%s added to the project's Tertiary Stratum list (%s%s). The list holds only the strata Builds use: ST-Sim's summary output costs time for every stratum defined",
-                      length(tadd), if (length(tadd) == 1) "" else "s", paste(utils::head(tadd, 8), collapse = "; "), if (length(tadd) > 8) sprintf("; and %d more", length(tadd) - 8) else "")
+# every tertiary unit on the map must be in the project's Tertiary Stratum list, which the Build Options page fills (Tertiary units,
+# Update). The stage does not add them: a run started from Studio uses Studio's copy of the list, which would not see them until the
+# library is refreshed, and the run would record every cell under tertiary stratum 0 (strata.R, above strata_to_define)
+tmiss <- tryCatch({ have <- stsim_list("TertiaryStratum"); strata_to_define(values(Tr, mat = FALSE), if (nrow(have)) have$Id else numeric(), ul) },
+                  error = function(e) fail("Tertiary strata: %s", conditionMessage(e)))
+if (nrow(tmiss)) fail("Tertiary strata: %d unit%s on this Build's tertiary map %s not in the project's Tertiary Stratum list: %s%s. Open Build Options, check the Tertiary units list and press Update, then run the Build again. The page adds the units through Studio, so the runs on this Build see them; a Build does not add them itself, since a run started from Studio would not see them until the library was refreshed. A script can add them to the project's Tertiary Stratum list with rsyncrosim before the Build runs",
+                      nrow(tmiss), if (nrow(tmiss) == 1) "" else "s", if (nrow(tmiss) == 1) "is" else "are", paste(utils::head(tmiss$Name, 8), collapse = "; "), if (nrow(tmiss) > 8) sprintf("; and %d more", nrow(tmiss) - 8) else "")
+say("Tertiary strata: every unit on the map is in the project's Tertiary Stratum list (%d units listed)", nrow(have))
 progressBar()
 
 # ---- checks and outputs ---------------------------------------------------------------------------------------------

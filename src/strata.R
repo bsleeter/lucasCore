@@ -150,17 +150,22 @@ strata_list <- function(s, pkgdir) {
   if (anyDuplicated(l$Name)) stop(sprintf("%s: several ids share a name - add the id to the NameTemplate", s$Preset), call. = FALSE)
   l[order(Id)] }
 
+# the units a slot may use (user 2026-12-04: the tertiary units ticked on Build Options): keep holds universal ids, and a source's
+# polygons of any other unit are dropped before overlaps and fill, so their cells go where uncovered cells go - the next source of a
+# stack, else the source's fill (its DefaultId: Not National Wildlife Refuge System land ...). NULL keeps every unit.
+strata_keep <- function(p, s, keep) if (is.null(keep)) p else p[p$StratumId %in% unit_native(keep[unit_source(keep) == s$Number]), ]
+
 # a source's polygons on grid R with overlaps resolved and nothing filled: cells no polygon covers stay NA. list(r, p = the polygons)
-strata_cover <- function(s, pkgdir, R) {
-  p <- strata_polygons(s, pkgdir, bbox = sf::st_bbox(terra::ext(R) + 50000, crs = sf::st_crs(5070)))
+strata_cover <- function(s, pkgdir, R, keep = NULL) {
+  p <- strata_keep(strata_polygons(s, pkgdir, bbox = sf::st_bbox(terra::ext(R) + 50000, crs = sf::st_crs(5070))), s, keep)
   fun <- switch(tolower(s$Overlap), last = "last", min = "min", max = "max", first = "first", stop(sprintf("unknown Overlap %s", s$Overlap)))
   if (!nrow(p)) return(list(r = terra::init(R, NA_integer_), p = p))   # (no polygon of the source reaches the grid)
   r <- if (fun == "last") terra::rasterize(terra::vect(p), R, "StratumId") else terra::rasterize(terra::vect(p), R, "StratumId", fun = fun)
   list(r = r, p = p) }
 
 # a strata raster on grid R for the land cells of P (the primary strata): rasterize, resolve overlaps, fill uncovered land cells
-strata_raster <- function(s, pkgdir, R, P) {
-  cv <- strata_cover(s, pkgdir, R); r <- cv$r; p <- cv$p
+strata_raster <- function(s, pkgdir, R, P, keep = NULL) {
+  cv <- strata_cover(s, pkgdir, R, keep); r <- cv$r; p <- cv$p
   gap <- !is.na(P) & is.na(r)
   n_gap <- terra::global(gap, "sum", na.rm = TRUE)[[1]]
   if (n_gap > 0) {
@@ -182,21 +187,27 @@ strata_raster <- function(s, pkgdir, R, P) {
 
 # a slot's units on grid R for the land cells of P, as universal ids (Number x UNIT_OFFSET + the source's own id). A source of its
 # own polygons: strata_raster. A stack: the first member whose polygons cover the cell, the rest from its StackRest source.
+# the Numbers a source's units can have: its own, or those of a stack's members and rest
+strata_numbers <- function(s, pkgdir, rows) {
+  st <- strata_stack(s, pkgdir); if (is.null(st)) return(as.integer(s$Number))
+  k <- intersect(unique(c(st$members, st$rest)), names(rows)); unique(vapply(rows[k], function(m) as.integer(m$Number), 1L)) }
+
 # rows: every source row by name. Attributes: filled (cells no polygon covered), unmatched, numbers (the Numbers its units can
-# have), and for a stack cells (land cells each member gave, in order) and rest (the source of the others)
-strata_units <- function(s, pkgdir, R, P, rows) {
+# have), and for a stack cells (land cells each member gave, in order) and rest (the source of the others). keep: the units it may
+# use (strata_keep), NULL = all
+strata_units <- function(s, pkgdir, R, P, rows, keep = NULL) {
   st <- strata_stack(s, pkgdir)
-  if (is.null(st)) { r <- strata_raster(s, pkgdir, R, P); out <- r + s$Number * UNIT_OFFSET
+  if (is.null(st)) { r <- strata_raster(s, pkgdir, R, P, keep); out <- r + s$Number * UNIT_OFFSET
     attr(out, "filled") <- attr(r, "filled"); attr(out, "unmatched") <- attr(r, "unmatched"); attr(out, "numbers") <- s$Number; return(out) }
   miss <- setdiff(c(st$members, st$rest), names(rows))
   if (length(miss)) stop(sprintf("%s stacks %s, which Stratum Sources does not list: add the source%s to the library", s$Preset, paste(miss, collapse = ", "), if (length(miss) > 1) "s" else ""), call. = FALSE)
   land <- !is.na(P); out <- NULL; um <- character(); n <- integer()
-  for (k in st$members) { m <- rows[[k]]; cv <- strata_cover(m, pkgdir, R); u <- terra::mask(cv$r + m$Number * UNIT_OFFSET, P)
+  for (k in st$members) { m <- rows[[k]]; cv <- strata_cover(m, pkgdir, R, keep); u <- terra::mask(cv$r + m$Number * UNIT_OFFSET, P)
     new <- if (is.null(out)) !is.na(u) else is.na(out) & !is.na(u)
     n[k] <- as.integer(terra::global(new & land, "sum", na.rm = TRUE)[[1]]); out <- if (is.null(out)) u else terra::cover(out, u)
     um <- c(um, attr(cv$p, "unmatched")) }
   n_gap <- as.integer(terra::global(land & is.na(out), "sum", na.rm = TRUE)[[1]])
-  if (n_gap > 0) { m <- rows[[st$rest]]; out <- terra::cover(out, strata_raster(m, pkgdir, R, P) + m$Number * UNIT_OFFSET) }
+  if (n_gap > 0) { m <- rows[[st$rest]]; out <- terra::cover(out, strata_raster(m, pkgdir, R, P, keep) + m$Number * UNIT_OFFSET) }
   out <- terra::mask(out, P)
   attr(out, "filled") <- n_gap; attr(out, "unmatched") <- unique(um); attr(out, "cells") <- n; attr(out, "rest") <- st$rest
   attr(out, "numbers") <- unique(vapply(rows[unique(c(st$members, st$rest))], function(m) as.integer(m$Number), 1L))
@@ -260,9 +271,13 @@ boundary_name <- function(name, f) { n <- if (length(name) && !is.na(name[1])) t
 # which cost each job about 43 s a timestep whatever its cells: the Olympic historical run's 16 tiles took 7:09 for five years and
 # 3:12 with the unused strata deleted, every summary on (timed 2026-11-21). Either list short is enough, since the cost is their
 # product. The secondary list stays whole: it is the unit list of the Study Area page and the other unit pickers. The tertiary
-# list, which only names tertiary strata, starts empty and stage 1 adds the units on the Build's tertiary strata map.
+# list, which only names tertiary strata, starts empty, and the Build Options page adds the units a Build uses (Tertiary units,
+# Update; user 2026-12-04). Until 2.5.2 stage 1 added them itself, through the console's import: a run started from Studio uses
+# Studio's copy of the project's lists, which did not see them until the library was refreshed, so the historical run recorded every
+# cell under tertiary stratum 0 (Alligator River result 8, Dorchester 74; reproduced on a copy of Great Dismal Swamp). Stage 1 now
+# only checks the list, and stops on a unit it lacks.
 # ids: the universal ids on a strata map; have: the ids the list holds; units: the national unit list (Name, Id). Returns the rows
-# to add (Name, Id), and stops on an id the unit list does not know.
+# the list lacks (Name, Id), and stops on an id the unit list does not know.
 strata_to_define <- function(ids, have, units) { ids <- unique(as.numeric(ids)); ids <- ids[!is.na(ids)]; miss <- setdiff(ids, as.numeric(have))
   nm <- as.character(units$Name)[match(miss, as.numeric(units$Id))]
   if (anyNA(nm)) stop(sprintf("strata ids not in the unit list: %s", paste(utils::head(miss[is.na(nm)], 5), collapse = ", ")), call. = FALSE)

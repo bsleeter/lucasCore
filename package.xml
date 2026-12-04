@@ -164,6 +164,15 @@
 		<column name="SpatialTilesStrata" displayName="Spatial Tiles Strata (tiles are whole units of this level, which every projection Target group uses; or Grid: blocks of equal land cells, for runs with no targets)" dataType="Integer" validationType="List" formula1="1:Primary|2:Secondary|3:Tertiary|4:Grid" defaultValue="2" isOptional="True"/>
 	</dataSheet>
 
+	<dataSheet name="TertiaryUnit" displayName="Tertiary Units (blank = every unit of the tertiary source)">
+		<!-- user 2026-12-04: the tertiary units a Build uses, ticked on the Build Options page (ui/BuildOptionsView.cs), which adds them to the
+		     project's Tertiary Stratum list through Studio when Update is pressed. Stage 1 leaves the other units out (their cells take the next
+		     source of a stack, else the source's fill: src/strata.R strata_keep), and stops on a unit the list lacks. A sheet of its own, so a
+		     library needs no update for it. UnitId: the universal unit list, stsim's Secondary Strata list -->
+		<column name="UnitId" displayName="Unit" dataType="Integer" validationType="Datasheet" formula1="stsim_SecondaryStratum" allowDbNull="False"/>
+		<validation validationType="Unique" columns="UnitId"/>
+	</dataSheet>
+
 	<dataSheet name="BuildReuse" displayName="Build Stage Reuse" isSingleRow="True">
 		<!-- user 2026-11-19 (src/resume.R): a Build stage whose settings, input tables, data source files and code are those of an earlier result of
 		     the same scenario is not run again; its tables are copied from that result. Yes here runs every stage. A sheet of its own, so a library
@@ -1774,6 +1783,7 @@
 
 	<transformer name="StudyArea" displayName="1 - Study Area and Strata" isRunnable="True" isMultiprocessing="False" programName="Rscript" programArguments="src/1-study-area.R">
 		<dataSheet name="BuildOptions" type="Input"/>
+		<dataSheet name="TertiaryUnit" type="Input"/>
 		<dataSheet name="StudyArea" type="Input"/>
 		<dataSheet name="StudyAreaBoundary" type="Input"/>
 		<dataSheet name="stsim_InitialConditionsSpatial" type="Both"/>

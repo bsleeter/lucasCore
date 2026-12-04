@@ -52,6 +52,17 @@ d <- strata_units(rows$Designation, tmp, R, P, rows)
 expect("stack: a source listed under one that covers it gives no cells", attr(d, "cells")[["Wild"]] == 10 && attr(d, "cells")[["Park"]] == 40)
 expect("stack: the rest comes from the source named, not the last (Not wilderness, not Not a park)", at(d, 7, 2) == U(14, 9999) && at(d, 1, 8) == U(14, 7) && at(d, 4, 2) == U(10, 1))
 
+# keep: the units ticked on Build Options (strata_keep); the others are left out and their cells go where uncovered cells go
+k1 <- strata_units(rows$Park, tmp, R, P, rows, keep = U(13, 2))
+expect("keep: a plain source with none of its units kept is all fill", all(values(k1)[!is.na(values(k1))] == U(10, 9999)))
+k2 <- strata_units(rows$Manager, tmp, R, P, rows, keep = c(U(13, 2), U(8, 3)))
+expect("keep: a stack member not kept gives its cells to the next member (the park's to the forest)", at(k2, 4, 8) == U(13, 2) && attr(k2, "cells")[["Park"]] == 0)
+expect("keep: cells no kept unit covers take the rest's fill", at(k2, 1, 8) == U(8, 9) && at(k2, 1, 2) == U(8, 3))
+k3 <- strata_units(rows$Manager, tmp, R, P, rows, keep = c(U(10, 1), U(13, 2), U(8, 3)))
+expect("keep: every unit kept gives the same map as no keep", isTRUE(all.equal(values(k3), values(m))))
+expect("keep: the Numbers a slot's units can have (strata_numbers)", setequal(strata_numbers(rows$Manager, tmp, rows), c(10, 13, 8)) && strata_numbers(rows$Park, tmp, rows) == 10 &&
+       setequal(strata_numbers(rows$Designation, tmp, rows), c(14, 10)))
+
 expect("a stack that names a source the library lacks says so", grepl("Nowhere", tryCatch({ strata_units(rows$Broken, tmp, R, P, rows); "" }, error = function(e) conditionMessage(e))))
 park <- rows$Park; park$NameTemplate <- "Park {id}"
 ul <- universal_list(list(Park = park, Manager = rows$Manager), tmp)

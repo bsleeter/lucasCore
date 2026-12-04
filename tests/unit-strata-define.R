@@ -1,8 +1,9 @@
 # =============================================================================
-# unit-strata-define.R - the tertiary strata a Build adds to the project's list (src/strata.R: strata_to_define), no SyncroSim
+# unit-strata-define.R - the tertiary strata a Build's map has that the project's list lacks (src/strata.R: strata_to_define), no SyncroSim
 # =============================================================================
 # The Tertiary Stratum list holds only the strata Builds use: ST-Sim's summaries cost time for every secondary x tertiary stratum
-# defined. Stage 1 adds the units on its tertiary strata map that the list lacks. Usage: Rscript tests/unit-strata-define.R
+# defined. The Build Options page adds the ticked units through Studio; stage 1 stops on a unit on its tertiary map that the list
+# lacks (it no longer adds them: a run started from Studio would not see them). Usage: Rscript tests/unit-strata-define.R
 # =============================================================================
 suppressPackageStartupMessages(library(data.table))
 pkg <- normalizePath(file.path(dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1])), ".."), winslash = "/")

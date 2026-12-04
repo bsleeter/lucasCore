@@ -27,7 +27,14 @@ if (is.na(rid)) { con <- DBI::dbConnect(RSQLite::SQLite(), lib_file, flags = RSQ
   say("Run Figures: no run named; drawing the newest ST-Sim result, scenario %d", rid) }
 X <- tryCatch(load_run(lib_file, rid), error = function(e) fail("Run Figures: %s", conditionMessage(e)))
 con <- DBI::dbConnect(RSQLite::SQLite(), lib_file, flags = RSQLite::SQLITE_RO)
-rn <- DBI::dbGetQuery(con, sprintf("SELECT Name FROM core_Scenario WHERE ScenarioId = %d", rid))$Name; DBI::dbDisconnect(con)
+rn <- DBI::dbGetQuery(con, sprintf("SELECT Name FROM core_Scenario WHERE ScenarioId = %d", rid))$Name
+# a run started from Studio before Studio saw the tertiary units (a Build made before 2.6.0 added them behind its back) recorded every
+# row as tertiary stratum 0: its figures are right, but a tertiary filter in Studio's charts or the dashboard shows nothing for it
+t0 <- tryCatch(DBI::dbGetQuery(con, sprintf("SELECT (SELECT COUNT(*) FROM stsim_TertiaryStratum t JOIN core_Scenario s ON s.ProjectId = t.ProjectId WHERE s.ScenarioId = %d) listed,
+  (SELECT COUNT(*) FROM (SELECT DISTINCT TertiaryStratumId FROM stsim_OutputStratumState WHERE ScenarioId = %d AND TertiaryStratumId <> 0)) used", rid, rid)), error = function(e) NULL)
+DBI::dbDisconnect(con)
+if (!is.null(t0) && t0$listed > 0 && t0$used == 0)
+  say("Run %d recorded no tertiary units (every row is tertiary stratum 0), though the project lists %d: a tertiary filter shows nothing for this run. Run it again from Studio (the units are in Studio's list now) to have them", rid, t0$listed)
 rn <- if (length(rn)) sub(" \\(\\[.*$", "", rn) else sprintf("result %d", rid)
 say("Run %d (%s): %d-%d, %d iteration(s)", rid, rn, X$years[1], X$years[2], X$nit)
 # a stand-alone projection: its historical run (the setup's Projection Start) goes in front, so the figures run from the start of the
