@@ -2,6 +2,16 @@
 
 Changes to lucasCore by version. Version numbers follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- **Sea-level Projection Climate scenarios run side by side.** Run under multiprocessing, a sea-level Climate result came back
+  without its starting maps' grid row (Initial Conditions Spatial Properties), and a projection on it stopped with "Object reference
+  not set to an instance of an object". SyncroSim brings a job's result back only through the sheets a stage lists in `package.xml`,
+  and the stages that write the starting maps (1, 5, 6, 9 and 11) did not list that row's sheet. They do now, so the known issue
+  of 2.5.0 is gone: several sea-level futures can run at once.
+
 ## 2.5.3 - 2026-12-04
 
 ### Added

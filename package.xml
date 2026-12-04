@@ -1787,6 +1787,7 @@
 		<dataSheet name="StudyArea" type="Input"/>
 		<dataSheet name="StudyAreaBoundary" type="Input"/>
 		<dataSheet name="stsim_InitialConditionsSpatial" type="Both"/>
+		<dataSheet name="stsim_InitialConditionsSpatialProperties" type="Both"/>
 		<dataSheet name="OutputStrataSummary" type="Output"/>
 		<dataSheet name="OutputStudyBoundary" type="Output"/>
 		<dataSheet name="core_SpatialMultiprocessing" type="Output"/>
@@ -1875,6 +1876,7 @@
 		<dataSheet name="OutputForestAreaCheck" type="Output"/>
 		<dataSheet name="LandCoverCrosswalk" type="Input"/>
 		<dataSheet name="stsim_InitialConditionsSpatial" type="Both"/>
+		<dataSheet name="stsim_InitialConditionsSpatialProperties" type="Both"/>
 		<dataSheet name="OutputNlcdAnnual" type="Output"/>
 		<dataSheet name="OutputLandCoverLayers" type="Output"/>
 		<dataSheet name="OutputSiteClassMap" type="Output"/>
@@ -1901,6 +1903,7 @@
 		<dataSheet name="OutputLandCoverLayers" type="Input"/>
 		<dataSheet name="ForestCoverOptions" type="Input"/>
 		<dataSheet name="stsim_InitialConditionsSpatial" type="Both"/>
+		<dataSheet name="stsim_InitialConditionsSpatialProperties" type="Both"/>
 		<dataSheet name="stsim_Transition" type="Output"/>
 		<dataSheet name="stsim_DeterministicTransition" type="Output"/>
 		<dataSheet name="stsim_TransitionSpatialMultiplier" type="Output"/>
@@ -1978,6 +1981,7 @@
 		<dataSheet name="MerchantableVolumeCurve" type="Input"/>
 		<dataSheet name="OutputHarvestAge" type="Input"/>
 		<dataSheet name="stsim_InitialConditionsSpatial" type="Both"/>
+		<dataSheet name="stsim_InitialConditionsSpatialProperties" type="Both"/>
 		<dataSheet name="stsim_TransitionSpatialMultiplier" type="Both"/>
 		<dataSheet name="stsim_InitialStockSpatial" type="Both"/>
 		<dataSheet name="stsim_TransitionTarget" type="Both"/>
@@ -2044,6 +2048,9 @@
 		<dataSheet name="FireClimate" type="Input"/>
 		<dataSheet name="SeaLevel" type="Input"/>
 		<dataSheet name="stsim_InitialConditionsSpatial" type="Both"/>
+		<!-- the maps' grid row: a multiprocessing job's result is merged back sheet by sheet, only the sheets a transformer lists here
+		     (SyncroSim Transformer.GetDataSheetsForMerge), so without it a sea-level result run side by side lost its grid (2026-12-04) -->
+		<dataSheet name="stsim_InitialConditionsSpatialProperties" type="Both"/>
 		<dataSheet name="stsim_FlowSpatialMultiplier" type="Output"/>
 		<dataSheet name="stsim_FlowMultiplier" type="Output"/>
 		<dataSheet name="OutputCo2Beta" type="Output"/>
