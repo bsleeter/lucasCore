@@ -9,7 +9,8 @@
 #   - the package files it used (its script, the scripts it sourced, the defaults it read), by content, and the option defaults;
 #   - every datasheet it wrote, as written, and the lines it logged.
 # The next run of the same scenario looks at its newest earlier results, failed ones included (a failed result keeps the sheets
-# of the stages that finished). When a stage's record matches - the same rows in every sheet it read, the same data source files,
+# of the stages that finished), and then at the results of the project's other Build scenarios (rs_candidates): a copy of a
+# Build with one setting changed does not run the stages that setting does not reach. When a stage's record matches - the same rows in every sheet it read, the same data source files,
 # the same code - the stage writes that record's sheets into the new result, logs its lines again, and ends. Anything else and the
 # stage runs. Because a sheet counts by its content, a stage after one that ran again is still reused when that one wrote what
 # it wrote before. Build Options > Rebuild every stage (sheet BuildReuse) turns the reuse off.
@@ -190,21 +191,42 @@ rs_replay <- function(rec, id) {
                                    STAGE, m, .rs$tcheck, .rs$nfast, .rs$nslow))
   NULL }
 
+# the results a stage may be copied from, newest first: the other results of the scenario this result was run from (own), then
+# the results of the project's other Build scenarios that hold a record of this stage (other). A record holds only when this
+# result's own rows are what the stage read then (rs_changed), so it does not matter which scenario ran the stage: a Build that
+# is a copy of another with one setting changed takes every stage that setting does not reach from the other Build's result
+# (an ensemble of Builds, user 2026-12-04). own is NULL when the library file could not be read.
+rs_candidates <- function(me) {
+  own <- tryCatch(rs_sql(sprintf("select ResultId from core_ScenarioResult where ScenarioId in (select ScenarioId from core_ScenarioResult where ResultId = %d) and ResultId <> %d", me, me))$ResultId, error = function(e) NULL)
+  other <- tryCatch(rs_sql(sprintf("select distinct b.ScenarioId from \"%s\" b join core_Scenario s on s.ScenarioId = b.ScenarioId where b.Stage = '%s' and s.ProjectId = %d and b.ScenarioId <> %d",
+                                   rs_table(ds(RS_SHEET)), gsub("'", "''", STAGE, fixed = TRUE), rs_project(), me))$ScenarioId, error = function(e) integer())
+  srt <- function(v) sort(unique(as.integer(v)), decreasing = TRUE)
+  list(own = if (is.null(own)) NULL else srt(own), other = setdiff(srt(other), as.integer(own))) }
+
+# the records of a list of results, each checked once: TRUE when one was copied. A result that copied the stage holds the record
+# of the result that ran it (rec$result), so the fifteen members of an ensemble that all copied stage 1 are one check, not fifteen.
+rs_look <- function(L, ids, most, stop_at, other, st) { n <- 0L
+  for (id in ids) { if (n >= most || length(st$why) >= stop_at) break; rec <- rs_read_record(L, id); if (is.null(rec)) next
+    src <- suppressWarnings(as.integer(rec$result)[1]); if (length(src) == 1 && !is.na(src)) { if (src %in% st$seen) next; st$seen <- c(st$seen, src) }
+    n <- n + 1L; w <- rs_changed(rec); .rs$tcheck <- as.numeric(difftime(Sys.time(), .rs$t0, units = "mins")); if (is.null(w)) w <- rs_replay(rec, id)
+    if (is.null(w)) return(TRUE)
+    st$why <- c(st$why, sprintf("since result %d%s, %s", id, if (other) " (another Build scenario)" else "", w)) }
+  FALSE }
+
 rs_reuse <- function() {
   if (!rs_enabled()) { rsyncrosim::updateRunLog(sprintf("%s: Build Options > Rebuild every stage is on, so no earlier result is looked at", STAGE)); return(FALSE) }
   me <- as.integer(rs_me()); L <- NULL
   # the other results of the scenario this result was run from: the file's own list, else rsyncrosim's
-  ids <- tryCatch(rs_sql(sprintf("select ResultId from core_ScenarioResult where ScenarioId in (select ScenarioId from core_ScenarioResult where ResultId = %d) and ResultId <> %d", me, me))$ResultId, error = function(e) NULL)
+  cand <- rs_candidates(me); ids <- cand$own
   if (is.null(ids)) { L <- rsyncrosim::ssimLibrary(main_library()); s <- data.table::as.data.table(rsyncrosim::scenario(L, summary = TRUE))
     p <- if ("ParentId" %in% names(s)) s[ScenarioId == me, ParentId] else NA
     if (length(p) != 1 || is.na(p)) return(FALSE)
-    ids <- s[ParentId %in% p & ScenarioId != me, ScenarioId] }
-  ids <- sort(as.integer(ids), decreasing = TRUE); why <- character()
-  for (id in utils::head(ids, 8)) { rec <- rs_read_record(L, id); if (is.null(rec)) next
-    w <- rs_changed(rec); .rs$tcheck <- as.numeric(difftime(Sys.time(), .rs$t0, units = "mins")); if (is.null(w)) w <- rs_replay(rec, id)
-    if (is.null(w)) return(TRUE)
-    why <- c(why, sprintf("since result %d, %s", id, w)); if (length(why) >= 3) break }
-  if (length(why)) rsyncrosim::updateRunLog(sprintf("%s runs: %s", STAGE, paste(why, collapse = "; ")))
+    ids <- sort(as.integer(s[ParentId %in% p & ScenarioId != me, ScenarioId]), decreasing = TRUE) }
+  st <- new.env(); st$why <- character(); st$seen <- integer()
+  # the scenario's own results first (as before: the newest 8, until 3 differ), then the other Builds' (12 records, until 6 differ in all)
+  if (rs_look(L, utils::head(ids, 8), 8L, 3L, FALSE, st)) return(TRUE)
+  if (rs_look(L, cand$other, 12L, 6L, TRUE, st)) return(TRUE)
+  if (length(st$why)) rsyncrosim::updateRunLog(sprintf("%s runs: %s", STAGE, paste(utils::head(st$why, 4), collapse = "; ")))
   FALSE }
 
 rs_write_record <- function(rec, status, minutes) { f <- file.path(TD(), sprintf("build-stage-%s.rds", gsub("[^A-Za-z0-9]+", "-", STAGE))); saveRDS(rec, f)

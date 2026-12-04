@@ -1,0 +1,13 @@
+Key,Label,Sheet,Column,Type,Choices,Requires,Page,Note
+StandAgeSource,Stand age map,BuildOptions,StandAgeSource,list,,,Build Options,"The map forest stand age is read from: NASA CMS (1990) or TreeMap (FIA plot stand age, 2016)."
+StandAgeFiaMatch,Stand age matched to FIA plots,StandAgeFia,FiaMatch,list,,,Stand Age,"Whether the mapped ages of each forest type are adjusted to the age distribution of its FIA plots."
+UnknownPercentile,Age of stands with no known age (percentile),StandAgeOptions,UnknownPercentile,number,,,Stand Age,"A stand inside a fire perimeter of the years before the age map has no known age at the start. It takes this percentile of the ages of unburned forest of its ecodivision and type (package default 75)."
+ForestTypeMap,Forest type map,BuildOptions,ForestTypeMap,list,,,Build Options,"The map each forest cell's type is read from."
+ForestDefinition,Forest in the start year,ForestCoverOptions,ForestDefinition,list,,,Forest Cover,"Whether forest is Annual NLCD forest alone, or also cells whose tree canopy cover passes the threshold."
+CanopyThreshold,Tree canopy cover threshold (percent),ForestCoverOptions,CanopyThreshold,number,,ForestDefinition=2,Forest Cover,"The tree canopy cover at which a 30 m pixel counts as forest (package default 10). It acts only when forest in the start year uses tree canopy cover."
+CellShare,Share of a cell's pixels that must be forest,ForestCoverOptions,CellShare,number,,ForestDefinition=2,Forest Cover,"The share of a cell's 30 m pixels that must pass for the cell to be forest (package default 0.5). It acts only when forest in the start year uses tree canopy cover."
+LandCoverResampling,Land cover resampling,BuildOptions,LandCoverResampling,list,,,Build Options,"How the 30 m land cover becomes the model grid: the most common class of each cell, or class areas matched within each secondary stratum unit."
+SiteProductivity,Site productivity,BuildOptions,SiteProductivity,list,,,Build Options,"Whether each forest cell's growth is scaled by the site class of its TreeMap plots. The Build must run the growth curves stage itself for this to change."
+Stocking,Carbon of a forest cell,ForestCoverOptions,Stocking,list,,,Forest Cover,"Whether every cell of a forest type starts with the same carbon at an age, or carbon scaled by the cell's tree canopy cover."
+DeadOrganicMatterModel,Dead organic matter method,CarbonOptions,DeadOrganicMatterModel,list,4|3,,Carbon Method,"FIA measured dead wood, or the CBM defaults with no calibration."
+SoilCarbonModel,Soil organic carbon method,CarbonOptions,SoilCarbonModel,list,,,Carbon Method,"Soil decay calibrated to gNATSGO soil organic carbon, or the CBM defaults."

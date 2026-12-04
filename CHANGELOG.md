@@ -2,6 +2,31 @@
 
 Changes to lucasCore by version. Version numbers follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- **A Build can list an ensemble of Builds for uncertainty in the starting conditions.** The new Build > Ensemble page (sheet
+  `EnsembleMember`, `ui/EnsembleView.cs`) lists the ensemble's members: each member's name and the setting it changes from the
+  Build, such as the stand age map, the forest type map, the tree canopy threshold or the carbon method. A member that combines
+  two settings has two lines. The settings a member may change are `defaults/ensemble/settings.csv` (twelve to start with), and
+  each one's choices or range come from `package.xml`. `tools/new-ensemble.R` checks the whole list and then makes one Build
+  scenario per member, a copy of the Build with only the member's settings changed, described on the scenario. It stops on a value
+  outside a setting's range, a member that changes nothing, two members that are the same Build, and a setting that would not act
+  (a canopy threshold while forest is Annual NLCD alone). `src/ensemble.R`, `tests/unit-ensemble.R`. To-do 1, first of six work
+  packages; the member Builds are not yet pooled in any figure or table. The tool was tried on a copy of a library; the page
+  compiles and has not been opened in Studio.
+
+### Changed
+
+- **A copy of a Build does not repeat the stages its changed setting does not reach.** A Build stage looked only at earlier
+  results of its own scenario, so a copy of a Build with one setting changed ran every stage. A stage now looks at its scenario's
+  own results first and then at the results of the project's other Build scenarios, and copies its tables from any of them whose
+  record matches what it would read now. The check is the same as before, so which scenario ran the stage does not matter. A
+  result that copied a stage holds the record of the result that ran it, and each record is checked once. This is the first part
+  of the Build ensemble for uncertainty (to-do 1). `rs_candidates` and `rs_look` in `src/resume.R`, `tests/unit-resume.R`.
+  Not yet run on a library.
+
 ## 2.5.4 - 2026-12-04
 
 ### Fixed

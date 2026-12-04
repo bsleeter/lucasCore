@@ -106,7 +106,7 @@ namespace lucasCoreUI
             FlowLayoutPanel r;
 
             GroupBox gReuse = Group("Running the Build again", out r,
-                Note("A Build that is run again copies the stages that would give the same result from the scenario's earlier results, failed ones included, and runs only the rest: Build Results > Build Stages lists which ran. Tick this to run every stage whatever the earlier results hold, and untick it afterwards."));
+                Note("A Build that is run again copies the stages that would give the same result from the scenario's earlier results, failed ones included, or from another Build scenario's results, and runs only the rest: Build Results > Build Stages lists which ran. Tick this to run every stage whatever the earlier results hold, and untick it afterwards."));
             r.Controls.Add(m_rebuild);
             m_rebuild.CheckedChanged += (s, e) => { if (m_refreshing) return; DataSheet ds = Reuse; if (ds != null) ds.SetSingleRowData("Rebuild", m_rebuild.Checked ? 2 : 1); };
 

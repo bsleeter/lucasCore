@@ -92,6 +92,32 @@ if (requireNamespace("RSQLite", quietly = TRUE)) {
   .rs$reads <- list(); .rs$written <- character(); rs_scope <- function(obj) obj
   rs_note_read(list("scn", "lucasCore_X"), data.frame(StratumId = c("B", "A"), Value = c(2, 3))); rs_note_read(list("scn", "lucasCore_M"), data.frame(AgeFileName = character()))
   expect("a read: the file's checksum is kept when the row counts agree, and not otherwise", !is.null(.rs$reads[[1]]$raw) && is.null(.rs$reads[[2]]$raw))
+  # ---- the results a stage may be copied from: the scenario's own, then the other Build scenarios' ----
+  # scenario 1 has results 8 (older) and 9 (this one); scenario 2 (a copy with one setting changed) has results 12 and 14; scenario 3
+  # is in another project (result 20). Stage "5 - x" has a record in 8, 12, 14 and 20; result 12 has none of stage "6 - y".
+  ds <- function(n) paste0("lucasCore_", n); STAGE <- "5 - x"; .rs$meta <- NULL
+  con <- DBI::dbConnect(RSQLite::SQLite(), db); DBI::dbRemoveTable(con, "core_Scenario")
+  DBI::dbWriteTable(con, "core_Scenario", data.frame(ScenarioId = c(1L, 2L, 3L, 8L, 9L, 12L, 14L, 20L), ProjectId = c(1L, 1L, 2L, 1L, 1L, 1L, 1L, 2L)))
+  DBI::dbWriteTable(con, "core_ScenarioResult", data.frame(ScenarioId = c(1L, 1L, 2L, 2L, 3L), ResultId = c(8L, 9L, 12L, 14L, 20L)))
+  DBI::dbWriteTable(con, "lucasCore_OutputBuildStage", data.frame(ScenarioId = c(8L, 12L, 14L, 20L, 8L, 14L), Stage = c(rep("5 - x", 4), "6 - y", "6 - y"), RecordFileName = "r.rds"))
+  DBI::dbDisconnect(con)
+  cd <- rs_candidates(9L)
+  expect("candidates: the scenario's own other results", identical(cd$own, 8L))
+  expect("candidates: then the other Build scenarios of the project, newest first, not another project's", identical(cd$other, c(14L, 12L)))
+  STAGE <- "6 - y"; expect("candidates: only results that hold a record of this stage", identical(rs_candidates(9L)$other, 14L))
+  STAGE <- "it's"; expect("candidates: a quote in a stage name is not an error", length(rs_candidates(9L)$other) == 0 && identical(rs_candidates(9L)$own, 8L))
+  expect("candidates: a first run of a copied Build has no results of its own and still finds the other Build's", { STAGE <- "5 - x"; x <- rs_candidates(14L); identical(x$own, 12L) && identical(x$other, 8L) })
+  # which records are checked: each once, the copy of a record counts as the record (rec$result), and the looking stops when enough differ
+  .rs$t0 <- Sys.time(); tried <- integer(); recs <- list(`14` = list(result = 8L), `12` = list(result = 8L), `8` = list(result = 8L), `30` = list(result = 30L), `31` = list(result = 31L))
+  rs_read_record <- function(L, id) recs[[as.character(id)]]
+  rs_changed <- function(rec) { tried <<- c(tried, rec$result); if (identical(rec$result, good)) NULL else "a table changed" }
+  rs_replay <- function(rec, id) { copied <<- id; NULL }
+  st <- new.env(); st$why <- character(); st$seen <- integer(); good <- 0L; copied <- NA
+  expect("looking: three results that hold one record are one check", !rs_look(NULL, c(14L, 12L, 8L), 12L, 6L, TRUE, st) && identical(tried, 8L) && length(st$why) == 1 && grepl("another Build scenario", st$why))
+  good <- 30L; tried <- integer()
+  expect("looking: a record seen before is not checked again, and a matching one is copied", rs_look(NULL, c(8L, 30L, 31L), 12L, 6L, TRUE, st) && identical(tried, 30L) && identical(copied, 30L))
+  st$why <- c("a", "b", "c"); tried <- integer(); expect("looking: stops once enough results differ", !rs_look(NULL, 31L, 12L, 3L, FALSE, st) && !length(tried))
+  st$why <- character(); expect("looking: a result with no record is passed over", !rs_look(NULL, c(99L, 31L), 12L, 6L, FALSE, st) && identical(tried, 31L) && !grepl("another", st$why))
 } else cat("skipped: the library file checks (RSQLite is not installed)\n")
 
 unlink(tmp, recursive = TRUE)
