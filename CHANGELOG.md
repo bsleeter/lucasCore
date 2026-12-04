@@ -6,6 +6,11 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
 
 ### Fixed
 
+- **Coastal cells are no longer cut off by the ecodivision boundary.** The FIA ecodivision polygons follow a generalized coastline,
+  and stage 1 left out every NLCD cell they did not cover: sounds, bays, barrier islands and coastal marsh. Alligator River, NC lost
+  5,928 km² of its five counties' 12,905 km², 5,696 km² of it water. Those cells now take the nearest ecodivision
+  (`fill_primary` in `src/strata.R`, `tests/unit-fill-primary.R`), so a study area holds every cell NLCD maps in its units. Build
+  again to include them. User Guide section 3.2.4.
 - **Sea-level Projection Climate scenarios run side by side.** Run under multiprocessing, a sea-level Climate result came back
   without its starting maps' grid row (Initial Conditions Spatial Properties), and a projection on it stopped with "Object reference
   not set to an instance of an object". SyncroSim brings a job's result back only through the sheets a stage lists in `package.xml`,

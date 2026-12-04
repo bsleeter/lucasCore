@@ -512,6 +512,12 @@ The Build can take its study area from the Data Download scenario, so it is ente
 
 The Build's Study Area page then lists the units, or names the boundary file, and says which scenario they come from. Stage 1 logs "Study area: taken from the scenario this Build depends on". No download is run by this. A study area set on the Build's own page replaces the one from the Data Download.
 
+#### 3.2.4 Coast and near-shore water
+
+The study area holds every cell inside its units that Annual NLCD maps, water included. The FIA ecodivision polygons, which give each cell its primary stratum, follow a generalized coastline and leave out sounds, bays, barrier islands and some coastal marsh. Stage 1 gives each such cell the nearest ecodivision (within 50 km on the grid; beyond that, the nearest polygon), and logs how many cells it filled. Nothing needs to be set. NLCD maps the ocean only a few kilometres offshore, so open sea stays out.
+
+For Alligator River, North Carolina (five counties at 150 m), this adds 5,928 km² to the 6,977 km² the ecodivisions held, nearly all of it Pamlico and Albemarle Sound water (5,696 km²), with 170 km² of wetland. Builds made with 2.5.3 or earlier left these cells out; build again to include them. A Great Lakes study area gains the lake water NLCD maps in the same way.
+
 ### 3.3 Build Options
 
 1. Choose **Build Options**.

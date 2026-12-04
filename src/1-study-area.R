@@ -8,8 +8,9 @@
 #               A cell is in the study area when that source's raster - with the source's own fill rule for land cells no polygon
 #               covers, as for strata - gives one of the units (user decision 2026-10-21: the study area no longer has to be
 #               secondary strata units)
-#   primary     FIA ecodivision StratumId (fixed: the growth curves are fitted on it), masked by the start-year Annual NLCD
-#               aggregated to the cell size (modal) -> land cells, then by the study area
+#   primary     FIA ecodivision StratumId (fixed: the growth curves are fitted on it) on every cell of the start-year Annual NLCD
+#               aggregated to the cell size (modal) -> land and water cells; a cell no ecodivision polygon covers (the coast and
+#               near-shore water) takes the nearest one (strata.R, fill_primary; 2026-12-04); then masked by the study area
 #   secondary   Build Options' Secondary Strata source (blank = States, the CONUS 1km model), on the study area's land cells
 #   tertiary    likewise (blank = Federal Lands); uncovered land takes the source's fill rule
 # Secondary and tertiary values are universal unit ids (source Number x 1e8 + the source's id; src/strata.R) so any source fits the
@@ -86,6 +87,12 @@ nf <- nlcd_file(src$NlcdFolder, y0)
 if (!file.exists(nf)) fail("Annual NLCD %d not found: %s", y0, nf)
 n <- nlcd_on_grid(nf, L, R); say("NLCD %d: modal aggregation to %d m", y0, res_m)
 P <- mask(rasterize(vect(eco), R, "StrtmId"), n)
+# NLCD cells the ecodivision polygons miss take the nearest ecodivision (user 2026-12-04). The polygons follow a generalized coastline,
+# so sounds, estuaries, shores and the near-shore ocean NLCD maps fell outside every polygon and out of the study area, whatever units
+# it named: Alligator River, NC lost 5,928 km2 of its five counties (5,696 km2 water, 171 km2 wetland). NLCD maps the ocean only a few
+# km offshore, so this adds no open sea
+P <- fill_primary(P, n, eco)
+if (attr(P, "filled") > 0) say("Primary: %d cells of the grid's NLCD outside the ecodivision polygons (coast and near-shore water) take the nearest ecodivision, before the study area is cut out", attr(P, "filled"))
 if (!is.null(bd)) { P <- mask(P, rasterize(vect(bd$poly), R, 1))   # (a cell is in when its centre is)
 } else if (length(want)) {
   keep <- NULL

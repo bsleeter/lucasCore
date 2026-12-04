@@ -163,6 +163,28 @@ strata_cover <- function(s, pkgdir, R, keep = NULL) {
   r <- if (fun == "last") terra::rasterize(terra::vect(p), R, "StratumId") else terra::rasterize(terra::vect(p), R, "StratumId", fun = fun)
   list(r = r, p = p) }
 
+# the primary strata P (ecodivisions rasterized, masked by NLCD n) with every NLCD cell no polygon covers given the nearest
+# ecodivision (eco: its polygons, field StrtmId, in EPSG:5070). attr "filled": the cells filled. Nearest by distance on the grid,
+# padded by `pad` metres so a polygon just off the grid counts (1 s for Alligator River's 421,000 cells, against 3 min for a search
+# of the polygons); a cell farther than `pad` from every polygon (the middle of a Great Lake) takes the nearest polygon by search
+fill_primary <- function(P, n, eco, pad = 50000) {
+  gap <- which(terra::values(!is.na(n) & is.na(P), mat = FALSE) == 1)
+  attr(P, "filled") <- length(gap); if (!length(gap)) return(P)
+  k <- ceiling(pad / terra::res(P)[1]); W <- terra::extend(terra::rast(P), k)
+  E <- terra::rasterize(terra::vect(eco), W, "StrtmId"); ids <- sort(unique(stats::na.omit(terra::values(E, mat = FALSE))))
+  v <- rep(NA_integer_, length(gap))
+  if (length(ids) == 1) { d <- terra::crop(terra::distance(E), P); v[terra::values(d, mat = FALSE)[gap] <= pad] <- ids
+  } else if (length(ids) > 1) {
+    D <- terra::crop(terra::rast(lapply(ids, function(i) terra::distance(terra::classify(E, cbind(i, 1), others = NA)))), P)
+    dm <- terra::values(D, mat = TRUE)[gap, , drop = FALSE]; best <- max.col(-dm, ties.method = "first")
+    ok <- dm[cbind(seq_along(gap), best)] <= pad; v[ok] <- ids[best[ok]] }
+  far <- which(is.na(v))
+  if (length(far)) { pts <- sf::st_as_sf(as.data.frame(terra::xyFromCell(P, gap[far])), coords = c("x", "y"), crs = 5070)
+    g <- suppressWarnings(sf::st_simplify(sf::st_make_valid(eco), dTolerance = terra::res(P)[1] / 2))
+    v[far] <- as.integer(g$StrtmId[sf::st_nearest_feature(pts, g)]) }
+  P[gap] <- v
+  attr(P, "filled") <- length(gap); P }
+
 # a strata raster on grid R for the land cells of P (the primary strata): rasterize, resolve overlaps, fill uncovered land cells
 strata_raster <- function(s, pkgdir, R, P, keep = NULL) {
   cv <- strata_cover(s, pkgdir, R, keep); r <- cv$r; p <- cv$p
