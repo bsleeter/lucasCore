@@ -1,0 +1,61 @@
+region,ssp,period,models,dT_range,dP_range,dT_cover,dP_cover
+CONUS,ssp245,mid,24,1.4 to 3.0,-5 to +9,91,96
+Northeast,ssp245,mid,24,1.3 to 3.1,-2 to +14,88,70
+Northern Rockies and Plains,ssp245,mid,24,1.5 to 3.4,-5 to +14,91,85
+Northwest,ssp245,mid,24,1.2 to 3.1,-2 to +13,75,90
+Ohio Valley,ssp245,mid,24,1.1 to 3.2,-2 to +11,43,82
+South,ssp245,mid,24,1.2 to 2.9,-11 to +10,73,100
+Southeast,ssp245,mid,24,1.0 to 2.5,-2 to +15,83,55
+Southwest,ssp245,mid,24,1.3 to 3.1,-15 to +8,100,61
+Upper Midwest,ssp245,mid,24,1.5 to 4.1,-4 to +11,64,90
+West,ssp245,mid,24,1.2 to 2.8,-9 to +14,100,74
+CONUS,ssp370,mid,23,1.8 to 3.8,-8 to +6,92,97
+Northeast,ssp370,mid,23,1.3 to 3.8,-5 to +13,81,75
+Northern Rockies and Plains,ssp370,mid,23,2.0 to 4.2,-5 to +13,94,96
+Northwest,ssp370,mid,23,1.6 to 3.8,-4 to +12,91,96
+Ohio Valley,ssp370,mid,23,1.6 to 3.7,-7 to +11,55,100
+South,ssp370,mid,23,1.5 to 3.4,-16 to +9,100,93
+Southeast,ssp370,mid,23,1.3 to 3.0,-4 to +11,82,57
+Southwest,ssp370,mid,23,1.6 to 4.0,-19 to +14,87,47
+Upper Midwest,ssp370,mid,23,2.0 to 4.6,-4 to +10,73,100
+West,ssp370,mid,23,1.5 to 3.7,-13 to +15,98,100
+CONUS,ssp585,mid,25,2.0 to 4.2,-1 to +8,100,73
+Northeast,ssp585,mid,25,2.1 to 4.2,-5 to +16,83,64
+Northern Rockies and Plains,ssp585,mid,25,2.1 to 4.8,-5 to +15,100,81
+Northwest,ssp585,mid,25,2.0 to 4.1,-9 to +17,97,100
+Ohio Valley,ssp585,mid,25,1.9 to 4.1,-1 to +13,36,100
+South,ssp585,mid,25,1.8 to 4.0,-9 to +10,85,85
+Southeast,ssp585,mid,25,1.6 to 3.3,-2 to +14,79,56
+Southwest,ssp585,mid,25,2.0 to 4.5,-16 to +15,99,66
+Upper Midwest,ssp585,mid,25,2.4 to 4.9,-2 to +13,97,99
+West,ssp585,mid,25,1.8 to 3.9,-6 to +22,100,88
+CONUS,ssp245,late,24,2.0 to 4.1,-5 to +11,94,100
+Northeast,ssp245,late,24,1.7 to 4.4,-0 to +17,88,79
+Northern Rockies and Plains,ssp245,late,24,2.3 to 4.7,-7 to +18,93,100
+Northwest,ssp245,late,24,1.8 to 4.5,-4 to +15,72,93
+Ohio Valley,ssp245,late,24,1.9 to 4.3,-3 to +18,54,100
+South,ssp245,late,24,1.7 to 3.8,-14 to +9,89,99
+Southeast,ssp245,late,24,1.4 to 3.4,-3 to +18,70,90
+Southwest,ssp245,late,24,2.0 to 4.3,-17 to +15,98,56
+Upper Midwest,ssp245,late,24,2.4 to 5.2,-6 to +13,83,100
+West,ssp245,late,24,1.7 to 3.9,-8 to +22,98,86
+CONUS,ssp370,late,23,3.1 to 5.9,-6 to +12,97,100
+Northeast,ssp370,late,23,2.9 to 6.1,-4 to +16,100,42
+Northern Rockies and Plains,ssp370,late,23,3.2 to 6.6,-14 to +19,100,100
+Northwest,ssp370,late,23,3.0 to 5.8,-1 to +18,97,69
+Ohio Valley,ssp370,late,23,3.0 to 5.8,-2 to +15,57,82
+South,ssp370,late,23,2.8 to 5.6,-9 to +14,98,98
+Southeast,ssp370,late,23,2.3 to 4.6,-2 to +16,91,100
+Southwest,ssp370,late,23,2.9 to 6.1,-20 to +15,93,94
+Upper Midwest,ssp370,late,23,3.6 to 6.9,-8 to +12,98,100
+West,ssp370,late,23,2.8 to 5.4,-13 to +20,100,85
+CONUS,ssp585,late,25,3.7 to 7.3,-2 to +13,84,89
+Northeast,ssp585,late,25,3.8 to 7.5,+5 to +22,92,53
+Northern Rockies and Plains,ssp585,late,25,4.1 to 8.3,-16 to +20,95,100
+Northwest,ssp585,late,25,3.5 to 7.2,-5 to +19,90,100
+Ohio Valley,ssp585,late,25,3.5 to 7.3,-2 to +20,37,100
+South,ssp585,late,25,3.2 to 6.7,-9 to +13,82,76
+Southeast,ssp585,late,25,2.8 to 5.7,-8 to +17,90,52
+Southwest,ssp585,late,25,3.6 to 7.6,-22 to +25,100,69
+Upper Midwest,ssp585,late,25,4.4 to 8.5,-4 to +19,92,81
+West,ssp585,late,25,3.2 to 6.9,-11 to +23,100,78

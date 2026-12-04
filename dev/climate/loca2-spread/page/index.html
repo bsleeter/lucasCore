@@ -1,0 +1,657 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="freeform">
+<style>
+  .ls { display: grid; gap: var(--cds-gap-xl); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+  .ls h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+  .ls h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+  .ls p { margin: 0; line-height: 1.5; }
+  .ls .muted { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .ls .lede { font-size: var(--cds-font-size-body); max-width: 70ch; }
+  .ls .num { font-variant-numeric: tabular-nums; font-weight: var(--cds-font-weight-medium); }
+  .ls .filters { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: end; }
+  .ls .filters label { display: grid; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .ls .card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: grid; gap: var(--cds-gap-sm); }
+  .ls .chart { position: relative; min-height: 360px; }
+  .ls .chart.short { min-height: 300px; }
+  .ls .chart svg { display: block; width: 100%; overflow: visible; }
+  .ls .chart text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+  .ls .chart .lab { fill: var(--color-fg); }
+  .ls .tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover);
+    border-radius: var(--cds-radius); padding: var(--cds-pad-sm); font-size: var(--cds-font-size-caption); line-height: 1.4; white-space: nowrap; z-index: 2; }
+  .ls .tip[hidden] { display: none; }
+  .ls .legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .ls .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; background: var(--sw); }
+  .ls .ssp-btn { font: inherit; color: inherit; background: none; border: 1px solid var(--color-border-line); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+  .ls .ssp-btn::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; background: var(--sw); }
+  .ls .ssp-btn[aria-pressed="false"] { text-decoration: line-through; opacity: 0.5; }
+  .ls .ssp-btn[aria-pressed="false"]::before { background: transparent; box-shadow: inset 0 0 0 1.5px var(--sw); }
+  .ls .gm-btn { font: inherit; color: var(--color-fg-muted); background: none; border: 1px solid var(--color-border-line); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+  .ls .gm-btn[aria-pressed="true"] { color: var(--color-fg); border-color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+  .ls .gm-btn:focus-visible, .ls .ssp-btn:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+  .ls .tw { overflow-x: auto; }
+  .ls table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-body); font-variant-numeric: tabular-nums; }
+  .ls th, .ls td { text-align: right; padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); }
+  .ls th:first-child, .ls td:first-child, .ls th:nth-child(2), .ls td:nth-child(2) { text-align: left; }
+  .ls th { font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .ls .grid2 { display: grid; gap: var(--cds-gap-lg); grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); }
+  .ls details summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+  .ls details ul { margin: var(--cds-gap-sm) 0 0; padding-left: 1.2em; line-height: 1.5; }
+  .ls details li { margin-bottom: var(--cds-gap-xs); }
+</style>
+
+<div class="ls">
+  <header style="display:grid;gap:var(--cds-gap-sm)">
+    <h1>LOCA2 model spread: temperature and precipitation</h1>
+    <p class="lede">In <b data-draw="lede-region">—</b>, by <b data-draw="lede-period">—</b> under SSP5-8.5, the <span data-draw="lede-n" data-source="range" data-field="n" class="num">—</span> models warm by
+      <span data-draw="lede-tmin" data-source="range" data-field="dT_min" class="num">—</span> to <span data-draw="lede-tmax" data-source="range" data-field="dT_max" class="num">—</span> °C,
+      and precipitation changes by <span data-draw="lede-pmin" data-source="range" data-field="dP_min" class="num">—</span> to <span data-draw="lede-pmax" data-source="range" data-field="dP_max" class="num">—</span>%.
+      Warming depends on the model about as much as on the scenario, and in most regions the models disagree on whether annual precipitation rises or falls.</p>
+    <p class="muted">LOCA2 (UCSD), all 27 models, one ensemble member each (21 have all three scenarios), change against each run's own 1991-2020 (the delta method stage 7 uses). Means over the NOAA climate region.</p>
+  </header>
+
+  <div class="filters">
+    <label>Region
+      <select class="dash-select" id="f-region" aria-label="Region">
+        <option>CONUS</option><option>Northwest</option><option>West</option><option>Southwest</option><option>Northern Rockies and Plains</option>
+        <option>Upper Midwest</option><option>South</option><option>Ohio Valley</option><option>Southeast</option><option>Northeast</option>
+      </select></label>
+    <label>Period
+      <select class="dash-select" id="f-period" aria-label="Period"><option value="late">2071-2100</option><option value="mid">2041-2070</option></select></label>
+    <label>Season
+      <select class="dash-select" id="f-season" aria-label="Season"><option value="Annual">Annual</option><option value="DJF">Winter (Dec-Feb)</option>
+        <option value="MAM">Spring (Mar-May)</option><option value="JJA">Summer (Jun-Aug)</option><option value="SON">Fall (Sep-Nov)</option></select></label>
+  </div>
+
+  <section class="card" id="scatter-card">
+    <h2>Each model's change in temperature and precipitation</h2>
+    <p class="muted">One dot per model and scenario; a thin line joins a model's scenarios. Every model is labeled; the five picked for this region in bold. Click a scenario to hide or show it.</p>
+    <div class="legend" role="group" aria-label="Scenarios shown"><button type="button" class="ssp-btn" data-ssp="ssp245" aria-pressed="true" style="--sw:var(--ls-c0)">SSP2-4.5</button><button type="button" class="ssp-btn" data-ssp="ssp370" aria-pressed="true" style="--sw:var(--ls-c1)">SSP3-7.0</button><button type="button" class="ssp-btn" data-ssp="ssp585" aria-pressed="true" style="--sw:var(--ls-c2)">SSP5-8.5</button></div>
+    <div class="grid2">
+      <div><h2>Change from 1991-2020</h2><div class="chart" data-draw="scatter" data-source="deltas picks"></div></div>
+      <div><h2>Compared with the model average</h2>
+        <p class="muted">Each model's change minus the average of all models in the same scenario: warming in °C, precipitation in percentage points.</p>
+        <div class="chart" data-draw="quad" data-source="anoms picks"></div></div>
+    </div>
+  </section>
+
+  <section class="card" id="picks-card">
+    <h2>Five models that span the range in this region</h2>
+    <p>Picked on annual change in 2071-2100, averaged over SSP2-4.5 and SSP5-8.5, so a model stands for the same corner in every scenario.
+      Together they span <span class="num" data-draw="cov-t" data-source="coverage" data-field="dT_cover">—</span>% of the ensemble's warming range and
+      <span class="num" data-draw="cov-p" data-source="coverage" data-field="dP_cover">—</span>% of its precipitation range under SSP5-8.5 in the period shown.</p>
+    <div class="tw">
+      <table data-source="pickTable" data-row-key="key">
+        <thead><tr><th data-field="role">Role</th><th data-field="gcm">Model</th>
+          <th data-field="dT245">°C SSP2-4.5</th><th data-field="dT370">°C SSP3-7.0</th><th data-field="dT585">°C SSP5-8.5</th>
+          <th data-field="dP245">% precip SSP2-4.5</th><th data-field="dP370">% precip SSP3-7.0</th><th data-field="dP585">% precip SSP5-8.5</th></tr></thead>
+        <tbody data-draw="picks"></tbody>
+      </table>
+    </div>
+    <p class="muted">Values follow the period and season chosen above. A blank: the model has no run of that scenario on disk.</p>
+  </section>
+
+  <section class="card" id="roles-card">
+    <h2>One set for every region</h2>
+    <p>How often each model takes each role across the nine regions. A model that takes the same role in most regions can stand for it everywhere:
+      CanESM5 for hot (hot &amp; wet in five regions, hot &amp; dry in three), MPI-ESM1-2-LR for less warming &amp; dry, MRI-ESM2-0 or FGOALS-g3 for less warming &amp; wet, BCC-CSM2-MR or MIROC6 for the middle, and IPSL-CM6A-LR or CNRM-CM6-1 for hot &amp; dry where CanESM5 is wet.</p>
+    <div class="tw">
+      <table data-source="roleCounts" data-row-key="gcm">
+        <thead><tr><th data-field="gcm">Model</th><th data-field="hot_dry">Hot &amp; dry</th><th data-field="hot_wet">Hot &amp; wet</th><th data-field="middle">Middle</th>
+          <th data-field="warm_dry">Less warming &amp; dry</th><th data-field="warm_wet">Less warming &amp; wet</th></tr></thead>
+        <tbody data-draw="roles"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" id="growth-card">
+    <h2>Estimated growth change</h2>
+    <p class="muted">The growth multipliers stage 7 would apply, from each run's mean climate in the period above against its 1991-2020, averaged over every land cell of the region.
+      Rows are sorted by SSP5-8.5; the region's five picks are in bold.</p>
+    <div class="filters"><label>Growth model
+      <select class="dash-select" id="f-growth" aria-label="Growth model"><option>Tree ring</option><option>Miami NPP, forest</option><option>RAP fit</option><option>Miami NPP, non-forest</option></select></label></div>
+    <div class="legend"><span style="--sw:var(--ls-c0)">SSP2-4.5</span><span style="--sw:var(--ls-c1)">SSP3-7.0</span><span style="--sw:var(--ls-c2)">SSP5-8.5</span></div>
+    <div class="chart" data-draw="npp" data-source="npp picks"></div>
+    <p class="muted">Tree ring and RAP fit were fitted to year-to-year swings of a degree or two, and here meet 3-8 °C of warming. Their temperature terms then dominate,
+      in opposite directions: negative in most tree-ring ecodivisions, positive in most RAP-fit ones (Subtropical +20% per °C). Read them as each model's extrapolation, not as forecasts.
+      Miami NPP is taken from the period's mean climate, which differs a little from the mean of its yearly values.</p>
+  </section>
+
+  <section class="card" id="consistency-card">
+    <h2>Does a model behave the same way everywhere?</h2>
+    <p class="muted">Change by model and region for the period and season above. A model that is hot or dry in one region is often not in another, so picks differ by region.</p>
+    <div class="filters"><label>Scenario
+      <select class="dash-select" id="f-ssp" aria-label="Scenario"><option value="ssp585">SSP5-8.5</option><option value="ssp370">SSP3-7.0</option><option value="ssp245">SSP2-4.5</option></select></label></div>
+    <div class="grid2">
+      <div><h2>Warming (°C)</h2><div class="chart" data-draw="heat-t" data-source="deltas"></div></div>
+      <div><h2>Precipitation change (%)</h2><div class="chart" data-draw="heat-p" data-source="deltas"></div></div>
+    </div>
+  </section>
+
+  <section class="card" id="trajectory-card">
+    <h2>Warming over time in the region</h2>
+    <p class="muted">11-year running mean of annual temperature against 1991-2020, for the scenario chosen above. Dark lines: the five picks; grey: the other models.</p>
+    <div class="chart short" data-draw="traj" data-source="series picks"></div>
+  </section>
+
+  <section class="card" id="split-card">
+    <h2>Which matters more: the model or the scenario?</h2>
+    <p class="muted">The spread in change split into two parts, for the region above. <b>Between models</b>: how far the models are apart within a
+      scenario, averaged over the three scenarios. <b>Between scenarios</b>: how far apart the three scenarios' model means are. Each is a variance;
+      shares add to 100%. Only models with all three scenarios are counted.</p>
+    <p data-draw="split-lede" data-source="deltas"></p>
+    <div class="legend"><span style="--sw:var(--ls-c3)">Between models</span><span style="--sw:var(--ls-c4)">Between scenarios</span></div>
+    <div class="grid2">
+      <div><h2>Warming</h2><div class="chart short" data-draw="split-t" data-source="series"></div></div>
+      <div><h2>Precipitation change</h2><div class="chart short" data-draw="split-p" data-source="series"></div></div>
+    </div>
+    <h2>Estimated growth change, by region, <span data-draw="split-g-period"></span></h2>
+    <div class="legend" role="group" aria-label="Growth model"><button type="button" class="gm-btn" aria-pressed="true">Tree ring</button><button type="button" class="gm-btn" aria-pressed="false">Miami NPP, forest</button><button type="button" class="gm-btn" aria-pressed="false">RAP fit</button><button type="button" class="gm-btn" aria-pressed="false">Miami NPP, non-forest</button></div>
+    <div class="chart short" data-draw="split-g" data-source="npp"></div>
+    <p class="muted">Warming and precipitation: annual values, 11-year running means against each run's 1991-2020, 2020-2095. Growth: the growth
+      model's change in the period above (annual climate only, so the season filter does not apply), with the region chosen above in bold. With one ensemble member per model, the
+      between-models part also holds the climate's own year-to-year noise; the 11-year mean damps it but does not remove it, mostly for precipitation.</p>
+  </section>
+
+  <details>
+    <summary>How the models were picked, and what this leaves out</summary>
+    <ul>
+      <li>Each model's annual temperature and precipitation change is standardized across models within the region and scenario (subtract the median, divide by the standard deviation), then averaged over SSP2-4.5 and SSP5-8.5 for 2071-2100.</li>
+      <li>Roles are filled in order: hot &amp; dry (largest warming minus wetting), hot &amp; wet, less warming &amp; dry, less warming &amp; wet, then the model nearest the ensemble middle. A model fills one role at most. Only models with all three scenarios can be picked: six of the 27 lack one or two in LOCA2 (CESM2-LENS, CNRM-CM6-1-HR, GFDL-CM4, HadGEM3-GC31-LL, HadGEM3-GC31-MM, TaiESM1), though they count in the ranges.</li>
+      <li>All 27 LOCA2 models, with one ensemble member each (r1i1p1f1, or the model's first). Other members would add the climate's own variability to each model's spread, not new models.</li>
+      <li>The picks span the spread of the change; they do not weigh how well each model reproduces the historical climate. LOCA2 removes each model's bias, but not its errors in variability or circulation.</li>
+      <li>The model sets most of the warming spread until about 2070 and the scenario a little more than half of it by 2071-2100; the model sets nearly all of the precipitation change, including its sign.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+(function () {
+  const PER = { mid: '2041-2070', late: '2071-2100' };
+  const SSPS = ['ssp245', 'ssp370', 'ssp585'], SSPL = { ssp245: 'SSP2-4.5', ssp370: 'SSP3-7.0', ssp585: 'SSP5-8.5' };
+  const ROLE = { 'hot-dry': 'Hot & dry', 'hot-wet': 'Hot & wet', 'warm-dry': 'Less warming & dry', 'warm-wet': 'Less warming & wet', middle: 'Middle of the ensemble' };
+  const REG = ['Northwest', 'West', 'Southwest', 'Northern Rockies and Plains', 'Upper Midwest', 'South', 'Ohio Valley', 'Southeast', 'Northeast', 'CONUS'];
+  const REGS = { 'Northern Rockies and Plains': 'N. Rockies & Plains', 'Upper Midwest': 'Upper Midwest', 'Ohio Valley': 'Ohio Valley' };
+  window.LS = { REG, REGS, PER, SSPS, SSPL, ROLE,
+    state: { region: 'CONUS', period: 'late', season: 'Annual', ssp: 'ssp585', growth: 'Tree ring' },
+    num: (v) => (v == null || v === '' ? NaN : +v),
+    key: (...a) => a.join('|') };
+  const root = document.querySelector('.ls');
+  const setColors = () => { if (root) dash.colors.slice(0, 5).forEach((c, i) => root.style.setProperty('--ls-c' + i, c)); };
+  setColors();
+  const all = ['scatter', 'quad', 'picks', 'npp', 'heat-t', 'heat-p', 'traj', 'split-lede', 'split-t', 'split-p', 'split-g', 'split-g-period', 'cov-t', 'cov-p', 'lede-region', 'lede-period', 'lede-n', 'lede-tmin', 'lede-tmax', 'lede-pmin', 'lede-pmax'];
+  const bind = (id, k) => document.querySelectorAll('#' + id).forEach((s) => s.addEventListener('change', () => { LS.state[k] = s.value; all.forEach((n) => dash.draw(n)); }));
+  bind('f-region', 'region'); bind('f-period', 'period'); bind('f-season', 'season'); bind('f-ssp', 'ssp'); bind('f-growth', 'growth');
+  // model labels for a scatter: picks first (bold, full ink), then the rest (small, muted). Each label tries the right and left of its
+  // point, then steps up and down, and takes the first place clear of the dots, the other labels and the plot's edges; one moved off
+  // its point gets a leader line
+  LS.labels = (svg, items, pts, W, H, m) => {
+    const boxes = pts.map(([px, py]) => ({ x0: px - 6, x1: px + 6, y0: py - 6, y1: py + 6 }));
+    const hit = (b) => b.x0 < m.l || b.x1 > W - m.r + 4 || b.y0 < 0 || b.y1 > H - m.b || boxes.some((o) => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0);
+    const g = svg.append('g'), lg = g.append('g');
+    for (const d of items.slice().sort((a, b) => b.pick - a.pick)) {
+      const t = g.append('text').text(d.g).attr('class', d.pick ? 'lab' : null)
+        .style('font-weight', d.pick ? 'var(--cds-font-weight-medium)' : null).style('font-size', d.pick ? null : '10px');
+      const w = t.node().getComputedTextLength(), h = d.pick ? 12 : 10;
+      let best = null;
+      search: for (const dy of [0, -12, 12, -24, 24, -36, 36]) for (const side of [1, -1]) {
+        const xa = d.px + side * 8, x0 = side > 0 ? xa : xa - w, yb = d.py + 4 + dy;
+        const b = { x0: x0 - 1, x1: x0 + w + 1, y0: yb - h, y1: yb + 2 };
+        if (!hit(b)) { best = { b, xa, a: side > 0 ? 'start' : 'end', yb, dy }; break search; } }
+      if (!best) { const right = d.px + 8 + w <= W - m.r; best = { xa: d.px + (right ? 8 : -8), a: right ? 'start' : 'end', yb: d.py + 4, dy: 0,
+        b: { x0: right ? d.px + 8 : d.px - 8 - w, x1: right ? d.px + 8 + w : d.px - 8, y0: d.py - h + 4, y1: d.py + 6 } }; }
+      t.attr('x', best.xa).attr('y', best.yb).attr('text-anchor', best.a); boxes.push(best.b);
+      if (best.dy) lg.append('line').attr('x1', d.px).attr('y1', d.py).attr('x2', best.xa).attr('y2', best.yb - h / 2 + 1)
+        .attr('stroke', d.pick ? 'var(--color-fg-muted)' : 'var(--cds-chart-muted)').attr('stroke-width', 0.75); } };
+  // scenario toggles for the two top plots: at least one stays on
+  LS.state.hide = new Set();
+  document.querySelectorAll('.ssp-btn').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.ssp, h = LS.state.hide;
+    if (h.has(k)) h.delete(k); else if (h.size < LS.SSPS.length - 1) h.add(k); else return;
+    b.setAttribute('aria-pressed', String(!h.has(k)));
+    dash.draw('scatter'); dash.draw('quad'); }));
+})();
+
+// ---- calcs --------------------------------------------------------------------------------------------------------------
+dash.calc('range', {
+  inputs: ['deltas'],
+  title: 'Range of change across models, SSP5-8.5',
+  description: 'For each region, period and season: the number of models and the smallest and largest change in temperature and precipitation under SSP5-8.5.',
+  fn: (deltas) => {
+    const g = d3.group(deltas.filter((r) => r.ssp === 'ssp585'), (r) => [r.region, r.period, r.season].join('|'));
+    return Array.from(g, ([key, rows]) => ({ key, n: new Set(rows.map((r) => r.gcm)).size,
+      dT_min: +d3.min(rows, (r) => +r.dT).toFixed(1), dT_max: +d3.max(rows, (r) => +r.dT).toFixed(1),
+      dP_min: Math.round(d3.min(rows, (r) => +r.dP)), dP_max: Math.round(d3.max(rows, (r) => +r.dP)) }));
+  }
+});
+dash.calc('pickTable', {
+  inputs: ['picks', 'deltas'],
+  title: 'Picked models and their change by scenario',
+  description: 'Each region\'s five picked models with their change in temperature (°C) and precipitation (%) under each scenario, for every period and season.',
+  fn: (picks, deltas) => {
+    const d = new Map(deltas.map((r) => [[r.gcm, r.ssp, r.region, r.period, r.season].join('|'), r]));
+    const out = [];
+    for (const p of picks) for (const per of ['mid', 'late']) for (const s of ['Annual', 'DJF', 'MAM', 'JJA', 'SON']) {
+      const row = { key: [p.region, p.role, per, s].join('|'), region: p.region, role: p.role, gcm: p.gcm, period: per, season: s };
+      for (const [k, ssp] of [['245', 'ssp245'], ['370', 'ssp370'], ['585', 'ssp585']]) { const r = d.get([p.gcm, ssp, p.region, per, s].join('|'));
+        row['dT' + k] = r ? +(+r.dT).toFixed(1) : null; row['dP' + k] = r ? Math.round(+r.dP) : null; }
+      out.push(row);
+    }
+    return out;
+  }
+});
+
+dash.calc('roleCounts', {
+  inputs: ['picks'],
+  title: 'Roles each model takes across the nine regions',
+  description: 'For each model, the number of NOAA climate regions (CONUS left out) in which it was picked for each role.',
+  fn: (picks) => {
+    const roles = ['hot-dry', 'hot-wet', 'middle', 'warm-dry', 'warm-wet'];
+    const m = new Map();
+    for (const p of picks.filter((p) => p.region !== 'CONUS')) {
+      if (!m.has(p.gcm)) m.set(p.gcm, Object.fromEntries([['gcm', p.gcm], ...roles.map((r) => [r.replace('-', '_'), 0])]));
+      m.get(p.gcm)[p.role.replace('-', '_')] += 1;
+    }
+    return Array.from(m.values()).sort((a, b) => a.gcm.localeCompare(b.gcm));
+  }
+});
+dash.draw('roles', (tb) => {
+  const t = dash.data('roleCounts'); tb.replaceChildren();
+  if (t.status !== 'ok') { const td = tb.insertRow().insertCell(); td.colSpan = 6; td.textContent = t.status === 'error' ? 'The table could not load.' : '—'; return; }
+  for (const r of t.data) { const tr = tb.insertRow();
+    [r.gcm, r.hot_dry, r.hot_wet, r.middle, r.warm_dry, r.warm_wet].forEach((v, i) => { const td = tr.insertCell(); td.textContent = i && !v ? '' : String(v);
+      if (i && v >= 4) td.style.fontWeight = 'var(--cds-font-weight-medium)'; if (i === 0) td.style.fontWeight = 'var(--cds-font-weight-medium)'; }); }
+});
+
+// ---- the lede -----------------------------------------------------------------------------------------------------------
+(function () {
+  const fmt = { 'lede-n': (v) => String(v), 'lede-tmin': (v) => '+' + v.toFixed(1), 'lede-tmax': (v) => '+' + v.toFixed(1),
+    'lede-pmin': (v) => d3.format('+d')(v), 'lede-pmax': (v) => d3.format('+d')(v) };
+  const field = { 'lede-n': 'n', 'lede-tmin': 'dT_min', 'lede-tmax': 'dT_max', 'lede-pmin': 'dP_min', 'lede-pmax': 'dP_max' };
+  dash.draw('lede-region', (el) => { el.textContent = LS.state.region; });
+  dash.draw('lede-period', (el) => { el.textContent = LS.PER[LS.state.period] + (LS.state.season === 'Annual' ? '' : ' (' + document.querySelector('#f-season option:checked').textContent.toLowerCase() + ')'); });
+  for (const name of Object.keys(field)) dash.draw(name, (el) => {
+    const r = dash.data('range'); const k = LS.key(LS.state.region, LS.state.period, LS.state.season);
+    el.dataset.where = 'key=' + encodeURIComponent(k);
+    const row = r.status === 'ok' ? r.data.find((x) => x.key === k) : null;
+    el.textContent = row ? fmt[name](row[field[name]]) : '—';
+    el.classList.toggle('dash-skeleton', r.status === 'loading');
+  });
+  for (const [name, f] of [['cov-t', 'dT_cover'], ['cov-p', 'dP_cover']]) dash.draw(name, (el) => {
+    const c = dash.data('coverage'); const s = LS.state;
+    el.dataset.where = 'region=' + encodeURIComponent(s.region) + '&ssp=ssp585&period=' + s.period;
+    const row = c.status === 'ok' ? c.data.find((x) => x.region === s.region && x.ssp === 'ssp585' && x.period === s.period) : null;
+    el.textContent = row ? row[f] : '—';
+    el.classList.toggle('dash-skeleton', c.status === 'loading');
+  });
+})();
+
+// ---- picks table --------------------------------------------------------------------------------------------------------
+dash.draw('picks', (tb) => {
+  const t = dash.data('pickTable'); tb.replaceChildren();
+  if (t.status !== 'ok') { const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = 8; td.textContent = t.status === 'error' ? 'The table could not load.' : '—'; return; }
+  const s = LS.state; const order = Object.keys(LS.ROLE);
+  const rows = t.data.filter((r) => r.region === s.region && r.period === s.period && r.season === s.season).sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role));
+  for (const r of rows) { const tr = tb.insertRow(); tr.dataset.key = encodeURIComponent(r.key);
+    const cells = [LS.ROLE[r.role] || r.role, r.gcm, ...['245', '370', '585'].map((k) => r['dT' + k] == null ? '' : '+' + r['dT' + k].toFixed(1)),
+      ...['245', '370', '585'].map((k) => r['dP' + k] == null ? '' : d3.format('+d')(r['dP' + k]))];
+    cells.forEach((c, i) => { const td = tr.insertCell(); td.textContent = c; if (i === 1) td.style.fontWeight = 'var(--cds-font-weight-medium)'; }); }
+});
+
+// ---- scatter ------------------------------------------------------------------------------------------------------------
+dash.draw('scatter', (el) => {
+  const D = dash.data('deltas'), P = dash.data('picks'); el.replaceChildren();
+  if (D.status !== 'ok') { el.textContent = D.status === 'error' ? 'The chart could not load.' : '—'; return; }
+  const s = LS.state;
+  const rows = D.data.filter((r) => r.region === s.region && r.period === s.period && r.season === s.season && !s.hide.has(r.ssp)).map((r) => ({ ...r, x: +r.dT, y: +r.dP }));
+  const picks = new Map((P.status === 'ok' ? P.data : []).filter((p) => p.region === s.region).map((p) => [p.gcm, p.role]));
+  const W = el.clientWidth, H = Math.max(320, Math.min(460, W * 0.6)), m = { t: 16, r: 16, b: 40, l: 48 };
+  const x = d3.scaleLinear().domain(d3.extent(rows, (r) => r.x)).nice().range([m.l, W - m.r]);
+  const yd = d3.extent(rows, (r) => r.y); const x0 = Math.min(yd[0], 0), x1 = Math.max(yd[1], 0);
+  const y = d3.scaleLinear().domain([x0, x1]).nice().range([H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('viewBox', [0, 0, W, H]).attr('height', H).attr('role', 'img')
+    .attr('aria-label', `Scatter of warming against precipitation change for each model and scenario, ${s.region}, ${LS.PER[s.period]}, ${s.season}`);
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(3, Math.floor(W / 90))).tickSize(-(H - m.t - m.b)))
+    .call((g) => { g.select('.domain').remove(); g.selectAll('line').attr('stroke', 'var(--cds-chart-grid)'); });
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6).tickFormat((v) => d3.format('+d')(v) + '%').tickSize(-(W - m.l - m.r)))
+    .call((g) => { g.select('.domain').remove(); g.selectAll('line').attr('stroke', 'var(--cds-chart-grid)'); });
+  svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', 'var(--cds-chart-reference)');
+  svg.append('text').attr('x', W - m.r).attr('y', H - 6).attr('text-anchor', 'end').text('Warming (°C)');
+  const byG = d3.group(rows, (r) => r.gcm);
+  svg.append('g').selectAll('path').data(Array.from(byG.values())).join('path')
+    .attr('d', (rs) => d3.line().x((r) => x(r.x)).y((r) => y(r.y))(rs.slice().sort((a, b) => LS.SSPS.indexOf(a.ssp) - LS.SSPS.indexOf(b.ssp))))
+    .attr('fill', 'none').attr('stroke', (rs) => picks.has(rs[0].gcm) ? 'var(--color-fg-muted)' : 'var(--cds-chart-muted)').attr('stroke-width', 1);
+  svg.append('g').selectAll('circle').data(rows).join('circle').attr('cx', (r) => x(r.x)).attr('cy', (r) => y(r.y)).attr('r', (r) => picks.has(r.gcm) ? 6 : 4.5)
+    .style('fill', (r) => dash.colors[LS.SSPS.indexOf(r.ssp)]).attr('stroke', 'var(--color-panel)').attr('stroke-width', 2);
+  // labels: every model at its highest scenario shown; the five picks in bold
+  LS.labels(svg, Array.from(byG, ([g, rs]) => { const r = rs.slice().sort((a, b) => LS.SSPS.indexOf(b.ssp) - LS.SSPS.indexOf(a.ssp))[0];
+    return { g, px: x(r.x), py: y(r.y), pick: picks.has(g) }; }), rows.map((r) => [x(r.x), y(r.y)]), W, H, m);
+  const tip = d3.select(el).append('div').attr('class', 'tip').attr('hidden', true);
+  const dl = d3.Delaunay.from(rows, (r) => x(r.x), (r) => y(r.y));
+  svg.append('rect').attr('width', W).attr('height', H).attr('fill', 'transparent')
+    .on('pointermove', (ev) => { const [px, py] = d3.pointer(ev); const r = rows[dl.find(px, py)]; if (!r) return;
+      tip.attr('hidden', null).html('');
+      tip.append('div').style('font-weight', 'var(--cds-font-weight-medium)').style('color', 'var(--color-fg)').text(r.gcm + (picks.has(r.gcm) ? ' · ' + LS.ROLE[picks.get(r.gcm)] : ''));
+      tip.append('div').text(`${LS.SSPL[r.ssp]}: ${d3.format('+.1f')(r.x)} °C, ${d3.format('+.0f')(r.y)}% precipitation`);
+      const left = Math.min(x(r.x) + 12, W - 240); tip.style('left', Math.max(0, left) + 'px').style('top', Math.max(0, y(r.y) - 40) + 'px'); })
+    .on('pointerleave', () => tip.attr('hidden', true));
+});
+
+// ---- quadrants: each model against the model average ----------------------------------------------------------------------
+dash.calc('anoms', {
+  inputs: ['deltas'],
+  title: 'Change compared with the model average',
+  description: 'For each run, region, period and season: its warming (°C) and precipitation change (percentage points) minus the average of all models in the same scenario.',
+  fn: (deltas) => {
+    const avg = d3.rollup(deltas, (rs) => ({ t: d3.mean(rs, (r) => +r.dT), p: d3.mean(rs, (r) => +r.dP), n: rs.length }), (r) => [r.ssp, r.region, r.period, r.season].join('|'));
+    return deltas.map((r) => { const a = avg.get([r.ssp, r.region, r.period, r.season].join('|'));
+      return { key: [r.gcm, r.ssp, r.region, r.period, r.season].join('|'), gcm: r.gcm, ssp: r.ssp, region: r.region, period: r.period, season: r.season,
+        dTa: +(+r.dT - a.t).toFixed(2), dPa: +(+r.dP - a.p).toFixed(1), models: a.n }; });
+  }
+});
+dash.draw('quad', (el) => {
+  const A = dash.data('anoms'), P = dash.data('picks'); el.replaceChildren();
+  if (A.status !== 'ok') { el.textContent = A.status === 'error' ? 'The chart could not load.' : '—'; return; }
+  const s = LS.state;
+  const rows = A.data.filter((r) => r.region === s.region && r.period === s.period && r.season === s.season && !s.hide.has(r.ssp)).map((r) => ({ ...r, x: r.dTa, y: r.dPa }));
+  const picks = new Map((P.status === 'ok' ? P.data : []).filter((p) => p.region === s.region).map((p) => [p.gcm, p.role]));
+  const W = el.clientWidth, H = Math.max(320, Math.min(460, W * 0.6)), m = { t: 22, r: 16, b: 40, l: 48 };
+  const ax = d3.max(rows, (r) => Math.abs(r.x)) || 1, ay = d3.max(rows, (r) => Math.abs(r.y)) || 1;
+  const x = d3.scaleLinear().domain([-ax, ax]).nice().range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain([-ay, ay]).nice().range([H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('viewBox', [0, 0, W, H]).attr('height', H).attr('role', 'img')
+    .attr('aria-label', `Each model's warming and precipitation change compared with the model average, ${s.region}, ${LS.PER[s.period]}, ${s.season}`);
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(3, Math.floor(W / 90))).tickFormat((v) => d3.format('+.1~f')(v) + '°').tickSize(-(H - m.t - m.b)))
+    .call((g) => { g.select('.domain').remove(); g.selectAll('line').attr('stroke', 'var(--cds-chart-grid)'); });
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6).tickFormat((v) => d3.format('+d')(v) + ' pt').tickSize(-(W - m.l - m.r)))
+    .call((g) => { g.select('.domain').remove(); g.selectAll('line').attr('stroke', 'var(--cds-chart-grid)'); });
+  svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', 'var(--cds-chart-axis)');
+  svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', 'var(--cds-chart-axis)');
+  const q = [['Less warming, wetter', m.l + 4, m.t - 8, 'start'], ['Hotter, wetter', W - m.r - 4, m.t - 8, 'end'],
+             ['Less warming, drier', m.l + 4, H - m.b - 6, 'start'], ['Hotter, drier', W - m.r - 4, H - m.b - 6, 'end']];
+  svg.append('g').selectAll('text').data(q).join('text').attr('x', (d) => d[1]).attr('y', (d) => d[2]).attr('text-anchor', (d) => d[3])
+    .style('font-weight', 'var(--cds-font-weight-medium)').text((d) => d[0]);
+  svg.append('text').attr('x', W - m.r).attr('y', H - 6).attr('text-anchor', 'end').text('Warming vs average');
+  const byG = d3.group(rows, (r) => r.gcm);
+  svg.append('g').selectAll('path').data(Array.from(byG.values())).join('path')
+    .attr('d', (rs) => d3.line().x((r) => x(r.x)).y((r) => y(r.y))(rs.slice().sort((a, b) => LS.SSPS.indexOf(a.ssp) - LS.SSPS.indexOf(b.ssp))))
+    .attr('fill', 'none').attr('stroke', (rs) => picks.has(rs[0].gcm) ? 'var(--color-fg-muted)' : 'var(--cds-chart-muted)').attr('stroke-width', 1);
+  svg.append('g').selectAll('circle').data(rows).join('circle').attr('cx', (r) => x(r.x)).attr('cy', (r) => y(r.y)).attr('r', (r) => picks.has(r.gcm) ? 6 : 4.5)
+    .style('fill', (r) => dash.colors[LS.SSPS.indexOf(r.ssp)]).attr('stroke', 'var(--color-panel)').attr('stroke-width', 2);
+  // labels: every model at the middle of its scenarios shown; the five picks in bold
+  LS.labels(svg, Array.from(byG, ([g, rs]) => ({ g, px: x(d3.mean(rs, (r) => r.x)), py: y(d3.mean(rs, (r) => r.y)), pick: picks.has(g) })),
+    rows.map((r) => [x(r.x), y(r.y)]), W, H, m);
+  const tip = d3.select(el).append('div').attr('class', 'tip').attr('hidden', true);
+  const dl = d3.Delaunay.from(rows, (r) => x(r.x), (r) => y(r.y));
+  svg.append('rect').attr('width', W).attr('height', H).attr('fill', 'transparent')
+    .on('pointermove', (ev) => { const [px, py] = d3.pointer(ev); const r = rows[dl.find(px, py)]; if (!r) return;
+      tip.attr('hidden', null).html('');
+      tip.append('div').style('font-weight', 'var(--cds-font-weight-medium)').style('color', 'var(--color-fg)').text(r.gcm + (picks.has(r.gcm) ? ' · ' + LS.ROLE[picks.get(r.gcm)] : ''));
+      tip.append('div').text(`${LS.SSPL[r.ssp]}, against the average of ${r.models} models:`);
+      tip.append('div').text(`${d3.format('+.1f')(r.x)} °C, ${d3.format('+.0f')(r.y)} pt precipitation`);
+      const left = Math.min(x(r.x) + 12, W - 260); tip.style('left', Math.max(0, left) + 'px').style('top', Math.max(0, y(r.y) - 56) + 'px'); })
+    .on('pointerleave', () => tip.attr('hidden', true));
+});
+
+// ---- growth dot plot ----------------------------------------------------------------------------------------------------
+dash.draw('npp', (el) => {
+  const N = dash.data('npp'), P = dash.data('picks'); el.replaceChildren();
+  if (N.status !== 'ok') { el.textContent = N.status === 'error' ? 'The chart could not load.' : '—'; return; }
+  const s = LS.state;
+  const picks = new Map((P.status === 'ok' ? P.data : []).filter((p) => p.region === s.region).map((p) => [p.gcm, p.role]));
+  const rows = N.data.filter((r) => r.region === s.region && r.period === s.period && r.model === s.growth).map((r) => ({ g: r.gcm, ssp: r.ssp, v: +r.change }));
+  const by = d3.group(rows, (r) => r.g);
+  const key = (g) => { const rs = by.get(g); const r = rs.find((q) => q.ssp === 'ssp585') || rs[rs.length - 1]; return r.v; };
+  const models = Array.from(by.keys()).sort((a, b) => key(b) - key(a));
+  const W = el.clientWidth, rh = 26, m = { t: 8, r: 20, b: 30, l: 130 }, H = m.t + rh * models.length + m.b;
+  const ext = d3.extent(rows, (r) => r.v);
+  const x = d3.scaleLinear().domain([Math.min(0, ext[0]), Math.max(0, ext[1])]).nice().range([m.l, W - m.r]);
+  const y = d3.scalePoint().domain(models).range([m.t + rh / 2, H - m.b - rh / 2]);
+  const svg = d3.select(el).append('svg').attr('viewBox', [0, 0, W, H]).attr('height', H).attr('role', 'img')
+    .attr('aria-label', `${s.growth} growth change by model and scenario, ${s.region}, ${LS.PER[s.period]}`);
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(3, Math.floor(W / 100))).tickFormat((v) => d3.format('+d')(v) + '%').tickSize(-(H - m.t - m.b)))
+    .call((g) => { g.select('.domain').remove(); g.selectAll('line').attr('stroke', 'var(--cds-chart-grid)'); });
+  svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', 'var(--cds-chart-reference)');
+  svg.append('g').selectAll('text').data(models).join('text').attr('x', m.l - 8).attr('y', (g) => y(g) + 4).attr('text-anchor', 'end')
+    .attr('class', (g) => picks.has(g) ? 'lab' : null).style('font-weight', (g) => picks.has(g) ? 'var(--cds-font-weight-medium)' : null).text((g) => g);
+  svg.append('g').selectAll('line').data(models).join('line').attr('y1', (g) => y(g)).attr('y2', (g) => y(g))
+    .attr('x1', (g) => x(d3.min(by.get(g), (r) => r.v))).attr('x2', (g) => x(d3.max(by.get(g), (r) => r.v))).attr('stroke', 'var(--cds-chart-muted)').attr('stroke-width', 2);
+  svg.append('g').selectAll('circle').data(rows).join('circle').attr('cx', (r) => x(r.v)).attr('cy', (r) => y(r.g)).attr('r', 5)
+    .style('fill', (r) => dash.colors[LS.SSPS.indexOf(r.ssp)]).attr('stroke', 'var(--color-panel)').attr('stroke-width', 2);
+  const tip = d3.select(el).append('div').attr('class', 'tip').attr('hidden', true);
+  svg.append('rect').attr('x', 0).attr('width', W).attr('height', H - m.b).attr('fill', 'transparent')
+    .on('pointermove', (ev) => { const [px, py] = d3.pointer(ev); const g = models[Math.max(0, Math.min(models.length - 1, Math.round((py - m.t - rh / 2) / rh)))]; if (!g) return;
+      tip.attr('hidden', null).html('');
+      tip.append('div').style('font-weight', 'var(--cds-font-weight-medium)').style('color', 'var(--color-fg)').text(g + (picks.has(g) ? ' · ' + LS.ROLE[picks.get(g)] : ''));
+      for (const r of by.get(g).slice().sort((a, b) => LS.SSPS.indexOf(a.ssp) - LS.SSPS.indexOf(b.ssp))) tip.append('div').text(`${LS.SSPL[r.ssp]}: ${d3.format('+.1f')(r.v)}%`);
+      tip.style('left', Math.min(px + 12, W - 180) + 'px').style('top', Math.max(0, y(g) - 30) + 'px'); })
+    .on('pointerleave', () => tip.attr('hidden', true));
+});
+
+// ---- heatmaps -----------------------------------------------------------------------------------------------------------
+(function () {
+  const css = (el, v) => getComputedStyle(el).getPropertyValue(v).trim() || '#ffffff';
+  const heat = (el, field, kind) => {
+    const D = dash.data('deltas'); el.replaceChildren();
+    if (D.status !== 'ok') { el.textContent = D.status === 'error' ? 'The chart could not load.' : '—'; return; }
+    const s = LS.state;
+    const rows = D.data.filter((r) => r.ssp === s.ssp && r.period === s.period && r.season === s.season);
+    const models = Array.from(new Set(rows.map((r) => r.gcm))).sort();
+    const val = new Map(rows.map((r) => [r.gcm + '|' + r.region, +r[field]]));
+    const W = el.clientWidth, labW = 112, cw = Math.max(26, (W - labW) / LS.REG.length), ch = 24, top = 96;
+    const H = top + ch * models.length + 4;
+    const svg = d3.select(el).append('svg').attr('viewBox', [0, 0, W, H]).attr('height', H).attr('role', 'img')
+      .attr('aria-label', `${kind === 't' ? 'Warming' : 'Precipitation change'} by model and region, ${LS.SSPL[s.ssp]}, ${LS.PER[s.period]}, ${s.season}`);
+    const mid = css(el, '--color-panel');
+    const vals = Array.from(val.values());
+    let color;
+    if (kind === 't') { color = d3.scaleSequential(d3.interpolateRgb(mid, '#b8321c')).domain([0, d3.max(vals)]); }
+    else { const a = Math.max(5, d3.max(vals, Math.abs)); color = d3.scaleDiverging([-a, 0, a], (t) => t < 0.5 ? d3.interpolateRgb('#c0392b', mid)(t * 2) : d3.interpolateRgb(mid, '#1b64be')((t - 0.5) * 2)); }
+    svg.append('g').selectAll('text').data(LS.REG).join('text').attr('transform', (r, i) => `translate(${labW + i * cw + cw / 2},${top - 6}) rotate(-50)`)
+      .text((r) => LS.REGS[r] || r).style('font-weight', (r) => r === s.region ? 'var(--cds-font-weight-medium)' : null).style('fill', (r) => r === s.region ? 'var(--color-fg)' : null);
+    svg.append('g').selectAll('text').data(models).join('text').attr('x', labW - 6).attr('y', (g, i) => top + i * ch + ch / 2 + 4).attr('text-anchor', 'end').text((g) => g);
+    const cells = models.flatMap((g, i) => LS.REG.map((r, j) => ({ g, r, i, j, v: val.get(g + '|' + r) })));
+    const cg = svg.append('g').selectAll('g').data(cells).join('g').attr('transform', (c) => `translate(${labW + c.j * cw},${top + c.i * ch})`);
+    cg.append('rect').attr('width', cw - 2).attr('height', ch - 2).attr('rx', 2).style('fill', (c) => c.v == null || isNaN(c.v) ? 'transparent' : color(c.v));
+    cg.append('text').attr('x', (cw - 2) / 2).attr('y', ch / 2 + 3).attr('text-anchor', 'middle').style('font-size', '10px')
+      .style('fill', (c) => { if (c.v == null || isNaN(c.v)) return 'var(--cds-text-secondary)'; const L = d3.lab(color(c.v)).l; return L < 55 ? '#ffffff' : '#191919'; })
+      .text((c) => c.v == null || isNaN(c.v) ? '' : (kind === 't' ? c.v.toFixed(1) : d3.format('+d')(Math.round(c.v))));
+    const tip = d3.select(el).append('div').attr('class', 'tip').attr('hidden', true);
+    cg.on('pointermove', (ev, c) => { if (c.v == null || isNaN(c.v)) return; const [px, py] = d3.pointer(ev, el); tip.attr('hidden', null).html('');
+        tip.append('div').style('font-weight', 'var(--cds-font-weight-medium)').style('color', 'var(--color-fg)').text(`${c.g} · ${c.r}`);
+        tip.append('div').text(kind === 't' ? `${d3.format('+.1f')(c.v)} °C` : `${d3.format('+.0f')(c.v)}% precipitation`);
+        tip.style('left', Math.min(px + 12, W - 200) + 'px').style('top', (py - 44) + 'px'); })
+      .on('pointerleave', () => tip.attr('hidden', true));
+  };
+  dash.draw('heat-t', (el) => heat(el, 'dT', 't'));
+  dash.draw('heat-p', (el) => heat(el, 'dP', 'p'));
+})();
+
+// ---- trajectories -------------------------------------------------------------------------------------------------------
+dash.draw('traj', (el) => {
+  const S = dash.data('series'), P = dash.data('picks'); el.replaceChildren();
+  if (S.status !== 'ok') { el.textContent = S.status === 'error' ? 'The chart could not load.' : '—'; return; }
+  const s = LS.state;
+  const picks = new Map((P.status === 'ok' ? P.data : []).filter((p) => p.region === s.region).map((p) => [p.gcm, p.role]));
+  const rows = S.data.filter((r) => r.region === s.region && r.ssp === s.ssp && r.dT11 !== '' && r.dT11 != null).map((r) => ({ g: r.gcm, y: +r.y, v: +r.dT11 }));
+  const lines = Array.from(d3.group(rows, (r) => r.g), ([g, rs]) => ({ g, rs: rs.sort((a, b) => a.y - b.y), pick: picks.has(g) })).sort((a, b) => a.pick - b.pick);
+  const W = el.clientWidth, H = 300, m = { t: 12, r: 132, b: 28, l: 44 };
+  const x = d3.scaleLinear().domain([1955, 2095]).range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain(d3.extent(rows, (r) => r.v)).nice().range([H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('viewBox', [0, 0, W, H]).attr('height', H).attr('role', 'img')
+    .attr('aria-label', `Warming over time by model, ${s.region}, ${LS.SSPL[s.ssp]}`);
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(3, Math.floor((W - m.r) / 90))).tickFormat(d3.format('d')))
+    .call((g) => { g.select('.domain').attr('stroke', 'var(--cds-chart-axis)'); g.selectAll('line').attr('stroke', 'var(--cds-chart-axis)'); });
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6).tickFormat((v) => d3.format('+.0f')(v) + '°').tickSize(-(W - m.l - m.r)))
+    .call((g) => { g.select('.domain').remove(); g.selectAll('line').attr('stroke', 'var(--cds-chart-grid)'); });
+  svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', 'var(--cds-chart-reference)');
+  const line = d3.line().x((r) => x(r.y)).y((r) => y(r.v));
+  svg.append('g').selectAll('path').data(lines).join('path').attr('d', (l) => line(l.rs)).attr('fill', 'none')
+    .attr('stroke', (l) => l.pick ? 'var(--color-fg)' : 'var(--cds-chart-muted)').attr('stroke-width', (l) => l.pick ? 2 : 1.25);
+  const ends = lines.filter((l) => l.pick).map((l) => ({ g: l.g, py: y(l.rs[l.rs.length - 1].v) })).sort((a, b) => a.py - b.py);
+  for (let i = 1; i < ends.length; i++) if (ends[i].py - ends[i - 1].py < 13) ends[i].py = ends[i - 1].py + 13;
+  svg.append('g').selectAll('text').data(ends).join('text').attr('class', 'lab').attr('x', W - m.r + 6).attr('y', (e) => e.py + 4).text((e) => e.g);
+  const tip = d3.select(el).append('div').attr('class', 'tip').attr('hidden', true);
+  const hl = svg.append('line').attr('stroke', 'var(--cds-chart-reference)').attr('y1', m.t).attr('y2', H - m.b).attr('visibility', 'hidden');
+  svg.append('rect').attr('x', m.l).attr('width', W - m.l - m.r).attr('height', H).attr('fill', 'transparent')
+    .on('pointermove', (ev) => { const [px] = d3.pointer(ev); const yr = Math.round(x.invert(px) / 5) * 5; const at = rows.filter((r) => r.y === yr).sort((a, b) => b.v - a.v); if (!at.length) return;
+      hl.attr('x1', x(yr)).attr('x2', x(yr)).attr('visibility', 'visible'); tip.attr('hidden', null).html('');
+      tip.append('div').style('font-weight', 'var(--cds-font-weight-medium)').style('color', 'var(--color-fg)').text(`${yr} (${yr - 5}-${yr + 5} mean)`);
+      for (const r of at) tip.append('div').style('color', picks.has(r.g) ? 'var(--color-fg)' : null).text(`${r.g}: ${d3.format('+.1f')(r.v)} °C`);
+      tip.style('left', (x(yr) > W / 2 ? x(yr) - 230 : x(yr) + 12) + 'px').style('top', '0px'); })
+    .on('pointerleave', () => { tip.attr('hidden', true); hl.attr('visibility', 'hidden'); });
+});
+
+// ---- model or scenario: the spread split into a between-models and a between-scenarios variance --------------------------
+// M = the mean over scenarios of the variance across models; S = the variance across scenarios of the model means (population
+// variances, models with all three scenarios only, so every scenario has the same models)
+dash.calc('split', {
+  inputs: ['deltas'],
+  title: 'Spread between models and between scenarios',
+  description: 'For each region, period and season: the variance of change across models (averaged over the three scenarios) and across the three scenarios\' model means, with the models\' share of their sum. Models with all three scenarios only.',
+  fn: (deltas) => {
+    const part = (rows, f) => {
+      const by = d3.group(rows.filter((r) => r[f] !== '' && r[f] != null && !isNaN(+r[f])), (r) => r.gcm);
+      const full = Array.from(by).filter(([, rs]) => new Set(rs.map((r) => r.ssp)).size === 3).map(([g]) => g);
+      if (full.length < 3) return null;
+      const keep = new Set(full), pv = (a) => { const mu = d3.mean(a); return d3.mean(a, (v) => (v - mu) ** 2); };
+      const per = ['ssp245', 'ssp370', 'ssp585'].map((s) => rows.filter((r) => r.ssp === s && keep.has(r.gcm)).map((r) => +r[f]));
+      const M = d3.mean(per, pv), S = pv(per.map((a) => d3.mean(a)));
+      return { M, S, share: M + S > 0 ? M / (M + S) : NaN, n: full.length }; };
+    return Array.from(d3.group(deltas, (r) => [r.region, r.period, r.season].join('|')), ([key, rs]) => {
+      const t = part(rs, 'dT'), p = part(rs, 'dP');
+      return { key, models: t ? t.n : 0, T_model_share: t ? Math.round(100 * t.share) : null, P_model_share: p ? Math.round(100 * p.share) : null,
+        T_sd_models: t ? +Math.sqrt(t.M).toFixed(2) : null, T_sd_scenarios: t ? +Math.sqrt(t.S).toFixed(2) : null,
+        P_sd_models: p ? +Math.sqrt(p.M).toFixed(1) : null, P_sd_scenarios: p ? +Math.sqrt(p.S).toFixed(1) : null }; });
+  }
+});
+dash.calc('splitSeries', {
+  inputs: ['series'],
+  title: 'Spread between models and between scenarios over time',
+  description: 'For each region and year (11-year running means, 2020-2095): the variance of annual warming and precipitation change across models and across scenarios, as in the split above.',
+  fn: (series) => {
+    const part = (rows, f) => {
+      const by = d3.group(rows.filter((r) => r[f] !== '' && r[f] != null && !isNaN(+r[f])), (r) => r.gcm);
+      const full = Array.from(by).filter(([, rs]) => new Set(rs.map((r) => r.ssp)).size === 3).map(([g]) => g);
+      if (full.length < 3) return null;
+      const keep = new Set(full), pv = (a) => { const mu = d3.mean(a); return d3.mean(a, (v) => (v - mu) ** 2); };
+      const per = ['ssp245', 'ssp370', 'ssp585'].map((s) => rows.filter((r) => r.ssp === s && keep.has(r.gcm)).map((r) => +r[f]));
+      const M = d3.mean(per, pv), S = pv(per.map((a) => d3.mean(a)));
+      return { M, S, n: full.length }; };
+    return Array.from(d3.group(series.filter((r) => +r.y >= 2020), (r) => r.region + '|' + r.y), ([key, rs]) => {
+      const t = part(rs, 'dT11'), p = part(rs, 'dP11');
+      return { key, region: rs[0].region, y: +rs[0].y, models: t ? t.n : 0,
+        T_M: t ? t.M : null, T_S: t ? t.S : null, P_M: p ? p.M : null, P_S: p ? p.S : null }; });
+  }
+});
+dash.draw('split-lede', (el) => {
+  const r = dash.data('split'), s = LS.state, k = LS.key(s.region, s.period, s.season);
+  el.dataset.where = 'key=' + encodeURIComponent(k); el.classList.toggle('dash-skeleton', r.status === 'loading');
+  const row = r.status === 'ok' ? r.data.find((x) => x.key === k) : null;
+  if (!row || row.T_model_share == null) { el.textContent = '—'; return; }
+  const say = (sh) => sh >= 50 ? `the models set ${sh}%` : `the scenario sets ${100 - sh}%`;
+  const when = LS.PER[s.period] + (s.season === 'Annual' ? '' : ' (' + document.querySelector('#f-season option:checked').textContent.toLowerCase() + ')');
+  el.textContent = `${s.region}, ${when}, ${row.models} models: of the spread in warming, ${say(row.T_model_share)} ` +
+    `(between models ±${row.T_sd_models.toFixed(1)} °C, between scenarios ±${row.T_sd_scenarios.toFixed(1)} °C); of the spread in precipitation change, ` +
+    `${say(row.P_model_share)} (±${row.P_sd_models.toFixed(0)}% against ±${row.P_sd_scenarios.toFixed(0)}%).`;
+});
+(function () {
+  const draw = (el, v) => {
+    const D = dash.data('splitSeries'); el.replaceChildren();
+    if (D.status !== 'ok') { el.textContent = D.status === 'error' ? 'The chart could not load.' : '—'; return; }
+    const s = LS.state;
+    const rows = D.data.filter((r) => r.region === s.region && r[v + '_M'] != null).map((r) => ({ y: r.y, M: r[v + '_M'], S: r[v + '_S'], n: r.models }))
+      .map((r) => ({ ...r, sh: r.M + r.S > 0 ? r.M / (r.M + r.S) : 0.5 })).sort((a, b) => a.y - b.y);
+    if (!rows.length) { el.textContent = '—'; return; }
+    const W = el.clientWidth, H = 240, m = { t: 10, r: 12, b: 28, l: 44 };
+    const x = d3.scaleLinear().domain(d3.extent(rows, (r) => r.y)).range([m.l, W - m.r]);
+    const y = d3.scaleLinear().domain([0, 1]).range([H - m.b, m.t]);
+    const svg = d3.select(el).append('svg').attr('viewBox', [0, 0, W, H]).attr('height', H).attr('role', 'img')
+      .attr('aria-label', `Share of the spread in ${v === 'T' ? 'warming' : 'precipitation change'} between models and between scenarios over time, ${s.region}`);
+    const area = (lo, hi) => d3.area().x((r) => x(r.y)).y0((r) => y(lo(r))).y1((r) => y(hi(r)));
+    svg.append('path').datum(rows).attr('d', area(() => 0, (r) => r.sh)).attr('fill', 'var(--ls-c3)');
+    svg.append('path').datum(rows).attr('d', area((r) => r.sh, () => 1)).attr('fill', 'var(--ls-c4)');
+    svg.append('path').datum(rows).attr('d', d3.line().x((r) => x(r.y)).y((r) => y(r.sh))).attr('fill', 'none').attr('stroke', 'var(--color-panel)').attr('stroke-width', 2);
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0.5)).attr('y2', y(0.5)).attr('stroke', 'var(--color-panel)').attr('stroke-dasharray', '3 3').attr('opacity', 0.8);
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(3, Math.floor(W / 90))).tickFormat(d3.format('d')))
+      .call((g) => { g.select('.domain').attr('stroke', 'var(--cds-chart-axis)'); g.selectAll('line').attr('stroke', 'var(--cds-chart-axis)'); });
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(d3.format('.0%')))
+      .call((g) => { g.select('.domain').remove(); g.selectAll('line').attr('stroke', 'var(--cds-chart-axis)'); });
+    const last = rows[rows.length - 1];
+    const ink = (c) => { const v = getComputedStyle(el).getPropertyValue(c).trim(); return v && d3.lab(v).l < 58 ? '#ffffff' : '#191919'; };
+    svg.append('text').attr('class', 'lab').attr('x', W - m.r - 4).attr('y', y(last.sh / 2) + 4).attr('text-anchor', 'end').style('fill', ink('--ls-c3')).text('Models');
+    if (1 - last.sh > 0.12) svg.append('text').attr('class', 'lab').attr('x', W - m.r - 4).attr('y', y((1 + last.sh) / 2) + 4).attr('text-anchor', 'end').style('fill', ink('--ls-c4')).text('Scenarios');
+    const tip = d3.select(el).append('div').attr('class', 'tip').attr('hidden', true);
+    const hl = svg.append('line').attr('stroke', 'var(--color-fg)').attr('y1', m.t).attr('y2', H - m.b).attr('visibility', 'hidden');
+    const u = v === 'T' ? ((a) => `±${Math.sqrt(a).toFixed(1)} °C`) : ((a) => `±${Math.sqrt(a).toFixed(0)}%`);
+    svg.append('rect').attr('x', m.l).attr('width', W - m.l - m.r).attr('height', H).attr('fill', 'transparent')
+      .on('pointermove', (ev) => { const [px] = d3.pointer(ev); const r = rows[d3.minIndex(rows, (q) => Math.abs(x(q.y) - px))];
+        hl.attr('x1', x(r.y)).attr('x2', x(r.y)).attr('visibility', 'visible'); tip.attr('hidden', null).html('');
+        tip.append('div').style('font-weight', 'var(--cds-font-weight-medium)').style('color', 'var(--color-fg)').text(`${r.y} (${r.y - 5}-${r.y + 5} mean), ${r.n} models`);
+        tip.append('div').text(`Between models: ${Math.round(100 * r.sh)}% (${u(r.M)})`);
+        tip.append('div').text(`Between scenarios: ${Math.round(100 * (1 - r.sh))}% (${u(r.S)})`);
+        tip.style('left', (x(r.y) > W / 2 ? x(r.y) - 230 : x(r.y) + 12) + 'px').style('top', '0px'); })
+      .on('pointerleave', () => { tip.attr('hidden', true); hl.attr('visibility', 'hidden'); });
+  };
+  dash.draw('split-t', (el) => draw(el, 'T'));
+  dash.draw('split-p', (el) => draw(el, 'P'));
+})();
+dash.calc('splitNpp', {
+  inputs: ['npp'],
+  title: 'Growth change: spread between models and between scenarios',
+  description: 'For each region, period and growth model: the variance of the growth change (%) across climate models (averaged over the three scenarios) and across the three scenarios\' model means, with the models\' share of their sum. Models with all three scenarios only.',
+  fn: (npp) => {
+    const part = (rows) => {
+      const by = d3.group(rows, (r) => r.gcm);
+      const full = Array.from(by).filter(([, rs]) => new Set(rs.map((r) => r.ssp)).size === 3).map(([g]) => g);
+      if (full.length < 3) return null;
+      const keep = new Set(full), pv = (a) => { const mu = d3.mean(a); return d3.mean(a, (v) => (v - mu) ** 2); };
+      const per = ['ssp245', 'ssp370', 'ssp585'].map((s) => rows.filter((r) => r.ssp === s && keep.has(r.gcm)).map((r) => +r.change));
+      const M = d3.mean(per, pv), S = pv(per.map((a) => d3.mean(a)));
+      return { M, S, n: full.length, mean: d3.mean(per.flat()) }; };
+    return Array.from(d3.group(npp.filter((r) => r.change !== '' && r.change != null), (r) => [r.region, r.period, r.model].join('|')), ([key, rs]) => {
+      const p = part(rs);
+      return p && { key, region: rs[0].region, period: rs[0].period, model: rs[0].model, models: p.n, mean_change: +p.mean.toFixed(1),
+        model_share: p.M + p.S > 0 ? Math.round(100 * p.M / (p.M + p.S)) : null, sd_models: +Math.sqrt(p.M).toFixed(1), sd_scenarios: +Math.sqrt(p.S).toFixed(1) }; }).filter(Boolean);
+  }
+});
+(function () {
+  LS.state.splitGrowth = 'Tree ring';
+  document.querySelectorAll('.gm-btn').forEach((b) => b.addEventListener('click', () => {
+    LS.state.splitGrowth = b.textContent;
+    document.querySelectorAll('.gm-btn').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+    dash.draw('split-g'); }));
+  dash.draw('split-g-period', (el) => { el.textContent = LS.PER[LS.state.period]; });
+  dash.draw('split-g', (el) => {
+    const N = dash.data('splitNpp'); el.replaceChildren();
+    if (N.status !== 'ok') { el.textContent = N.status === 'error' ? 'The chart could not load.' : '—'; return; }
+    const s = LS.state, g = s.splitGrowth;
+    const by = new Map(N.data.filter((r) => r.period === s.period && r.model === g).map((r) => [r.region, r]));
+    const rows = LS.REG.filter((r) => by.has(r)).map((r) => by.get(r));
+    if (!rows.length) { el.textContent = '—'; return; }
+    const W = el.clientWidth, rh = 26, m = { t: 6, r: 12, b: 28, l: 140 }, H = m.t + rh * rows.length + m.b;
+    const x = d3.scaleLinear().domain([0, 1]).range([m.l, W - m.r]);
+    const svg = d3.select(el).append('svg').attr('viewBox', [0, 0, W, H]).attr('height', H).attr('role', 'img')
+      .attr('aria-label', `Share of the spread in growth change (${g}) between models and between scenarios, by region, ${LS.PER[s.period]}`);
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(4).tickFormat(d3.format('.0%')))
+      .call((a) => { a.select('.domain').attr('stroke', 'var(--cds-chart-axis)'); a.selectAll('line').attr('stroke', 'var(--cds-chart-axis)'); });
+    const ink = (c) => { const v = getComputedStyle(el).getPropertyValue(c).trim(); return v && d3.lab(v).l < 58 ? '#ffffff' : '#191919'; };
+    const bar = svg.append('g').selectAll('g').data(rows).join('g').attr('transform', (r, i) => `translate(0,${m.t + i * rh})`);
+    bar.append('text').attr('x', m.l - 8).attr('y', rh / 2 + 3).attr('text-anchor', 'end').text((r) => LS.REGS[r.region] || r.region)
+      .attr('class', (r) => r.region === s.region ? 'lab' : null).style('font-weight', (r) => r.region === s.region ? 'var(--cds-font-weight-medium)' : null);
+    const sh = (r) => (r.model_share == null ? 50 : r.model_share) / 100;
+    bar.append('rect').attr('x', x(0)).attr('y', 3).attr('height', rh - 6).attr('width', (r) => Math.max(0, x(sh(r)) - x(0) - 1)).attr('rx', 2).attr('fill', 'var(--ls-c3)');
+    bar.append('rect').attr('x', (r) => x(sh(r)) + 1).attr('y', 3).attr('height', rh - 6).attr('width', (r) => Math.max(0, x(1) - x(sh(r)) - 1)).attr('rx', 2).attr('fill', 'var(--ls-c4)');
+    bar.filter((r) => sh(r) > 0.14).append('text').attr('x', x(0) + 6).attr('y', rh / 2 + 3).style('fill', ink('--ls-c3')).style('font-size', '10px').text((r) => r.model_share + '%');
+    bar.filter((r) => sh(r) < 0.86).append('text').attr('x', x(1) - 6).attr('y', rh / 2 + 3).attr('text-anchor', 'end').style('fill', ink('--ls-c4')).style('font-size', '10px').text((r) => (100 - r.model_share) + '%');
+    const tip = d3.select(el).append('div').attr('class', 'tip').attr('hidden', true);
+    bar.append('rect').attr('x', 0).attr('width', W).attr('height', rh).attr('fill', 'transparent')
+      .on('pointermove', (ev, r) => { const [px, py] = d3.pointer(ev, el); tip.attr('hidden', null).html('');
+        tip.append('div').style('font-weight', 'var(--cds-font-weight-medium)').style('color', 'var(--color-fg)').text(`${r.region} · ${g}, ${r.models} models`);
+        tip.append('div').text(`Mean change ${d3.format('+.1f')(r.mean_change)}%`);
+        tip.append('div').text(`Between models: ${r.model_share}% (±${r.sd_models.toFixed(1)} points)`);
+        tip.append('div').text(`Between scenarios: ${100 - r.model_share}% (±${r.sd_scenarios.toFixed(1)} points)`);
+        tip.style('left', Math.min(px + 12, W - 230) + 'px').style('top', (py - 70) + 'px'); })
+      .on('pointerleave', () => tip.attr('hidden', true));
+  });
+})();
+</script>

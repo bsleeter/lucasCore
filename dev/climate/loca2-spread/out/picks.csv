@@ -1,0 +1,51 @@
+region,role,gcm,zT,zP
+CONUS,hot-dry,AWI-CM-1-1-MR,-0.09,-2.48
+CONUS,hot-wet,CanESM5,2.13,0.07
+CONUS,warm-dry,MPI-ESM1-2-LR,-0.79,-1.57
+CONUS,warm-wet,MRI-ESM2-0,-0.54,1.32
+CONUS,middle,CNRM-ESM2-1,0.15,0.09
+Northeast,hot-dry,IPSL-CM6A-LR,1.15,-0.45
+Northeast,hot-wet,CanESM5,1.73,1.18
+Northeast,warm-dry,INM-CM4-8,-1.61,-1.35
+Northeast,warm-wet,FGOALS-g3,-1.41,0.56
+Northeast,middle,BCC-CSM2-MR,-0.03,-0.1
+Northern Rockies and Plains,hot-dry,CNRM-CM6-1,0.54,-0.88
+Northern Rockies and Plains,hot-wet,CanESM5,2.26,1.92
+Northern Rockies and Plains,warm-dry,MPI-ESM1-2-LR,-0.66,-1.86
+Northern Rockies and Plains,warm-wet,MRI-ESM2-0,-0.86,1.49
+Northern Rockies and Plains,middle,BCC-CSM2-MR,-0.1,-0.13
+Northwest,hot-dry,IPSL-CM6A-LR,0.89,-0.7
+Northwest,hot-wet,CanESM5,2.06,1.12
+Northwest,warm-dry,MPI-ESM1-2-LR,-0.81,-2.07
+Northwest,warm-wet,NorESM2-LM,-0.33,1.17
+Northwest,middle,BCC-CSM2-MR,-0.02,-0.12
+Ohio Valley,hot-dry,BCC-CSM2-MR,0.33,-1.96
+Ohio Valley,hot-wet,CNRM-ESM2-1,0.13,2.43
+Ohio Valley,warm-dry,AWI-CM-1-1-MR,-0.06,-1.96
+Ohio Valley,warm-wet,INM-CM4-8,-1.21,0.23
+Ohio Valley,middle,NorESM2-MM,-0.06,0.07
+South,hot-dry,CanESM5,1.91,-1.16
+South,hot-wet,IPSL-CM6A-LR,0.51,0.65
+South,warm-dry,AWI-CM-1-1-MR,-0.14,-2.56
+South,warm-wet,NorESM2-LM,-1.1,1.07
+South,middle,CNRM-CM6-1,0.46,-0.2
+Southeast,hot-dry,CanESM5,1.49,-0.31
+Southeast,hot-wet,IPSL-CM6A-LR,1.27,1.43
+Southeast,warm-dry,INM-CM5-0,-1.43,-0.87
+Southeast,warm-wet,MRI-ESM2-0,-0.2,1.54
+Southeast,middle,MIROC6,-0.06,-0.23
+Southwest,hot-dry,CNRM-CM6-1,0.73,-1.51
+Southwest,hot-wet,CanESM5,2.14,0.23
+Southwest,warm-dry,MPI-ESM1-2-LR,-0.78,-2.03
+Southwest,warm-wet,FGOALS-g3,-1.36,0.44
+Southwest,middle,MIROC6,0.31,-0.12
+Upper Midwest,hot-dry,AWI-CM-1-1-MR,-0.04,-1.93
+Upper Midwest,hot-wet,CanESM5,1.9,0.36
+Upper Midwest,warm-dry,MPI-ESM1-2-LR,-0.87,-1.4
+Upper Midwest,warm-wet,MRI-ESM2-0,-0.7,1.69
+Upper Midwest,middle,NorESM2-LM,0.01,-0.02
+West,hot-dry,CanESM5,2.23,-0.79
+West,hot-wet,ACCESS-CM2,0.96,1.59
+West,warm-dry,MPI-ESM1-2-LR,-0.79,-1.07
+West,warm-wet,FGOALS-g3,-1.31,1
+West,middle,AWI-CM-1-1-MR,-0.11,0.02
