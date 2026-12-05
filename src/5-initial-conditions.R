@@ -339,13 +339,18 @@ if (ao$unknown == "default" && age_map_year > y0) {
 # the centre-pixel age the unknown-age percentiles are taken from. Off by default; too few plots = not matched, and the log says so
 map_age <- src_age; fia_age <- NULL; fia_tab <- NULL; fia_pl <- NULL
 afo <- tryCatch(age_fia_options(tryCatch(read_ds("StandAgeFia"), error = function(e) data.table())), error = function(e) fail("%s", conditionMessage(e)))
+# Growth Curve Options: FIA Plot Resampling Seed (src/resample.R) - read only when the ages are matched to the plots, so a Build that
+# does not match them does not rerun this stage for a seed
+fseed <- NA_integer_
+if (afo$match) { source(pkg_file("src", "resample.R")); fseed <- tryCatch(fia_seed(read_ds("GrowthOptions", cols = "FiaResampleSeed")), error = function(e) fail("%s", conditionMessage(e)))
+  if (!is.na(fseed)) say("Stand age, FIA plots: resampled with seed %d (each plot repeated by its own draw, the same in every fit of this Build)", fseed) }
 tryCatch({
   dma <- read_data_sources("FiaDataMartFolder", optional = TRUE)$FiaDataMartFolder
   if (is.na(dma)) say("Stand age, FIA plots: no FIA DataMart Folder (Data Sources), so the age map is not compared with the plots") else {
     bx <- as.vector(ext(project(as.polygons(ext(R), crs = crs(R)), "EPSG:4269")))[c(1, 3, 2, 4)]; fia_pl <- fia_plots_box(dma, bx)
     if (nrow(fia_pl)) fia_pl <- fia_pl[!is.na(extract(P, project(as.matrix(fia_pl[, .(LON, LAT)]), from = "EPSG:4269", to = crs(P)))[[1]])]
     if (!exists("fia_forest_types")) source(pkg_file("src", "treemap.R")); ftr <- fia_forest_types(dma)
-    fia_age <- age_fia_plots(fia_pl, age_fia_conds(dma, fia_pl), y0, function(code) ftr$TYPGRPCD[match(code, ftr$VALUE)])
+    fia_age <- age_fia_plots(fia_pl, age_fia_conds(dma, fia_pl), y0, function(code) ftr$TYPGRPCD[match(code, ftr$VALUE)], seed = fseed)
     if (nrow(fia_age$plots)) say("Stand age, FIA plots: %d forest conditions with a stand age on the newest visit (%d-%d) of the plots inside the study area; median age in %d %.0f years (the age map: %.0f over the forest cells). %d more left out: their stand started after %d. Plot locations are approximate",
                                  nrow(fia_age$plots), fia_age$visits[1], fia_age$visits[2], y0, age_quantile(fia_age$plots$Age, fia_age$plots$Weight, 0.5), stats::median(map_age[fa], na.rm = TRUE), fia_age$dropped, y0) else
       say("Stand age, FIA plots: no FIA plot with a stand age inside the study area") } },

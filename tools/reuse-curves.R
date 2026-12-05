@@ -19,7 +19,7 @@
 suppressPackageStartupMessages({ library(rsyncrosim); library(data.table) })
 
 CURVE_FIT_COLS <- c("LagYears", "MinPlotsLag", "MaximumLag", "Penalty", "MinPlotsEcodivision", "MaximumAge", "MinInventoryYear", "VolumeCapQuantile",
-                    "FiaSource", "DownDeadCarbon")
+                    "FiaSource", "DownDeadCarbon", "FiaResampleSeed")   # (the seed: curves of another draw of the FIA plots are not reused, src/resample.R)
 
 # the package defaults of a sheet's columns (package.xml defaultValue), as one row
 curve_defaults <- function(pkg, sheet) {

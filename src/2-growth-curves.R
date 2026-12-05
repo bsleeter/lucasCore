@@ -36,13 +36,21 @@ site_table <- function(xc, curves, cw, eco, scl, stl) {
 # Growth Curve Options: copy the curves of another library's result scenario instead of fitting (src/growth-copy.R)
 src_choice <- if (is.null(opt$CurveSource) || is.na(opt$CurveSource)) "Fit new curves" else if (is.numeric(opt$CurveSource))
   c("Fit new curves", "Copy from another library")[opt$CurveSource] else as.character(opt$CurveSource)
+# Growth Curve Options: FIA Plot Resampling Seed (src/resample.R). Curves are copied only from a result fitted with the same seed (or,
+# with no seed here, with none): copied curves of another draw would not agree with the fits this Build makes from its own draw.
+source(pkg_file("src", "resample.R")); source(pkg_file("src", "growth-copy.R"))
+fseed <- tryCatch(fia_seed(opt), error = function(e) fail("%s", conditionMessage(e)))
+if (identical(src_choice, "Copy from another library")) { s2 <- copy_source_seed(opt)
+  if (!identical(s2, fseed)) { src_choice <- "Fit new curves"
+    say("Growth curves are fitted here, not copied: the FIA plot resampling seed is %s in this Build and %s in the source result, and curves are copied only between Builds of the same draw",
+        if (is.na(fseed)) "blank" else as.character(fseed), if (is.na(s2)) "blank" else as.character(s2)) } }
 if (identical(src_choice, "Copy from another library")) {
-  source(pkg_file("src", "growth-copy.R")); got <- copy_curves(opt)
+  got <- copy_curves(opt)
   if (site_on) {   # the multipliers against the copied curves, from this library's FIA data
     scl <- stsim_list("StateClass"); stl <- stsim_list("Stratum"); cw <- read_growth_inputs(scl)$cw
     ef <- read_data_sources("EcodivisionFile")$EcodivisionFile; eco <- st_drop_geometry(read_sf(ef))
     eco <- unique(data.table(ecodiv = as.character(eco$ecodiv), StratumId = as.integer(eco$StrtmId)))[StratumId %in% as.integer(stl$Id)]
-    fx <- fia_tables(opt, ef); xc <- carbon_data(fx$cond, fx$dist, opt)
+    fx <- fia_tables(opt, ef); xc <- fia_resample(carbon_data(fx$cond, fx$dist, opt), fseed)
     cc <- as.data.table(got$CarbonCurve)   # names, as the sheet holds them
     cc <- cc[, .(StateClassId = as.integer(scl$Id[match(StateClassId, scl$Name)]), StratumId = as.integer(stl$Id[match(StratumId, stl$Name)]), Age, TotalLive)]
     site_table(xc, cc, cw, eco, scl, stl) }
@@ -69,6 +77,8 @@ progressBar()
 # ---- data and ecodivision climate -----------------------------------------------------------------------------------
 fx <- fia_tables(opt, src$EcodivisionFile)   # Growth Curve Options: FIA Data (src/fia.R)
 x <- growth_data(fx$cond, fx$dist, opt)
+if (!is.na(fseed)) { n0 <- nrow(x); p0 <- uniqueN(x$pid); x <- fia_resample(x, fseed)
+  say("FIA plots: resampled with seed %d (each plot repeated by its own draw, the same in every fit of this Build): %d of %d plots drawn, %d plot-conditions from %d", fseed, uniqueN(x$pid), p0, nrow(x), n0) }
 say("FIA: %d plot-conditions after filters (%d plots)", nrow(x), uniqueN(x$pid))
 # (Climate Options: PRISM Grid, 800 m or 4 km; the ecodivision means are the same to two decimals)
 pres <- tryCatch(prism_pick(src$PrismFolder, prism_choice(read_ds("ClimateOptions")$PrismGrid)), error = function(e) fail("%s", conditionMessage(e))); source_note("PrismFolder", sprintf("PRISM %s grid", pres))
@@ -141,7 +151,7 @@ write_ds(cur[, .(StratumId = StratumName, StateClassId = StateClassName, Age, Me
 progressBar()
 
 # ---- live-tree carbon and CBM pools (src/carbon.R) ------------------------------------------------------------------
-xc <- carbon_data(fx$cond, fx$dist, opt)
+xc <- fia_resample(carbon_data(fx$cond, fx$dist, opt), fseed)
 xcv <- copy(xc)[, vol := c_live]   # fit_forest_type fits the column vol
 say("FIA carbon: %d plot-conditions after filters", nrow(xcv))
 t0 <- Sys.time(); cl <- makeCluster(nw)

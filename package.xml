@@ -899,6 +899,8 @@
 		<!-- src/fia.R: where the FIA condition tables come from (stages 2 and 3) -->
 		<column name="FiaSource" displayName="FIA Data" dataType="Integer" validationType="List" formula1="1:USGS condition tables (.Rds)|2:FIA DataMart (state CSVs)" defaultValue="2" isOptional="True"/>
 		<column name="DownDeadCarbon" displayName="Down Dead Carbon (FIA DataMart)" dataType="Integer" validationType="List" formula1="1:Adjusted to field measurements (state factors, as the USGS tables)|2:As in FIADB (model, unadjusted)" defaultValue="1" isOptional="True"/>
+		<!-- src/resample.R: one seeded resampling of the FIA plots for every fit of the Build (stages 2, 3 and the stand age matching of 5) -->
+		<column name="FiaResampleSeed" displayName="FIA Plot Resampling Seed (blank = the plots as sampled)" dataType="Integer" isOptional="True" validationType="WholeNumber" validationCondition="Between" formula1="1" formula2="1000000"/>
 	</dataSheet>
 
 	<dataSheet name="MerchantableVolumeCurve" displayName="Merchantable Volume Curves">
@@ -1889,6 +1891,7 @@
 		<dataSheet name="OutputStandAge" type="Output"/>
 		<dataSheet name="OutputStandAgeMap" type="Output"/>
 		<dataSheet name="StandAgeFia" type="Input"/>
+		<dataSheet name="GrowthOptions" type="Input"/>
 		<dataSheet name="OutputStandAgeDistribution" type="Output"/>
 		<dataSheet name="OutputStandAgeFia" type="Output"/>
 		<dataSheet name="ForestCoverOptions" type="Input"/>

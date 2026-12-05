@@ -22,6 +22,16 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   same time: on a Puget Lowlands copy SyncroSim could not make the job libraries for a multiprocessing run of Builds (a
   duplicate distribution type), and two console runs on one library lost each other's reads and writes. User Guide section
   3.11. The page and the tool were tried on a copy of the Puget Lowlands library.
+- **Resampled FIA plots: one seeded draw for every fit of a Build.** Growth Curve Options has a new *FIA plot resampling
+  seed* (1 to 1,000,000; blank = the plots as sampled, as before). With a seed, each FIA plot is counted zero, one or more
+  times: a Poisson draw with mean 1 set by the seed and the plot's own number (state, unit, county, plot), so a plot gets the
+  same count in every fit whatever other plots that fit reads. The growth curves, the carbon curves and shares, site
+  productivity, the dead carbon calibration, measured dead wood and snag fall, and the stand ages matched to FIA plots all use
+  the same counts (`src/resample.R`). The forest area check and the TreeMap plot lookups are not resampled. Curves are copied
+  from another library only when its result was fitted with the same seed; otherwise the Build fits its own and the log says
+  so, and `tools/reuse-curves.R` matches on the seed too. The seed is a setting an ensemble member can change (Ensemble page).
+  A Build reruns Initial Conditions for a seed only when its stand ages are matched to FIA plots. User Guide sections 3.5 and
+  3.11.
 - **Two more settings an ensemble member can change, on the Carbon Method page.** *Soil carbon target* is the gNATSGO soil
   carbon the soil decay is calibrated to, as a percentage of the mean of each ecodivision and forest type (25 to 200, blank =
   100): gNATSGO states no error for a mean, so a member with 80 or 120 is an assumed range. *Spin-up fire return interval* is

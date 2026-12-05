@@ -127,7 +127,8 @@ age_fia_conds <- function(dm, plots) {
 # group_of: FORTYPCD -> forest type group code. The newest visit of each plot; a forest condition with a stand age; its age moved to
 # the start year (STDAGE - (INVYR - y0)). A stand that started after the start year says nothing of what stood there then: left
 # out and counted. Returns list(plots = data.table(Age, Weight, Group), dropped, visits = c(from, to))
-age_fia_plots <- function(plots, conds, y0, group_of = function(code) code) {
+# seed: Growth Curve Options' FIA plot resampling seed (src/resample.R); NA = the plots as sampled.
+age_fia_plots <- function(plots, conds, y0, group_of = function(code) code, seed = NA) {
   none <- list(plots = data.table::data.table(Age = numeric(), Weight = numeric(), Group = integer()), dropped = 0L, visits = c(NA_integer_, NA_integer_))
   if (!nrow(plots) || !nrow(conds)) return(none)
   p <- data.table::as.data.table(plots)[INVYR < 9999][order(-INVYR)]; p <- p[!duplicated(p[, .(STATECD, UNITCD, COUNTYCD, PLOT)])]
@@ -135,6 +136,7 @@ age_fia_plots <- function(plots, conds, y0, group_of = function(code) code) {
   if (!nrow(cd)) return(none)
   cd[, yr := p$INVYR[match(PLT_CN, p$CN)]][, a0 := STDAGE - (yr - y0)]
   keep <- cd[a0 >= 1]
+  if (!is.na(seed)) { i <- match(keep$PLT_CN, p$CN); keep[, pid := fia_pid(p$STATECD[i], p$UNITCD[i], p$COUNTYCD[i], p$PLOT[i])]; keep <- fia_resample(keep, seed) }
   list(plots = keep[, .(Age = as.numeric(a0), Weight = as.numeric(CONDPROP_UNADJ), Group = as.integer(group_of(FORTYPCD)))], dropped = nrow(cd) - nrow(keep), visits = range(cd$yr)) }
 
 # a weighted quantile function of the plots' ages: p in 0-1 -> age (straight lines between the plots' mid-ranks)

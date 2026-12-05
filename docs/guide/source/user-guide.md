@@ -674,6 +674,7 @@ From lucasCore 1.9 the page starts with **PRISM grid**: **800 m** (default) or *
 2. **Fit new curves** (default): stage 2 fits merchantable volume and live-tree carbon curves to FIA for every ecodivision and forest type in CONUS, about 13 minutes. One fit can serve many Builds. P26 fits its own.
 3. **Copy from another library**: reuse the curves of a library fitted with the same forest type classes. Set **Source library** (Browse...) and, optionally, the **Result scenario Id** (blank = the newest result in that library with curves). Takes seconds; remove stage 2 from the pipeline.
 4. **FIA data**: where the FIA plot conditions come from. **USGS condition tables** reads the two summary tables (FIA Carbon Summary and FIA Disturbance Summary in Data Sources); **FIA DataMart** derives the same fields from the raw FIA tables of all states (FIA CONUS in Data Sources), and reproduced the USGS curves within 1% in testing. Here FIA DataMart: it needs only FIA CONUS, which the dead wood calibration reads anyway (section 3.7). Leave **Down dead carbon** at *Adjusted to field measurements by state*, and the fitting settings at their defaults.
+5. **FIA plot resampling**: leave **Seed** blank for a single Build; the fits then use the plots as sampled. The seed is for an ensemble of Builds (section 3.11). FIA plots are a sample of the forest, so every fit to them has sampling error. With a seed (a whole number from 1 to 1,000,000), each plot is counted zero, one or more times, by a draw set by the seed and the plot's own number, and every fit of the Build uses the same counts: the growth curves, the carbon curves and shares, site productivity, the dead wood and snag calibration (section 3.7), and the stand ages matched to FIA plots. Builds that differ only in the seed show how much the sample matters. Curves are copied from another library only when its result was fitted with the same seed; otherwise the Build fits its own, and the run log says so.
 
 The **Fitting settings** apply only when fitting; leave them at their defaults.
 
@@ -1016,6 +1017,9 @@ From lucasCore 2.6 a Build can list other credible ways to start the model, and 
 | Soil organic carbon method | Carbon Method |
 | Soil carbon target (percent of the gNATSGO mean) | Carbon Method |
 | Spin-up fire return interval | Carbon Method |
+| FIA plot resampling seed | Growth Curve Options |
+
+The **FIA plot resampling seed** is the one setting that changes no choice: members that differ only in the seed are fitted to different draws of the same FIA plots (section 3.5), and their spread is the sampling error of the plots. A member with a seed fits its own growth curves, so it takes about 13 minutes longer than a member that copies them; two members with the same seed share one fit.
 
 **Making the member Builds.** The page only holds the list. The member Builds are made from it by a tool, run with Studio closed and no run active in the library:
 

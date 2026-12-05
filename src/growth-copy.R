@@ -12,6 +12,16 @@
 # =============================================================================
 COPY_SHEETS <- c("MerchantableVolumeCurve", "CarbonCurve", "OutputGrowthParameter", "OutputCarbonParameter")
 
+# the FIA plot resampling seed the source result's curves were fitted with (its Growth Curve Options; src/resample.R); NA = none, and
+# also when the source cannot be read (copy_curves then says why)
+copy_source_seed <- function(opt) tryCatch({
+  lp <- normalizePath(opt$CurveLibrary, winslash = "/", mustWork = TRUE)
+  con <- DBI::dbConnect(RSQLite::SQLite(), lp, flags = RSQLite::SQLITE_RO); on.exit(DBI::dbDisconnect(con), add = TRUE)
+  sid <- opt$CurveScenarioId; if (is.null(sid) || is.na(sid)) sid <- max(DBI::dbGetQuery(con, "SELECT DISTINCT ScenarioId FROM lucasCore_OutputGrowthParameter")$ScenarioId)
+  if (!"FiaResampleSeed" %in% DBI::dbListFields(con, "lucasCore_GrowthOptions")) return(NA_integer_)
+  v <- DBI::dbGetQuery(con, sprintf("SELECT FiaResampleSeed FROM lucasCore_GrowthOptions WHERE ScenarioId = %d", as.integer(sid)))$FiaResampleSeed
+  if (!length(v) || is.na(v[1])) NA_integer_ else as.integer(v[1]) }, error = function(e) NA_integer_)
+
 copy_curves <- function(opt) {
   lp <- opt$CurveLibrary
   if (is.null(lp) || is.na(lp) || !nzchar(lp)) fail("Growth Curve Options: Copy from another library needs a Source Library (.ssim path)")

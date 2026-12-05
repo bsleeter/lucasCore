@@ -191,7 +191,9 @@ if (length(wopt$changed) || any(wtg$Source == "scenario")) say("Wetland Methane:
 cells[, ch4_target := wtg[is.na(Region), Target][match(StateClass, wtg[is.na(Region), StateClassId])]][is.na(ch4_target), ch4_target := 0]
 if (any(cells$burial_rate > 0)) say("Burial (BG Slow -> Deep Soil): %s", paste(cells[burial_rate > 0, sprintf("%s %s %.5f/yr", Stratum, sub("^Wetland: ", "", StateClass), burial_rate)], collapse = "; "))
 fx <- fia_tables(gopt, src$EcodivisionFile)   # Growth Curve Options: FIA Data (src/fia.R)
-dat <- fia_dom_data(fx$cond, fx$dist, gopt, cw); rm(fx)
+source(pkg_file("src", "resample.R")); fseed <- tryCatch(fia_seed(gopt), error = function(e) fail("%s", conditionMessage(e)))   # Growth Curve Options: FIA Plot Resampling Seed
+if (!is.na(fseed)) say("FIA plots: resampled with seed %d (each plot repeated by its own draw, the same in every fit of this Build)", fseed)
+dat <- fia_dom_data(fx$cond, fx$dist, gopt, cw, fseed); rm(fx)
 cells[, plots := dat$obs[, .(n = sum(n)), by = .(sc, ecodiv)][cells, on = c("sc", "ecodiv"), n]][is.na(plots), plots := 0L]
 # the study area: calibrate and write flows only for its ecodivisions (every forest type in them, so a cell that changes type during a
 # run still has flows). Each ecodivision x type is calibrated on its own FIA plots, so these values are the same as a CONUS build's;
@@ -290,7 +292,7 @@ invisible(parallel::clusterEvalQ(cl, { library(data.table); for (f in c("flows.R
 dw <- NULL
 if (dom_mode == 4L) {
   dmf <- tryCatch(read_data_sources("FiaDataMartFolder")$FiaDataMartFolder, error = function(e) NA_character_)
-  if (length(dmf) && !is.na(dmf) && nzchar(dmf) && dir.exists(dmf)) dw <- fia_dead_wood(dmf, fia_datamart(dmf, src$EcodivisionFile))
+  if (length(dmf) && !is.na(dmf) && nzchar(dmf) && dir.exists(dmf)) { fbase <- fia_datamart(dmf, src$EcodivisionFile); dw <- fia_resample_dw(fia_dead_wood(dmf, fbase), fbase$cond, fseed); rm(fbase) }
   if (is.null(dw)) fail("Carbon Method: FIA measured dead wood needs the FIA DataMart Folder (Data Sources) with the <ST>_COND_DWM_CALC.csv tables - set it, or choose CBM defaults")
 }
 fc <- ft <- list(); red <- numeric()

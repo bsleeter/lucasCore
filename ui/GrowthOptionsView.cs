@@ -23,7 +23,7 @@ namespace lucasCoreUI
         private readonly Button m_browse = new Button { Text = "Browse...", AutoSize = true, Margin = new Padding(3, 2, 12, 3) };
         private readonly TextBox m_scenario = Box(70);
         private readonly Label m_libState = new Label { AutoSize = true, ForeColor = SystemColors.GrayText, Margin = new Padding(3, 4, 3, 3) };
-        private readonly TextBox m_lag = Box(70), m_minPlotsLag = Box(70), m_maxLag = Box(70), m_penalty = Box(70), m_minPlotsEco = Box(70), m_maxAge = Box(70), m_minYear = Box(70), m_cap = Box(70);
+        private readonly TextBox m_lag = Box(70), m_minPlotsLag = Box(70), m_maxLag = Box(70), m_penalty = Box(70), m_minPlotsEco = Box(70), m_maxAge = Box(70), m_minYear = Box(70), m_cap = Box(70), m_seed = Box(70);
         private GroupBox m_gCopy, m_gFit, m_gFia;
 
         public GrowthOptionsView()
@@ -73,6 +73,14 @@ namespace lucasCoreUI
             FormRow(fit, "Volume outlier cap (quantile):", m_cap, "Within each forest type group.");
             m_gFit = Group("Fitting settings", fit);
             AddGroup(m_gFit);
+
+            // src/resample.R: one seeded resampling of the FIA plots for every fit of the Build (uncertainty plan, work package 3)
+            var rs = Column();
+            var rr = Row();
+            rr.Controls.Add(Caption("Seed:")); rr.Controls.Add(m_seed); rr.Controls.Add(Note("Blank = the plots as sampled (the package default). A whole number from 1 to 1,000,000."));
+            rs.Controls.Add(rr);
+            rs.Controls.Add(Wrapped("For an ensemble of Builds. FIA plots are a sample of the forest, so a fit to them has sampling error. With a seed, each plot is counted zero, one or more times, by a draw set by the seed and the plot's number, and every fit of the Build uses the same counts: the growth curves, the carbon shares, site productivity, the dead wood and snag calibration, and the stand ages matched to FIA plots. Builds that differ only in the seed show how much the sample matters. Curves are copied from another library only when it was fitted with the same seed; otherwise this Build fits its own (about 13 minutes).", 640));
+            AddGroup(Group("FIA plot resampling", rs));
             EndGroups();
 
             m_browse.Click += OnBrowse;
@@ -93,6 +101,7 @@ namespace lucasCoreUI
             this.SetTextBoxBinding(m_maxAge, "MaximumAge");
             this.SetTextBoxBinding(m_minYear, "MinInventoryYear");
             this.SetTextBoxBinding(m_cap, "VolumeCapQuantile");
+            this.SetTextBoxBinding(m_seed, "FiaResampleSeed");
             RefreshControls();
         }
 

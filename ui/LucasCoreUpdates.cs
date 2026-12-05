@@ -533,12 +533,13 @@ namespace lucasCoreUI
         // carbon target as a percentage of the gNATSGO mean and the fire the spin-up return interval counts (blank = as before); and the
         // replacement and mixed-severity interval beside the replacement interval in the Spin-up Return Intervals of a Build. The Ensemble
         // page sheet is a new table, which SyncroSim adds by itself. No apostrophe in the description --------------------------------
-        [Update(2.6, "lucasCore 2.6: the Build ensemble - the soil carbon target percentage and the spin-up fire return interval choice on the Carbon Method page, and the replacement and mixed-severity interval of the Spin-up Return Intervals")]
+        [Update(2.6, "lucasCore 2.6: the Build ensemble - the soil carbon target percentage and the spin-up fire return interval choice on the Carbon Method page, and the replacement and mixed-severity interval of the Spin-up Return Intervals, and the FIA plot resampling seed on the Growth Curve Options page")]
         public static void Update_2_600(DataStore store)
         {
             AddColumn(store, "lucasCore_CarbonOptions", "SoilTargetPercent", "DOUBLE");
             AddColumn(store, "lucasCore_CarbonOptions", "SpinupFireInterval", "INTEGER");
             AddColumn(store, "lucasCore_OutputReturnInterval", "ReturnIntervalMixed", "INTEGER");
+            AddColumn(store, "lucasCore_GrowthOptions", "FiaResampleSeed", "INTEGER");   // (src/resample.R: blank = the plots as sampled, as before)
         }
 
         // ---- 1.5 (wetland methane, 2026-11): wetland classes release part of what their soil and litter emit as CH4 (src/flows.R,

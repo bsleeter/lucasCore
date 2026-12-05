@@ -16,11 +16,12 @@ CAL_BANDS <- c(0, 10, 20, 40, 60, 80, 100, 150, 300)
 CAL_POOLS <- c("standing_dead", "down_dead", "litter")
 
 # FIA dead carbon per state class x ecodivision x age band (each class uses the plots of its FIA group set)
-fia_dom_data <- function(cond_file, dist_file, opt, cw) {
+fia_dom_data <- function(cond_file, dist_file, opt, cw, seed = NA) {   # seed: the FIA plot resampling seed (src/resample.R); NA = the plots as sampled
   x <- data.table::as.data.table(if (is.character(cond_file)) readRDS(cond_file) else cond_file); d <- data.table::as.data.table(if (is.character(dist_file)) readRDS(dist_file) else dist_file)   # a table, or the USGS .Rds file
   x <- merge(x, d, by = c("plt_cn", "condid"))
   x <- x[dstrbcd1 %in% 0 & trtcd1 %in% 0 & !is.na(stdage) & stdage >= 1 & stdage <= max(CAL_BANDS) & invyr >= opt$MinInventoryYear]
   x[, pid := sprintf("%02d-%d-%03d-%05d", statecd, unitcd, countycd, plot)]; data.table::setorder(x, pid, condid, -invyr); x <- x[!duplicated(paste(pid, condid))]
+  if (!is.na(seed)) x <- fia_resample(x, seed)
   f <- 2.2417
   x[, `:=`(standing_dead = c_ag_standing_dead_trees_short_tons_per_acre * f, down_dead = c_down_dead_tons_per_acre * f,
            litter = c_litter_tons_per_acre * f, ecodiv = as.character(ecodiv))]
