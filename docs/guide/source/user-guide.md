@@ -1057,6 +1057,8 @@ It takes the newest finished result of the Build and of each member and prints o
 | Dead wood CBM defaults | 446.4 | 61.0 | 52.2 | 123.3 | 70.9 |
 | Spread (% of the Build) | 9.1 | 121.5 | 4.4 | 1.4 | 127.5 |
 
+**The record of a member.** The model record of a member's result (Appendix B) says in its supplemental information which member it is, the Build scenario it was copied from, and each setting changed, from what, to what. The record of the Build itself names the members on its Ensemble page.
+
 **Limits.** The members are made by the tool, not from Studio. The ensemble covers the starting conditions only: nothing yet runs the historical period for each member, and the report covers the starting conditions, not a run's results. The contents of the standard set are not final.
 
 ## 4. Running the Build

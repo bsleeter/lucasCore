@@ -20,6 +20,11 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   same time: on a Puget Lowlands copy SyncroSim could not make the job libraries for a multiprocessing run of Builds (a
   duplicate distribution type), and two console runs on one library lost each other's reads and writes. User Guide section
   3.11. The page and the tool were tried on a copy of the Puget Lowlands library.
+- **A member Build's model record says what it is a member of.** The record of a member's result (stage 16, `tools/model-record.R`)
+  adds to its supplemental information the member's name, the Build scenario it was copied from, the date, and each setting
+  changed, from what, to what. The record of the Build an ensemble is defined on names its members. A Build outside any ensemble
+  is unchanged. No seed is recorded yet: no Build stage draws anything until the FIA plots are resampled (work package 3).
+  `md_ensemble_note` in `src/metadata-record.R`, `tests/unit-metadata-record.R`.
 - **A report puts the Builds of an ensemble side by side.** `tools/ensemble-report.R` reads the newest finished result of a Build
   and of each member Build and prints one line for each: starting carbon in all and by pool, forest area, forest mean age (from
   the result's final age map) and the forest's mean carbon per hectare, then the lowest, the highest and the spread as a

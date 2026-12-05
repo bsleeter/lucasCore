@@ -83,7 +83,11 @@ md_build_facts <- function(lib, sid) {
 
   # a study area from the user's own boundary file (stage 1 keeps its outline with the result): its name stands for the units
   bd <- ds("lucasCore_OutputStudyBoundary"); if (!nrow(bd) || !"Name" %in% names(bd) || is.na(bd$Name[1])) bd <- NULL
-  list(lib = basename(lib), result_id = sid, result_name = me$Name, parent_id = me$ParentId, boundary = bd,
+  # the Build's place in an ensemble: a member's description (kept on the scenario it was run from; the result has a copy), and the
+  # member list of a Build that defines one (a library made before the Ensemble page has no such sheet: no rows)
+  desc <- tryCatch(rsyncrosim::description(S), error = function(e) NA_character_); desc <- paste(desc[nzchar(trimws(desc))], collapse = " ")
+  em <- ds("lucasCore_EnsembleMember"); em <- if (nrow(em) && "Member" %in% names(em)) em$Member else character()
+  list(lib = basename(lib), result_id = sid, result_name = me$Name, parent_id = me$ParentId, boundary = bd, description = desc, ensemble_members = em,
        build = as.list(ds("lucasCore_BuildOptions")[1]), study_area = if (is.null(bd)) ds("lucasCore_StudyArea")$UnitId else as.character(bd$Name[1]),
        validation = ds("lucasCore_OutputValidation"), sources_used = ds("lucasCore_OutputDataSources"), log = log,
        state_classes = sc_cls[, .(Id, Name, Description = if ("Description" %in% names(sc_cls)) Description else NA_character_)],
@@ -153,6 +157,20 @@ md_source <- function(cit, column, accessed, contribution, by_hand = FALSE) {
        typesrc = "Online", time = c1$PubDate, current = "publication date", contribution = contribution)
 }
 
+# A Build's place in a Build ensemble (to-do 1; src/ensemble.R), as sentences for the record's supplemental information.
+#   description  the Build scenario's description: tools/new-ensemble.R writes a member's there (ens_describe), naming the Build it
+#                was copied from and each setting changed, from what, to what
+#   members      the member names on the Build's own Ensemble page (the Build an ensemble is defined on)
+# Neither: "" (a Build outside any ensemble).
+md_ensemble_note <- function(description = NULL, members = NULL) {
+  d <- if (length(description)) as.character(description[1]) else NA_character_; out <- character()
+  m <- if (is.na(d)) character() else regmatches(d, regexec("^Ensemble member '(.*?)' of the Build '(.*?)' \\[([0-9]+)\\], made by [^ ]+ on ([^.]+)\\.\\s*A copy of that Build with (.*)\\.\\s*$", d, perl = TRUE))[[1]]   # (SyncroSim hands the text back with the space after a sentence dropped)
+  if (length(m) == 6) out <- c(out, sprintf("This Build is the member \"%s\" of a Build ensemble for uncertainty in the starting conditions: a copy, made on %s, of the Build scenario \"%s\" (id %s) that differs from it only in these settings: %s.", m[2], m[5], m[3], m[4], m[6]))
+  members <- unique(trimws(as.character(members))); members <- members[!is.na(members) & nzchar(members)]
+  if (length(members)) out <- c(out, sprintf("This Build defines a Build ensemble for uncertainty in the starting conditions, of %d Builds with itself: %s. Each member is a Build scenario of its own with its own record.",
+                                             length(members) + 1L, paste(sprintf("\"%s\"", members), collapse = ", ")))
+  paste(out, collapse = " ") }
+
 md_model_content <- function(facts, dir, info = NULL) {
   def <- md_apply_info(md_record_defaults(dir), info); D <- function(f) def[Field == f, Value][1]
   draft <- character(); notes <- character()
@@ -183,6 +201,7 @@ md_model_content <- function(facts, dir, info = NULL) {
   stage_names <- vapply(lg$stages, `[[`, "", "name")
   supplinf <- sprintf("Built as the result scenario \"%s\" (id %s) of the SyncroSim library \"%s\", stages %s. Total build time %s.",
                       facts$result_name, facts$result_id, facts$lib, paste(stage_names, collapse = "; "), lg$total %||% "not recorded")
+  ens <- md_ensemble_note(facts$description, facts$ensemble_members); if (nzchar(ens)) supplinf <- paste(supplinf, ens)
 
   kw <- md_keywords(dir)
   theme <- lapply(unique(kw$Thesaurus), function(t) list(thesaurus = t, keys = kw[Thesaurus == t, Term]))
