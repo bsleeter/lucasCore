@@ -112,3 +112,32 @@ ens_scenario_name <- function(build, member) sprintf("%s [%s]", build, member)
 ens_describe <- function(member, build, build_id) gsub('"', "'", fixed = TRUE, paste0(
   sprintf("Ensemble member '%s' of the Build '%s' [%s], made by tools/new-ensemble.R on %s. A copy of that Build with ", member$name, build, build_id, format(Sys.Date(), "%d %B %Y")),
   paste(sprintf("%s: %s (the Build has %s)", member$changes$Label, member$changes$ValueLabel, member$changes$FromLabel), collapse = "; "), "."))
+
+# ---- reporting across the members (tools/ensemble-report.R) --------------------------------------------------------------------
+# What one Build result starts the model with, from its summary sheets:
+#   stock    Initial Stock Summary rows (StateClassId, Cells, Live, Dom, Soil: means in Mg C/ha)
+#   ages     State Class Summary rows (StateClassId, Cells, MeanAge)
+#   classes  the project's state classes (StateClassId, Name); forest is the classes named "Forest: ..."
+#   cell_ha  the area of a cell in hectares
+ENS_MEASURES <- c(TotalTg = "Starting carbon (Tg C)", LiveTg = "Live (Tg C)", DomTg = "Dead organic matter (Tg C)", SoilTg = "Soil (Tg C)",
+                  ForestKm2 = "Forest (km2)", ForestAge = "Forest mean age (yr)", ForestLive = "Forest live (Mg C/ha)",
+                  ForestDom = "Forest dead organic matter (Mg C/ha)", ForestSoil = "Forest soil (Mg C/ha)")
+ens_measures <- function(stock, ages, classes, cell_ha) {
+  stock <- as.data.frame(stock); ages <- as.data.frame(ages); classes <- as.data.frame(classes)
+  if (!nrow(stock)) ens_fail("the result has no Initial Stock Summary")
+  forest <- classes$StateClassId[grepl("^Forest:", classes$Name)]
+  tg <- function(col) sum(stock$Cells * stock[[col]]) * cell_ha / 1e6
+  wm <- function(x, w) if (length(w) && sum(w) > 0) sum(x * w) / sum(w) else NA_real_
+  f <- stock$StateClassId %in% forest; fa <- ages$StateClassId %in% forest
+  c(TotalTg = tg("Live") + tg("Dom") + tg("Soil"), LiveTg = tg("Live"), DomTg = tg("Dom"), SoilTg = tg("Soil"),
+    ForestKm2 = sum(stock$Cells[f]) * cell_ha / 100, ForestAge = wm(ages$MeanAge[fa], ages$Cells[fa]),
+    ForestLive = wm(stock$Live[f], stock$Cells[f]), ForestDom = wm(stock$Dom[f], stock$Cells[f]), ForestSoil = wm(stock$Soil[f], stock$Cells[f])) }
+
+# members: a named list of ens_measures() vectors, the Build itself first. Returns one row per member, then the lowest and highest
+# of each measure and the spread (highest less lowest) as a percentage of the Build's value.
+ens_report <- function(members) {
+  if (length(members) < 1) ens_fail("no Build of the ensemble has a finished result")
+  m <- do.call(rbind, lapply(members, function(v) v[names(ENS_MEASURES)])); rownames(m) <- NULL
+  lo <- apply(m, 2, min, na.rm = TRUE); hi <- apply(m, 2, max, na.rm = TRUE)
+  out <- data.frame(Member = c(names(members), "Lowest", "Highest", "Spread (% of the Build)"), rbind(m, lo, hi, ifelse(m[1, ] == 0, NA, 100 * (hi - lo) / m[1, ])),
+                    check.names = FALSE, stringsAsFactors = FALSE); rownames(out) <- NULL; out }

@@ -1044,7 +1044,22 @@ On a Puget Lowlands test at 150 m the Build took 88 minutes. The member with CBM
 | Dead wood CBM defaults | Carbon Flows, Initial Stocks, Initial Stock Maps | 0.45 Pg C; forest dead organic matter 68 Mg C/ha |
 | Unknown age 90th percentile | Initial Conditions, Carbon Flows, Historical Transitions, Initial Stock Maps | 0.41 Pg C; forest live 118 Mg C/ha |
 
-**Limits.** The members are made by the tool, not from Studio. The ensemble covers the starting conditions only: nothing yet runs the historical period for each member or combines their results. The contents of the standard set are not final.
+**Comparing them.** A second tool puts the Builds of the ensemble side by side. It only reads the library:
+
+```
+Rscript tools/ensemble-report.R <library.ssim> --build=<id of the Build scenario> --out=<file.csv>
+```
+
+It takes the newest finished result of the Build and of each member and prints one line for each, then the lowest, the highest, and the spread as a percentage of the Build's value. A member with no finished result is named and left out. Forest here is the classes named *Forest*, so forested wetland is not in the forest columns. Forest mean age is read from each result's final age map.
+
+| Build (Puget Lowlands, 150 m) | Starting carbon (Tg C) | Dead organic matter (Tg C) | Forest mean age (yr) | Forest live (Mg C/ha) | Forest dead organic matter (Mg C/ha) |
+| --- | --- | --- | --- | --- | --- |
+| The Build | 409.0 | 27.5 | 52.2 | 123.3 | 31.2 |
+| Unknown age 90th percentile | 410.5 | 27.8 | 54.4 | 125.1 | 31.5 |
+| Dead wood CBM defaults | 446.4 | 61.0 | 52.2 | 123.3 | 70.9 |
+| Spread (% of the Build) | 9.1 | 121.5 | 4.4 | 1.4 | 127.5 |
+
+**Limits.** The members are made by the tool, not from Studio. The ensemble covers the starting conditions only: nothing yet runs the historical period for each member, and the report covers the starting conditions, not a run's results. The contents of the standard set are not final.
 
 ## 4. Running the Build
 

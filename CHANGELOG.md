@@ -20,6 +20,12 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   same time: on a Puget Lowlands copy SyncroSim could not make the job libraries for a multiprocessing run of Builds (a
   duplicate distribution type), and two console runs on one library lost each other's reads and writes. User Guide section
   3.11. The page and the tool were tried on a copy of the Puget Lowlands library.
+- **A report puts the Builds of an ensemble side by side.** `tools/ensemble-report.R` reads the newest finished result of a Build
+  and of each member Build and prints one line for each: starting carbon in all and by pool, forest area, forest mean age (from
+  the result's final age map) and the forest's mean carbon per hectare, then the lowest, the highest and the spread as a
+  percentage of the Build's value. It only reads the library, and `--out` writes the table as a CSV. On the Puget Lowlands copy,
+  three Builds spread 9% in starting carbon and 121% in dead organic matter. `ens_measures` and `ens_report` in `src/ensemble.R`,
+  `tests/unit-ensemble.R`.
 
 ### Changed
 

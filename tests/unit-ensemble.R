@@ -72,4 +72,20 @@ expect("standard set: members the list already has are left alone", !"Forest typ
 expect("standard set: every list setting's every offered choice is a member", all(vapply(which(S$Type == "list" & S$Key != "SoilCarbonModel"), function(i) {
   x <- utils::read.csv(file.path(pkg, "defaults", "ensemble", "standard-set.csv"), stringsAsFactors = FALSE); all(S$choices[[i]]$code %in% x$Value[x$Setting == S$Key[i]]) }, TRUE)))
 
+# ---- the report across members (ens_measures, ens_report; tools/ensemble-report.R) ----
+cl <- data.frame(StateClassId = 1:3, Name = c("Forest: Douglas-fir Group", "Forest: Alder/Maple Group", "Water: All"), stringsAsFactors = FALSE)
+st <- data.frame(StateClassId = 1:3, Cells = c(100, 300, 600), Live = c(200, 100, 0), Dom = c(40, 20, 0), Soil = c(150, 100, 50))
+ag <- data.frame(StateClassId = 1:3, Cells = c(100, 300, 600), MeanAge = c(80, 40, 0))
+m1 <- ens_measures(st, ag, cl, cell_ha = 2.25)
+expect("report: carbon by pool is cells x mean x cell area, in Tg", isTRUE(all.equal(unname(m1[c("LiveTg", "DomTg", "SoilTg")]), c(50000, 10000, 75000) * 2.25 / 1e6)))
+expect("report: the total is the three pools", isTRUE(all.equal(unname(m1["TotalTg"]), sum(m1[c("LiveTg", "DomTg", "SoilTg")]))))
+expect("report: forest is the classes named Forest, its area in km2", isTRUE(all.equal(unname(m1["ForestKm2"]), 400 * 2.25 / 100)))
+expect("report: forest means are weighted by cells", isTRUE(all.equal(unname(m1[c("ForestAge", "ForestLive", "ForestDom", "ForestSoil")]), c(50, 125, 25, 112.5))))
+expect("report: a result with no age maps has a blank forest age and the rest", is.na(ens_measures(st, ag[0, ], cl, 2.25)["ForestAge"]) && !is.na(ens_measures(st, ag[0, ], cl, 2.25)["ForestLive"]))
+expect("report: a result with no stock summary stops", says(ens_measures(st[0, ], ag, cl, 2.25), "Initial Stock Summary"))
+st2 <- st; st2$Dom <- st$Dom * 2; m2 <- ens_measures(st2, ag, cl, 2.25); rp <- ens_report(list("Build (the Build)" = m1, "Dead wood" = m2))
+expect("report: one row per member, then lowest, highest and spread", identical(rp$Member, c("Build (the Build)", "Dead wood", "Lowest", "Highest", "Spread (% of the Build)")))
+expect("report: the spread is highest less lowest as a percentage of the Build", isTRUE(all.equal(rp$DomTg[5], 100)) && isTRUE(all.equal(rp$LiveTg[5], 0)))
+expect("report: every measure has a heading", identical(names(rp)[-1], names(ENS_MEASURES)))
+
 cat(sprintf("\n%d passed, %d failed\n", ok, bad)); if (bad) quit(status = 1)
