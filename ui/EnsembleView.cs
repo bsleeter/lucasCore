@@ -6,7 +6,9 @@
 // a setting on the card makes it one of the member's changes; putting it back to the Build's value takes it out again. So a user sees
 // every setting that is available while changing only one (user 2026-12-04, after a first layout of one line per changed setting whose
 // notes did not line up). Columns have fixed widths; a setting's note is its tooltip and shows under the card's settings when the
-// setting has the focus. Add the standard set fills in defaults/ensemble/standard-set.csv: one member per alternative of each setting.
+// setting has the focus. Add this set fills in the members of a named set of defaults/ensemble/member-sets.csv (Forest age is the
+// first: the alternatives of each setting that changes stand age), so an ensemble is put together one source of uncertainty at a time
+// (user 2026-12-05).
 // The sheet (lucasCore_EnsembleMember) holds only the changes, one row per member and setting (Member, Setting, Value); a member with
 // no change yet is one row with no setting. The settings are defaults/ensemble/settings.csv, and their choices and ranges are read from
 // package.xml, as src/ensemble.R reads them. tools/new-ensemble.R makes one Build scenario per member from the sheet, and checks the
@@ -56,7 +58,9 @@ namespace lucasCoreUI
         private const int W_LABEL = 290, W_VALUE = 330, W_MARK = 330;
         private readonly FlowLayoutPanel m_cards = new FlowLayoutPanel { AutoSize = true, WrapContents = false, FlowDirection = FlowDirection.TopDown, Margin = new Padding(0, 6, 0, 3) };
         private readonly Button m_add = new Button { Text = "Add a member", AutoSize = true, Margin = new Padding(3, 6, 3, 3) };
-        private readonly Button m_standard = new Button { Text = "Add the standard set", AutoSize = true, Margin = new Padding(3, 6, 3, 3) };
+        private readonly Button m_standard = new Button { Text = "Add this set", AutoSize = true, Margin = new Padding(3, 6, 3, 3) };
+        private readonly ComboBox m_sets = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200, Margin = new Padding(18, 8, 3, 3) };
+        private List<string[]> m_setRows = new List<string[]>();   // member-sets.csv: Set, Member, Setting, Value
         private readonly Label m_state = new Label { AutoSize = true, MaximumSize = new Size(900, 0), ForeColor = SystemColors.GrayText, Margin = new Padding(3, 6, 3, 3) };
         private readonly ToolTip m_tip = new ToolTip { AutoPopDelay = 30000 };
         private List<Setting> m_settings = new List<Setting>();
@@ -81,8 +85,8 @@ namespace lucasCoreUI
             this.SuspendLayout();
             var c = Column();
             c.Controls.Add(Note("An ensemble is a set of Builds of this study area that each start the model a different, defensible way: another stand age map, forest type map, forest threshold or carbon method. Runs of every member then give each reported number a range from the starting conditions. Each member below is a copy of this Build with one or more settings changed. Show settings lists every setting a member may change, filled in with what this Build has: change the ones the member should differ in and leave the rest. This Build is the central member; it is not listed."));
-            c.Controls.Add(Note("Add the standard set makes one member for each alternative of each setting, with every other setting as this Build has it. The page only holds the list. The member Builds are made from it by tools/new-ensemble.R. A member Build copies every stage its change does not reach from this Build's result, so run this Build first."));
-            var r = Row(); r.Controls.Add(m_add); r.Controls.Add(m_standard); c.Controls.Add(r);
+            c.Controls.Add(Note("A set is a group of members for one source of uncertainty. Forest age has a member for each alternative of the settings that change stand age: the stand age map, matching ages to FIA plots, and the age given to stands with no known age. Choose a set and Add this set: it adds the members this Build does not already have, with every other setting as this Build has it. The page only holds the list. The member Builds are made from it by tools/new-ensemble.R. A member Build copies every stage its change does not reach from this Build's result, so run this Build first."));
+            var r = Row(); r.Controls.Add(m_add); r.Controls.Add(m_sets); r.Controls.Add(m_standard); c.Controls.Add(r);
             c.Controls.Add(m_cards);
             c.Controls.Add(m_state);
             AddGroup(Group("Ensemble members", c));
@@ -95,7 +99,7 @@ namespace lucasCoreUI
         public override void LoadDataFeed(DataFeed dataFeed)
         {
             base.LoadDataFeed(dataFeed);
-            LoadSettings();
+            LoadSettings(); LoadSets();
             RefreshControls();
         }
 
@@ -212,17 +216,31 @@ namespace lucasCoreUI
             int n = names.Count + 1; while (names.Contains("Member " + n)) n++;
             AddRow("Member " + n, null, double.NaN); m_open.Add("Member " + n); RefreshControls();
         }
-        // defaults/ensemble/standard-set.csv: its members this list does not have, each with the lines that differ from this Build
-        private void AddStandard()
+        // defaults/ensemble/member-sets.csv (Set, Member, Setting, Value): the sets offered, in the order of the file
+        private void LoadSets()
         {
+            m_setRows = new List<string[]>(); m_sets.Items.Clear();
             try
             {
-                List<string[]> csv = Defaults.ReadCsv(Defaults.PackageFile("defaults", "ensemble", "standard-set.csv"));
+                List<string[]> all = Defaults.ReadCsv(Defaults.PackageFile("defaults", "ensemble", "member-sets.csv"));
+                m_setRows = all.Skip(1).Where(r => r.Length >= 4 && r[0].Trim().Length > 0 && r[1].Trim().Length > 0).ToList();
+                foreach (string name in m_setRows.Select(r => r[0].Trim()).Distinct()) m_sets.Items.Add(name);
+                if (m_sets.Items.Count > 0) m_sets.SelectedIndex = 0;
+            }
+            catch (Exception ex) { m_note = "The member sets could not be read (defaults/ensemble/member-sets.csv): " + ex.Message; }
+        }
+        // the chosen set: its members this list does not have, each with the lines that differ from this Build
+        private void AddStandard()
+        {
+            string set = m_sets.SelectedItem as string; if (set == null) return;
+            try
+            {
+                List<string[]> csv = m_setRows.Where(r => r[0].Trim() == set).Select(r => r.Skip(1).ToArray()).ToList();
                 HashSet<string> have = new HashSet<string>(Members(), StringComparer.OrdinalIgnoreCase); int added = 0;
                 bool was = Refreshing; Refreshing = true;   // (one refresh after the last row, not one a row)
                 try
                 {
-                    foreach (var g in csv.Skip(1).Where(r => r.Length >= 3 && r[0].Trim().Length > 0).GroupBy(r => r[0].Trim()))
+                    foreach (var g in csv.GroupBy(r => r[0].Trim()))
                     {
                         if (have.Contains(g.Key)) continue; bool any = false;
                         foreach (string[] r in g)
@@ -235,9 +253,9 @@ namespace lucasCoreUI
                     }
                 }
                 finally { Refreshing = was; }
-                m_note = added == 0 ? "The standard set is already in the list." : string.Format("{0} member{1} of the standard set added. Remove the ones that are not credible for this study area, and change any value.", added, added == 1 ? "" : "s");
+                m_note = added == 0 ? "The members of the " + set + " set are already in the list." : string.Format("{0} member{1} of the {2} set added. Remove the ones that are not credible for this study area, and change any value.", added, added == 1 ? "" : "s", set);
             }
-            catch (Exception ex) { m_note = "The standard set could not be read (defaults/ensemble/standard-set.csv): " + ex.Message; }
+            catch (Exception ex) { m_note = "The " + set + " set could not be added: " + ex.Message; }
             RefreshControls();
         }
         private string m_note = "";
@@ -358,11 +376,11 @@ namespace lucasCoreUI
                     }
                 }
             }
-            m_add.Enabled = m_settings.Count > 0; m_standard.Enabled = m_settings.Count > 0;
+            m_add.Enabled = m_settings.Count > 0; m_standard.Enabled = m_sets.Enabled = m_settings.Count > 0 && m_sets.Items.Count > 0;
             bool bad = problems.Count > 0 || (m_settings.Count == 0 && m_problem.Length > 0);
             m_state.ForeColor = bad ? Color.Firebrick : SystemColors.GrayText;
             string say = m_settings.Count == 0 ? "The page could not read the list of settings (defaults/ensemble/settings.csv): " + m_problem
-                : members.Count == 0 ? "No members yet. Add the standard set gives a member for each alternative of each setting; Add a member starts one of your own. The uncertainty plan asks for 10 to 20 Builds."
+                : members.Count == 0 ? "No members yet. Add this set gives the members of the chosen set; Add a member starts one of your own. The uncertainty plan asks for 10 to 20 Builds."
                 : problems.Count > 0 ? "To fix before the member Builds are made: " + string.Join("; ", problems.Distinct().Take(4)) + (problems.Distinct().Count() > 4 ? "; and more." : ".")
                 : string.Format("{0} member{1}, with this Build {2} Builds in the ensemble. Save, then make the member Builds: Rscript tools/new-ensemble.R <library> --build={3} (add --dry-run to see the list checked first).",
                                 members.Count, members.Count == 1 ? "" : "s", members.Count + 1, this.Scenario == null ? "<this Build's id>" : this.Scenario.Id.ToString());

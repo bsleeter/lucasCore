@@ -1,6 +1,6 @@
 # lucasCore User Guide
 
-*A snapshot of the lucasCore User Guide, exported 2026-12-04. Also as a [web page](index.html), beside the [package](../blueprint/index.html) and [data](../blueprint/data.html) blueprints.*
+*A snapshot of the lucasCore User Guide, exported 2026-12-05. Also as a [web page](index.html), beside the [package](../blueprint/index.html) and [data](../blueprint/data.html) blueprints.*
 
 How to build and run a LUCAS land-use and carbon model with the lucasCore SyncroSim package, walked through on the Northern Sierra Nevada pyrome (P26) at 150 m.
 
@@ -1000,7 +1000,7 @@ Where forest floods, tree stems and coarse roots are not emitted. They move to t
 
 From lucasCore 2.6 a Build can list other credible ways to start the model, and each one becomes a Build of its own. Together they are the Build ensemble. The spread among their results shows how much the starting maps and carbon depend on choices such as the stand age map or the dead wood method.
 
-**The page.** On the Build scenario open **LUCAS Core > Build > Ensemble**. Each member is a card with a name and every setting a member can change. Set the ones this member changes and leave the rest as the Build has them. **Add a member** starts an empty card. **Add the standard set** adds one member for each alternative of each setting, with every other setting as the Build has it: remove the members that are not credible for the study area, and change any value. The Build itself counts as a member, so a list of 11 gives an ensemble of 12 Builds.
+**The page.** On the Build scenario open **LUCAS Core > Build > Ensemble**. Each member is a card with a name and every setting a member can change. Set the ones this member changes and leave the rest as the Build has them. **Add a member** starts an empty card. **Add this set** adds the members of the set chosen in the list beside it, with every other setting as the Build has it. A set is a group of members for one source of uncertainty. The first is Forest age: a member for each alternative of the stand age map, of matching ages to FIA plots, and of the age given to stands with no known age (the 50th and 90th percentile), four members on a Build with the package defaults. The tool takes a set without the page: --set="Forest age". Remove the members that are not credible for the study area, and change any value. The Build itself counts as a member, so a list of 11 gives an ensemble of 12 Builds.
 
 | Setting a member can change | Page it is on |
 | --- | --- |
@@ -1061,7 +1061,7 @@ It takes the newest finished result of the Build and of each member and prints o
 
 **The record of a member.** The model record of a member's result (Appendix B) says in its supplemental information which member it is, the Build scenario it was copied from, and each setting changed, from what, to what. The record of the Build itself names the members on its Ensemble page.
 
-**Limits.** The members are made by the tool, not from Studio. The ensemble covers the starting conditions only: nothing yet runs the historical period for each member, and the report covers the starting conditions, not a run's results. The contents of the standard set are not final.
+**Limits.** The members are made by the tool, not from Studio. The ensemble covers the starting conditions only: nothing yet runs the historical period for each member, and the report covers the starting conditions, not a run's results. Forest age is the only set so far; more sets follow.
 
 ## 4. Running the Build
 

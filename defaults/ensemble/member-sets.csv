@@ -1,0 +1,7 @@
+Set,Member,Setting,Value
+Forest age,Stand age NASA CMS,StandAgeSource,1
+Forest age,Stand age TreeMap,StandAgeSource,2
+Forest age,Age not matched to FIA,StandAgeFiaMatch,1
+Forest age,Age matched to FIA,StandAgeFiaMatch,2
+Forest age,Unknown age 50th percentile,UnknownPercentile,50
+Forest age,Unknown age 90th percentile,UnknownPercentile,90

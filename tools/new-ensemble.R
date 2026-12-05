@@ -9,12 +9,14 @@
 # A sheet the Build takes from a dependency (the Carbon Method of a Carbon Assumptions scenario) is copied into the member with the
 # change, since a scenario's own sheet replaces its dependency's.
 # Run the Build itself first: a member Build copies every stage its change does not reach from the Build's result (src/resume.R).
-# Usage: Rscript tools/new-ensemble.R <library.ssim> --build=<Build scenario id> [--dry-run] [--replace] [--run] [--members=<file.csv>]
+# Usage: Rscript tools/new-ensemble.R <library.ssim> --build=<Build scenario id> [--dry-run] [--replace] [--run] [--members=<file.csv> | --set=<name>]
 #   --build     the Build scenario (not a result) whose Ensemble page holds the members
 #   --dry-run   check the list and print what would be made; the library is only read
 #   --replace   delete an existing member scenario of the same name first (its results go with it)
 #   --run       run each member Build after making it, one after another, and print which stages ran and which were copied
 #   --members   take the list from a CSV (columns Member, Setting, Value) instead of the Ensemble page
+#   --set       take the list from a named set of defaults/ensemble/member-sets.csv (--set="Forest age"): its members that differ
+#               from this Build, as the page's Add this set gives them
 # Do not use on a library while a run is active in it.
 # =============================================================================
 suppressPackageStartupMessages({ library(rsyncrosim); library(data.table) })
@@ -38,8 +40,10 @@ stored <- function(id, sheet, column) tryCatch({ x <- sql(sprintf("select \"%s\"
 base <- function(sheet, column) { for (id in c(bid, deps)) { v <- stored(id, sheet, column); if (!is.null(v)) return(v) }; NA_real_ }
 
 S <- ens_settings(pkg)
-rows <- if (!is.na(opt("members", NA))) utils::read.csv(opt("members", NA), stringsAsFactors = FALSE) else sheet_of(B, "EnsembleMember")
-if (is.na(opt("members", NA)) && !nrow(rows) && !"lucasCore_EnsembleMember" %in% sql("select name from sqlite_master where type = 'table'")$name)
+if (!is.na(opt("members", NA)) && !is.na(opt("set", NA))) stop("give --members or --set, not both")
+rows <- if (!is.na(opt("members", NA))) utils::read.csv(opt("members", NA), stringsAsFactors = FALSE) else if (!is.na(opt("set", NA))) ens_set(pkg, opt("set", NA), S, base) else sheet_of(B, "EnsembleMember")
+if (!is.na(opt("set", NA)) && !nrow(rows)) stop(sprintf("the Build already has every alternative of the set \"%s\": no member to make", opt("set", NA)))
+if (is.na(opt("members", NA)) && is.na(opt("set", NA)) && !nrow(rows) && !"lucasCore_EnsembleMember" %in% sql("select name from sqlite_master where type = 'table'")$name)
   stop("this library has no Ensemble page yet (it was made with an earlier lucasCore): update it, or give the list with --members=<file.csv>")
 plan <- ens_plan(rows, S, base)
 

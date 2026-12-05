@@ -96,12 +96,17 @@ ens_plan <- function(rows, settings, base = function(sheet, column) NA_real_) {
   if (anyDuplicated(tolower(vapply(out, function(o) o$name, "")))) ens_fail("Two members have the same name in another case")
   out }
 
-# the standard set (defaults/ensemble/standard-set.csv; the page's Add the standard set): one member per alternative of each
-# setting, every other setting as the Build has it. The file names every choice, so the lines that are what the Build already has
-# are dropped here, and a member left with no line is not made. A member the list already has (by name) is left alone.
-ens_standard <- function(pkg, settings, base = function(sheet, column) NA_real_, have = character()) {
-  x <- utils::read.csv(file.path(pkg, "defaults", "ensemble", "standard-set.csv"), stringsAsFactors = FALSE, colClasses = c("character", "character", "numeric"))
-  bad <- setdiff(x$Setting, settings$Key); if (length(bad)) ens_fail("defaults/ensemble/standard-set.csv: %s is not a setting of settings.csv", bad[1])
+# the named sets (defaults/ensemble/member-sets.csv: Set, Member, Setting, Value; the page's Add this set, the tool's --set): a set
+# is a group of members for one source of uncertainty, so an ensemble is put together a source at a time (user 2026-12-05; Forest
+# age is the first: every alternative of the settings that change stand age). A set names every choice, so the lines that are what
+# the Build already has are dropped here, and a member left with no line is not made. A member the list already has (by name) is
+# left alone.
+ens_set_file <- function(pkg) utils::read.csv(file.path(pkg, "defaults", "ensemble", "member-sets.csv"), stringsAsFactors = FALSE, colClasses = c("character", "character", "character", "numeric"))
+ens_set_names <- function(pkg) unique(ens_set_file(pkg)$Set)
+ens_set <- function(pkg, set, settings, base = function(sheet, column) NA_real_, have = character()) {
+  x <- ens_set_file(pkg); if (!set %in% x$Set) ens_fail("defaults/ensemble/member-sets.csv has no set \"%s\" (it has: %s)", set, paste(unique(x$Set), collapse = ", "))
+  x <- x[x$Set == set, c("Member", "Setting", "Value"), drop = FALSE]
+  bad <- setdiff(x$Setting, settings$Key); if (length(bad)) ens_fail("defaults/ensemble/member-sets.csv: %s is not a setting of settings.csv", bad[1])
   now <- vapply(x$Setting, function(k) { s <- settings[settings$Key == k, ]; v <- suppressWarnings(as.numeric(base(s$Sheet, s$Column))); if (!length(v) || is.na(v[1])) s$default else v[1] }, 1)
   x <- x[is.na(now) | now != x$Value, , drop = FALSE]; x[!tolower(x$Member) %in% tolower(have), , drop = FALSE] }
 

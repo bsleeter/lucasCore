@@ -59,18 +59,20 @@ expect("refused: a member with only a line that has no setting yet", says(ens_pl
 expect("allowed: a line with no setting beside the member's real lines is passed over",
        length(ens_plan(data.frame(Member = c("a", "a"), Setting = c(NA, "ForestTypeMap"), Value = c(NA, 2)), S, base)) == 1)
 
-# ---- the standard set ----
-std <- ens_standard(pkg, S); P <- ens_plan(std, S)
-expect("standard set: it can be made on a Build with the package defaults, and is 10 to 20 members", length(P) >= 10 && length(P) <= 20)
-expect("standard set: what the Build already has is left out (the package defaults here)", !any(c("Forest type LANDFIRE EVT", "Stand age NASA CMS", "Dead wood FIA measured") %in% std$Member))
-expect("standard set: a threshold member brings the forest definition it needs", all(c("ForestDefinition", "CanopyThreshold") %in% std$Setting[std$Member == "Canopy threshold 25"]))
-tm <- function(sheet, column) switch(column, ForestTypeMap = 3, StandAgeSource = 2, ForestDefinition = 2, NA_real_)   # a TreeMap Build that uses tree canopy cover
-std2 <- ens_standard(pkg, S, tm); P2 <- ens_plan(std2, S, tm)
-expect("standard set: on another Build the other alternatives are the members", all(c("Forest type LANDFIRE EVT", "Stand age NASA CMS", "Forest NLCD only") %in% std2$Member) && !any(c("Forest type TreeMap", "Stand age TreeMap", "Forest with canopy cover") %in% std2$Member))
-expect("standard set: a member keeps only the lines that change something", identical(std2$Setting[std2$Member == "Canopy threshold 25"], "CanopyThreshold") && length(P2) >= 10)
-expect("standard set: members the list already has are left alone", !"Forest type USFS groups" %in% ens_standard(pkg, S, have = "forest type usfs groups")$Member)
-expect("standard set: every list setting's every offered choice is a member", all(vapply(which(S$Type == "list" & S$Key != "SoilCarbonModel"), function(i) {
-  x <- utils::read.csv(file.path(pkg, "defaults", "ensemble", "standard-set.csv"), stringsAsFactors = FALSE); all(S$choices[[i]]$code %in% x$Value[x$Setting == S$Key[i]]) }, TRUE)))
+# ---- the named sets (defaults/ensemble/member-sets.csv) ----
+sets <- ens_set_names(pkg); all_sets <- utils::read.csv(file.path(pkg, "defaults", "ensemble", "member-sets.csv"), stringsAsFactors = FALSE)
+expect("sets: Forest age is a set, and every set's settings are in the catalogue", "Forest age" %in% sets && all(all_sets$Setting %in% S$Key))
+expect("sets: a member name belongs to one set", !anyDuplicated(unique(all_sets[, c("Set", "Member")])$Member))
+expect("sets: every set can be made on a Build with the package defaults", all(vapply(sets, function(s) length(ens_plan(ens_set(pkg, s, S), S)) >= 1, TRUE)))
+age <- ens_set(pkg, "Forest age", S); P <- ens_plan(age, S)
+expect("Forest age: only settings that change stand age", all(age$Setting %in% c("StandAgeSource", "StandAgeFiaMatch", "UnknownPercentile")))
+expect("Forest age: what the Build already has is left out (the package defaults here)", !"Stand age NASA CMS" %in% age$Member && "Stand age TreeMap" %in% age$Member && length(P) == length(unique(age$Member)))
+tm <- function(sheet, column) switch(column, StandAgeSource = 2, UnknownPercentile = 50, NA_real_)   # a TreeMap-age Build that uses the 50th percentile
+age2 <- ens_set(pkg, "Forest age", S, tm)
+expect("Forest age: on another Build the other alternatives are the members", "Stand age NASA CMS" %in% age2$Member && !any(c("Stand age TreeMap", "Unknown age 50th percentile") %in% age2$Member) && "Unknown age 90th percentile" %in% age2$Member)
+expect("Forest age: every choice of its list settings is a member", all(vapply(which(S$Key %in% c("StandAgeSource", "StandAgeFiaMatch")), function(i) all(S$choices[[i]]$code %in% all_sets$Value[all_sets$Setting == S$Key[i]]), TRUE)))
+expect("sets: members the list already has are left alone", !"Stand age TreeMap" %in% ens_set(pkg, "Forest age", S, have = "stand age treemap")$Member)
+expect("sets: a set the file does not have is refused, with the sets it has", says(ens_set(pkg, "Forest extent", S), "no set.*Forest age"))
 
 # ---- the report across members (ens_measures, ens_report; tools/ensemble-report.R) ----
 cl <- data.frame(StateClassId = 1:3, Name = c("Forest: Douglas-fir Group", "Forest: Alder/Maple Group", "Water: All"), stringsAsFactors = FALSE)
