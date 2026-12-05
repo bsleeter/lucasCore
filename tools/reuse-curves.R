@@ -19,7 +19,10 @@
 suppressPackageStartupMessages({ library(rsyncrosim); library(data.table) })
 
 CURVE_FIT_COLS <- c("LagYears", "MinPlotsLag", "MaximumLag", "Penalty", "MinPlotsEcodivision", "MaximumAge", "MinInventoryYear", "VolumeCapQuantile",
-                    "FiaSource", "DownDeadCarbon", "FiaResampleSeed")   # (the seed: curves of another draw of the FIA plots are not reused, src/resample.R)
+                    "FiaSource", "DownDeadCarbon")
+# The FIA plot resampling seed (src/resample.R) is matched apart from these: a result is reused when its own curves were fitted with the
+# Build's seed (both blank = the plots as sampled), or when it is a national growth library's result holding that draw (FIA Draws).
+seed_of <- function(go) { v <- suppressWarnings(as.integer(if (is.null(go[["FiaResampleSeed"]]) || !length(go[["FiaResampleSeed"]])) NA else go[["FiaResampleSeed"]][1])); if (is.na(v)) NA_integer_ else v }
 
 # the package defaults of a sheet's columns (package.xml defaultValue), as one row
 curve_defaults <- function(pkg, sheet) {
@@ -44,7 +47,7 @@ curve_key <- function(go, prism, fia, dflt) {
 `%||%` <- function(a, b) if (is.null(a) || !length(a) || is.na(a[1])) b else a
 
 # the newest result in another library whose curves match `want` (curve_key); NULL when none. Reads each library's SQLite read-only.
-find_curves <- function(want, dir, exclude = character(), dflt) {
+find_curves <- function(want, dir, exclude = character(), dflt, seed = NA_integer_) {
   libs <- list.files(dir, "[.]ssim$", full.names = TRUE); libs <- libs[!tolower(normalizePath(libs, winslash = "/")) %in% tolower(normalizePath(exclude, winslash = "/", mustWork = FALSE))]
   libs <- libs[order(file.mtime(libs), decreasing = TRUE)]
   for (lp in libs) {
@@ -58,7 +61,9 @@ find_curves <- function(want, dir, exclude = character(), dflt) {
           fia <- q(sprintf("SELECT Path FROM lucasCore_OutputDataSources WHERE ScenarioId = %d AND DataSource = 'FiaDataMartFolder' AND Stage LIKE '2%%'", id))$Path
           if (!length(fia)) next   # (a result with no FIA folder recorded for stage 2 cannot be checked: skipped)
           k <- curve_key(as.list(go), if (nrow(co) && "PrismGrid" %in% names(co)) co$PrismGrid[1] else NA, fia[1], dflt)
-          if (identical(unname(k), unname(want))) { out <- list(library = normalizePath(lp, winslash = "/"), scenario = as.integer(id)); break } }
+          s2 <- seed_of(as.list(go)); same_draw <- (is.na(seed) && is.na(s2)) || identical(s2, as.integer(seed)) ||
+            (!is.na(seed) && "lucasCore_DrawGrowthParameter" %in% tb && nrow(q(sprintf("SELECT 1 FROM lucasCore_DrawGrowthParameter WHERE ScenarioId = %d AND Draw = %d LIMIT 1", id, as.integer(seed)))) > 0)
+          if (identical(unname(k), unname(want)) && same_draw) { out <- list(library = normalizePath(lp, winslash = "/"), scenario = as.integer(id)); break } }
         out } }), error = function(e) NULL)
     if (!is.null(hit)) return(hit) }
   NULL }
@@ -75,7 +80,7 @@ reuse_curves <- function(sc, pkg, lib_path, from = NA_character_, fit = FALSE, f
   if (is.na(fia)) { home <- tryCatch(datasheet(rsyncrosim::project(sc), "lucasCore_DataSource", optional = TRUE)$DataSourcesHome[1], error = function(e) NA)
     fia <- if (!is.null(home) && !is.na(home)) file.path(home, "forest", "fia-datamart") else NA }
   want <- curve_key(go, if (nrow(co) && "PrismGrid" %in% names(co)) co$PrismGrid[1] else NA, fia, dflt)
-  hit <- find_curves(want, curve_lib_dir(pkg), exclude = lib_path, dflt = dflt)
+  hit <- find_curves(want, curve_lib_dir(pkg), exclude = lib_path, dflt = dflt, seed = seed_of(go))
   if (is.null(hit)) { set(1L); return(list(fit = TRUE, why = sprintf("no library in %s has curves fitted with these options and FIA folder %s", curve_lib_dir(pkg), fia))) }
   set(2L, hit$library, hit$scenario); c(list(fit = FALSE, why = "matching options and FIA folder"), hit) }
 

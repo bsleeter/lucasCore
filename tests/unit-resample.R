@@ -64,4 +64,33 @@ cq <- data.table(PLT_CN = pl$CN, CONDID = 1L, COND_STATUS_CD = 1L, CONDPROP_UNAD
 f0 <- age_fia_plots(pl, cq, 1985L); f1 <- age_fia_plots(pl, cq, 1985L, seed = 4L); k4 <- fia_draw(fia_pid(53L, 1L, 9L, 1:200), 4L)
 expect("stand age plots: no seed is every plot once; with a seed each plot's stand is repeated by its count", nrow(f0$plots) == 200 && nrow(f1$plots) == sum(k4) && identical(sort(f1$plots$Age), sort(rep(70 + 1:200, k4))) && identical(names(f1$plots), names(f0$plots)))
 
+# ---- a national growth library: FIA Draws, and which result a Build copies (src/growth-draws.R, src/growth-copy.R) ------------------
+source(file.path(pkg, "src", "growth-copy.R")); source(file.path(pkg, "src", "growth-draws.R"))
+expect("draws: blank is none; a number is read; 0 and over 100 are refused", is.na(fia_draws(list())) && is.na(fia_draws(list(FiaDraws = NA))) && fia_draws(list(FiaDraws = 20)) == 20L && err(fia_draws(list(FiaDraws = 0))) && err(fia_draws(list(FiaDraws = 101))))
+res <- data.table(ScenarioId = c(40L, 30L, 20L, 10L), Seed = c(NA, 7L, NA, 3L), Draws = list(1:20, integer(), integer(), integer()))   # newest first: a national result, a seeded Build, a plain Build
+p <- copy_choose(res, NA); expect("choose: no seed takes the newest result fitted to the plots as sampled, its own curves", p$sid == 40L && p$from == "own")
+p <- copy_choose(res, 5L); expect("choose: a seed takes that draw of the national result", p$sid == 40L && p$from == "draw")
+p <- copy_choose(res, 7L); expect("choose: the newest result with the draw wins over an older one fitted with the seed", p$sid == 40L && p$from == "draw")
+p <- copy_choose(res[-1], 7L); expect("choose: a result fitted with the seed is copied as its own curves", p$sid == 30L && p$from == "own")
+p <- copy_choose(res, 25L); expect("choose: a draw nobody holds is not copied, and the reason names the draws there", is.na(p$sid) && grepl("draws 1 to 20", p$why))
+p <- copy_choose(res[Seed %in% c(7L, 3L)], NA); expect("choose: no seed is not served by results that each have a seed", is.na(p$sid) && grepl("as sampled", p$why))
+p <- copy_choose(res, 3L, sid = 20L); expect("choose: a named result is the only one looked at", is.na(p$sid))
+p <- copy_choose(res, 3L, sid = 10L); expect("choose: a named result fitted with the seed", p$sid == 10L && p$from == "own")
+p <- copy_choose(res, NA, sid = 99L); expect("choose: a named result with no curves", is.na(p$sid) && grepl("no growth curves", p$why))
+if (requireNamespace("RSQLite", quietly = TRUE)) {
+  f <- tempfile(fileext = ".ssim"); con <- DBI::dbConnect(RSQLite::SQLite(), f)
+  DBI::dbWriteTable(con, "lucasCore_OutputGrowthParameter", data.frame(ScenarioId = c(10L, 10L, 40L)))
+  DBI::dbWriteTable(con, "lucasCore_GrowthOptions", data.frame(ScenarioId = c(10L, 40L), FiaResampleSeed = c(3L, NA)))
+  DBI::dbWriteTable(con, "lucasCore_DrawGrowthParameter", data.frame(ScenarioId = 40L, Draw = rep(1:4, each = 2)))
+  r <- copy_results(con); DBI::dbDisconnect(con)
+  expect("results: newest first, each with its own seed and the draws it holds", identical(r$ScenarioId, c(40L, 10L)) && is.na(r$Seed[1]) && r$Seed[2] == 3L && identical(sort(r$Draws[[1]]), 1:4) && !length(r$Draws[[2]]))
+  p <- copy_plan(list(CurveLibrary = f, CurveScenarioId = NA), 2L); expect("plan: read from the library file", p$sid == 40L && p$from == "draw")
+  con <- DBI::dbConnect(RSQLite::SQLite(), f); DBI::dbRemoveTable(con, "lucasCore_DrawGrowthParameter"); DBI::dbExecute(con, "ALTER TABLE lucasCore_GrowthOptions DROP COLUMN FiaResampleSeed"); r <- copy_results(con); DBI::dbDisconnect(con)
+  expect("results: a library made before seeds and draws has neither", all(is.na(r$Seed)) && !length(unlist(r$Draws)))
+  expect("plan: a library that cannot be read is left to the copy to explain", isTRUE(copy_plan(list(CurveLibrary = file.path(tempdir(), "none.ssim")), NA)$unread)) }
+sets <- data.table(FiaTypeGroups = c("200", "910", "180;200"), LagClass = c("WestSoftwood", "WestHardwood", "WestSoftwood")); lag_of <- function(k) c("class:WestSoftwood" = 12, "class:WestHardwood" = 5, "type:200" = 9)[k]
+l <- draw_lags(sets, c(5000, 300, 6000), lag_of, list(MinPlotsLag = 2000), FALSE)
+expect("draw lags: a type with enough plots in the draw takes its own lag, another its class lag", identical(unname(l$Lag), c(9, 5, NA)) && identical(l$LagSource, c("Type", "Class WestHardwood", "Type")))
+expect("draw lags: a fixed lag is every type's", all(draw_lags(sets, c(1, 1, 1), lag_of, list(MinPlotsLag = 2000, LagYears = 8), TRUE)$Lag == 8))
+
 cat(sprintf("\n%d passed, %d failed\n", ok, bad)); if (bad) quit(status = 1)

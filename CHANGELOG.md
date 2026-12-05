@@ -32,6 +32,15 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   so, and `tools/reuse-curves.R` matches on the seed too. The seed is a setting an ensemble member can change (Ensemble page).
   A Build reruns Initial Conditions for a seed only when its stand ages are matched to FIA plots. User Guide sections 3.5 and
   3.11.
+- **A national growth library: the curves of many draws of the FIA plots, fitted in one run and copied by draw number.**
+  Growth Curve Options has a new *Draws to fit* (1 to 100; blank = none), for a library whose job is to supply curves to
+  other libraries. With it, the growth curve stage fits its own curves to the plots as sampled and then the curves of draws 1
+  to N (draw k is resampling seed k), all draws side by side on the machine's cores (`src/growth-draws.R`). The stage also
+  fits the plots as sampled through the draws' code and checks that it gives its own curves. The draws are kept in four new
+  sheets of the result (FIA Draws: growth and carbon parameters, volume and carbon curves). A Build that copies curves from
+  another library now picks the result by draw: with seed k it takes draw k of a national result, or a result fitted with
+  seed k; with no seed, the newest result fitted to the plots as sampled. Its own FIA fits (site productivity, dead wood) use
+  the same seed, so they agree with the copied draw. `tools/reuse-curves.R` follows the same rule. User Guide section 3.5.
 - **Two more settings an ensemble member can change, on the Carbon Method page.** *Soil carbon target* is the gNATSGO soil
   carbon the soil decay is calibrated to, as a percentage of the mean of each ecodivision and forest type (25 to 200, blank =
   100): gNATSGO states no error for a mean, so a member with 80 or 120 is an assumed range. *Spin-up fire return interval* is

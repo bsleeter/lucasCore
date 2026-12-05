@@ -23,8 +23,8 @@ namespace lucasCoreUI
         private readonly Button m_browse = new Button { Text = "Browse...", AutoSize = true, Margin = new Padding(3, 2, 12, 3) };
         private readonly TextBox m_scenario = Box(70);
         private readonly Label m_libState = new Label { AutoSize = true, ForeColor = SystemColors.GrayText, Margin = new Padding(3, 4, 3, 3) };
-        private readonly TextBox m_lag = Box(70), m_minPlotsLag = Box(70), m_maxLag = Box(70), m_penalty = Box(70), m_minPlotsEco = Box(70), m_maxAge = Box(70), m_minYear = Box(70), m_cap = Box(70), m_seed = Box(70);
-        private GroupBox m_gCopy, m_gFit, m_gFia;
+        private readonly TextBox m_lag = Box(70), m_minPlotsLag = Box(70), m_maxLag = Box(70), m_penalty = Box(70), m_minPlotsEco = Box(70), m_maxAge = Box(70), m_minYear = Box(70), m_cap = Box(70), m_seed = Box(70), m_draws = Box(70);
+        private GroupBox m_gCopy, m_gFit, m_gFia, m_gDraws;
 
         public GrowthOptionsView()
         {
@@ -79,8 +79,17 @@ namespace lucasCoreUI
             var rr = Row();
             rr.Controls.Add(Caption("Seed:")); rr.Controls.Add(m_seed); rr.Controls.Add(Note("Blank = the plots as sampled (the package default). A whole number from 1 to 1,000,000."));
             rs.Controls.Add(rr);
-            rs.Controls.Add(Wrapped("For an ensemble of Builds. FIA plots are a sample of the forest, so a fit to them has sampling error. With a seed, each plot is counted zero, one or more times, by a draw set by the seed and the plot's number, and every fit of the Build uses the same counts: the growth curves, the carbon shares, site productivity, the dead wood and snag calibration, and the stand ages matched to FIA plots. Builds that differ only in the seed show how much the sample matters. Curves are copied from another library only when it was fitted with the same seed; otherwise this Build fits its own (about 13 minutes).", 640));
+            rs.Controls.Add(Wrapped("For an ensemble of Builds. FIA plots are a sample of the forest, so a fit to them has sampling error. With a seed, each plot is counted zero, one or more times, by a draw set by the seed and the plot's number, and every fit of the Build uses the same counts: the growth curves, the carbon shares, site productivity, the dead wood and snag calibration, and the stand ages matched to FIA plots. Builds that differ only in the seed show how much the sample matters. Curves are copied from another library only when it holds a fit to the same draw (a result fitted with this seed, or a national growth library's draw of this number); otherwise this Build fits its own (about 13 minutes).", 640));
             AddGroup(Group("FIA plot resampling", rs));
+
+            // src/growth-draws.R: a national growth library fits the curves of draws 1 to N beside its own, in one run
+            var nd = Column();
+            var nr = Row();
+            nr.Controls.Add(Caption("Draws to fit:")); nr.Controls.Add(m_draws); nr.Controls.Add(Note("Blank = none (the package default). A whole number from 1 to 100; leave the seed above blank."));
+            nd.Controls.Add(nr);
+            nd.Controls.Add(Wrapped("Only for a library whose job is to supply curves to other libraries. With Fit new curves, stage 2 fits its own curves to the plots as sampled and then the curves of draws 1 to this number, all in one run on the machine's cores (draw 7 is resampling seed 7). The draws are kept in the FIA Draws sheets of the result. A Build in another library that copies from this one and has seed 7 gets draw 7; a Build with no seed gets the curves of the plots as sampled.", 640));
+            m_gDraws = Group("National growth library", nd);
+            AddGroup(m_gDraws);
             EndGroups();
 
             m_browse.Click += OnBrowse;
@@ -102,6 +111,7 @@ namespace lucasCoreUI
             this.SetTextBoxBinding(m_minYear, "MinInventoryYear");
             this.SetTextBoxBinding(m_cap, "VolumeCapQuantile");
             this.SetTextBoxBinding(m_seed, "FiaResampleSeed");
+            this.SetTextBoxBinding(m_draws, "FiaDraws");
             RefreshControls();
         }
 
@@ -132,6 +142,7 @@ namespace lucasCoreUI
             bool copying = IntValue("CurveSource", 1) == 2;
             m_gCopy.Enabled = copying;
             m_gFit.Enabled = !copying;
+            m_gDraws.Enabled = !copying;
             ShowChoice(m_fia); ShowChoice(m_dd);
             m_gFia.Enabled = !copying; m_ddRow.Enabled = IntValue("FiaSource", 2) == 2;
             ShowLibraryState();

@@ -12,17 +12,39 @@
 # =============================================================================
 COPY_SHEETS <- c("MerchantableVolumeCurve", "CarbonCurve", "OutputGrowthParameter", "OutputCarbonParameter")
 
-# the FIA plot resampling seed the source result's curves were fitted with (its Growth Curve Options; src/resample.R); NA = none, and
-# also when the source cannot be read (copy_curves then says why)
-copy_source_seed <- function(opt) tryCatch({
+# the Draw sheets of a national growth library (src/growth-draws.R), and the sheet of this stage each one fills
+DRAW_SHEETS <- c(MerchantableVolumeCurve = "DrawVolumeCurve", CarbonCurve = "DrawCarbonCurve", OutputGrowthParameter = "DrawGrowthParameter", OutputCarbonParameter = "DrawCarbonParameter")
+
+# The results of a source library that hold curves, newest first: ScenarioId, Seed (the FIA plot resampling seed its own curves were
+# fitted with, NA = the plots as sampled) and Draws (the draws it holds in the Draw sheets, a list column). con: its SQLite, read-only.
+copy_results <- function(con) {
+  tb <- DBI::dbListTables(con); q <- function(s) data.table::as.data.table(DBI::dbGetQuery(con, s))
+  r <- q("SELECT DISTINCT ScenarioId FROM lucasCore_OutputGrowthParameter")[order(-ScenarioId)]
+  seeds <- if ("lucasCore_GrowthOptions" %in% tb && "FiaResampleSeed" %in% DBI::dbListFields(con, "lucasCore_GrowthOptions")) q("SELECT ScenarioId, FiaResampleSeed FROM lucasCore_GrowthOptions") else data.table::data.table(ScenarioId = integer(), FiaResampleSeed = integer())
+  dr <- if ("lucasCore_DrawGrowthParameter" %in% tb) q("SELECT DISTINCT ScenarioId, Draw FROM lucasCore_DrawGrowthParameter") else data.table::data.table(ScenarioId = integer(), Draw = integer())
+  r[, Seed := as.integer(seeds$FiaResampleSeed[match(ScenarioId, seeds$ScenarioId)])]
+  r[, Draws := lapply(ScenarioId, function(i) as.integer(dr$Draw[dr$ScenarioId == i]))]; r[] }
+
+# Which result of the source to copy for this Build's seed (NA = the plots as sampled), from copy_results(): the newest result whose own
+# curves were fitted with that seed, or which holds that draw; sid: Growth Curve Options' Source Result Scenario Id (NA = any).
+# Returns list(sid, from = "own" | "draw") or list(sid = NA, why).
+copy_choose <- function(res, seed, sid = NA) {
+  if (!is.null(sid) && !is.na(sid)) { res <- res[ScenarioId == sid]; if (!nrow(res)) return(list(sid = NA_integer_, why = sprintf("source scenario %d has no growth curves", sid))) }
+  for (i in seq_len(nrow(res))) {
+    if (identical(res$Seed[i], as.integer(seed)) || (is.na(seed) && is.na(res$Seed[i]))) return(list(sid = res$ScenarioId[i], from = "own"))
+    if (!is.na(seed) && seed %in% res$Draws[[i]]) return(list(sid = res$ScenarioId[i], from = "draw")) }
+  list(sid = NA_integer_, why = if (is.na(seed)) "no result there was fitted to the plots as sampled (each has a resampling seed of its own)" else
+    sprintf("no result there was fitted with seed %d or holds draw %d%s", seed, seed, if (nrow(res) && length(unlist(res$Draws))) sprintf(" (it holds draws %d to %d)", min(unlist(res$Draws)), max(unlist(res$Draws))) else "")) }
+
+# the plan for this Build: copy_choose() on the source library. A source that cannot be read gives list(sid = NA, unread = TRUE), and
+# copy_curves() then says why.
+copy_plan <- function(opt, seed) tryCatch({
   lp <- normalizePath(opt$CurveLibrary, winslash = "/", mustWork = TRUE)
   con <- DBI::dbConnect(RSQLite::SQLite(), lp, flags = RSQLite::SQLITE_RO); on.exit(DBI::dbDisconnect(con), add = TRUE)
-  sid <- opt$CurveScenarioId; if (is.null(sid) || is.na(sid)) sid <- max(DBI::dbGetQuery(con, "SELECT DISTINCT ScenarioId FROM lucasCore_OutputGrowthParameter")$ScenarioId)
-  if (!"FiaResampleSeed" %in% DBI::dbListFields(con, "lucasCore_GrowthOptions")) return(NA_integer_)
-  v <- DBI::dbGetQuery(con, sprintf("SELECT FiaResampleSeed FROM lucasCore_GrowthOptions WHERE ScenarioId = %d", as.integer(sid)))$FiaResampleSeed
-  if (!length(v) || is.na(v[1])) NA_integer_ else as.integer(v[1]) }, error = function(e) NA_integer_)
+  copy_choose(copy_results(con), seed, opt$CurveScenarioId) }, error = function(e) list(sid = NA_integer_, unread = TRUE))
 
-copy_curves <- function(opt) {
+# plan: copy_plan()'s choice (sid, from); NULL = the newest result's own curves, or Source Result Scenario Id's
+copy_curves <- function(opt, plan = NULL, seed = NA) {
   lp <- opt$CurveLibrary
   if (is.null(lp) || is.na(lp) || !nzchar(lp)) fail("Growth Curve Options: Copy from another library needs a Source Library (.ssim path)")
   lp <- normalizePath(lp, winslash = "/", mustWork = FALSE)
@@ -34,7 +56,8 @@ copy_curves <- function(opt) {
   if (!all(paste0("lucasCore_", COPY_SHEETS) %in% tb)) fail("Source Library %s does not use lucasCore (or predates growth curves)", basename(lp))
   sc2 <- q("SELECT ScenarioId, Name FROM core_Scenario")
   with_curves <- q("SELECT DISTINCT ScenarioId FROM lucasCore_OutputGrowthParameter")$ScenarioId
-  sid <- opt$CurveScenarioId
+  from_draw <- !is.null(plan) && identical(plan$from, "draw")
+  sid <- if (!is.null(plan) && !is.null(plan$sid) && !is.na(plan$sid)) plan$sid else opt$CurveScenarioId
   if (!is.null(sid) && !is.na(sid)) {
     if (!sid %in% sc2$ScenarioId) fail("Source Library %s has no scenario %d", basename(lp), sid)
     if (!sid %in% with_curves) fail("Source scenario %d (%s) has no growth curves: pick a result scenario of a run that included stage 2", sid, sc2[ScenarioId == sid, Name])
@@ -43,11 +66,12 @@ copy_curves <- function(opt) {
     sid <- max(with_curves)
   }
   nm <- sc2[ScenarioId == sid, Name]
-  say("Growth curves copied from %s, result scenario %d (%s)", lp, sid, nm)
+  say("Growth curves copied from %s, result scenario %d (%s)%s", lp, sid, nm, if (from_draw) sprintf(": draw %d of the FIA plots", seed) else "")
 
   # every sheet, keeping this library's columns; ecodivision and state class ids -> names through the source's lists
   str2 <- q("SELECT StratumId, Name FROM stsim_Stratum"); scl2 <- q("SELECT StateClassId, Name FROM stsim_StateClass")
-  got <- setNames(lapply(COPY_SHEETS, function(sh) { x <- q(sprintf("SELECT * FROM lucasCore_%s WHERE ScenarioId = %d", sh, sid))
+  got <- setNames(lapply(COPY_SHEETS, function(sh) {
+    x <- if (from_draw) q(sprintf("SELECT * FROM lucasCore_%s WHERE ScenarioId = %d AND Draw = %d", DRAW_SHEETS[[sh]], sid, as.integer(seed)))[, Draw := NULL] else q(sprintf("SELECT * FROM lucasCore_%s WHERE ScenarioId = %d", sh, sid))
     if ("StratumId" %in% names(x)) x[, StratumId := str2$Name[match(StratumId, str2$StratumId)]]
     if ("StateClassId" %in% names(x)) x[, StateClassId := scl2$Name[match(StateClassId, scl2$StateClassId)]]
     x }), COPY_SHEETS)
@@ -73,8 +97,9 @@ copy_curves <- function(opt) {
 
   for (sh in COPY_SHEETS) write_ds(got[[sh]], sh)
   rep <- if ("lucasCore_OutputGrowthReport" %in% tb) q(sprintf("SELECT FileName FROM lucasCore_OutputGrowthReport WHERE ScenarioId = %d", sid)) else data.table()
+  if (from_draw) rep <- rep[0]   # (the report shows the source's own curves over the plots as sampled, not this draw's)
   rf <- if (nrow(rep) && !is.na(rep$FileName[1])) file.path(paste0(lp, ".data"), sprintf("Scenario-%d", sid), "lucasCore_OutputGrowthReport", basename(rep$FileName[1])) else NA_character_
   if (!is.na(rf) && file.exists(rf)) { to <- file.path(TD(), basename(rf)); file.copy(rf, to, overwrite = TRUE); write_ds(data.frame(FileName = to), "OutputGrowthReport") }
-  check(STAGE, "growth curves copied from another library", TRUE, sprintf("%s, scenario %d (%s): %d volume and %d carbon curve rows", basename(lp), sid, nm,
+  check(STAGE, "growth curves copied from another library", TRUE, sprintf("%s, scenario %d (%s)%s: %d volume and %d carbon curve rows", basename(lp), sid, nm, if (from_draw) sprintf(", draw %d", seed) else "",
                                                                          nrow(got$MerchantableVolumeCurve), nrow(got$CarbonCurve)))
   invisible(got) }   # the copied sheets: stage 2 needs the carbon curves for site productivity (outputs reach the library only after the run)

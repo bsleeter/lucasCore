@@ -540,6 +540,7 @@ namespace lucasCoreUI
             AddColumn(store, "lucasCore_CarbonOptions", "SpinupFireInterval", "INTEGER");
             AddColumn(store, "lucasCore_OutputReturnInterval", "ReturnIntervalMixed", "INTEGER");
             AddColumn(store, "lucasCore_GrowthOptions", "FiaResampleSeed", "INTEGER");   // (src/resample.R: blank = the plots as sampled, as before)
+            AddColumn(store, "lucasCore_GrowthOptions", "FiaDraws", "INTEGER");          // (src/growth-draws.R: blank = no draws; the four FIA Draws sheets are new tables)
         }
 
         // ---- 1.5 (wetland methane, 2026-11): wetland classes release part of what their soil and litter emit as CH4 (src/flows.R,

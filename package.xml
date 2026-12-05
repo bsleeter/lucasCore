@@ -901,6 +901,65 @@
 		<column name="DownDeadCarbon" displayName="Down Dead Carbon (FIA DataMart)" dataType="Integer" validationType="List" formula1="1:Adjusted to field measurements (state factors, as the USGS tables)|2:As in FIADB (model, unadjusted)" defaultValue="1" isOptional="True"/>
 		<!-- src/resample.R: one seeded resampling of the FIA plots for every fit of the Build (stages 2, 3 and the stand age matching of 5) -->
 		<column name="FiaResampleSeed" displayName="FIA Plot Resampling Seed (blank = the plots as sampled)" dataType="Integer" isOptional="True" validationType="WholeNumber" validationCondition="Between" formula1="1" formula2="1000000"/>
+		<!-- src/growth-draws.R: a national growth library fits the curves of draws 1 to N of the plots beside its own, in one run -->
+		<column name="FiaDraws" displayName="FIA Draws to Fit (a national growth library; blank = none)" dataType="Integer" isOptional="True" validationType="WholeNumber" validationCondition="Between" formula1="1" formula2="100"/>
+	</dataSheet>
+
+	<!-- The curves of each draw of the FIA plots (Growth Curve Options: FIA Draws; src/growth-draws.R): the four sheets below with a Draw
+	     column. Draw k is FIA plot resampling seed k; a Build with that seed copies it from here (src/growth-copy.R) -->
+	<dataSheet name="DrawVolumeCurve" displayName="FIA Draws: Merchantable Volume Curves">
+		<column name="Draw" dataType="Integer"/>
+		<column name="StratumId" displayName="Ecodivision" dataType="Integer" validationType="Datasheet" formula1="stsim_Stratum" allowDbNull="False"/>
+		<column name="StateClassId" displayName="State Class" dataType="Integer" validationType="Datasheet" formula1="stsim_StateClass" allowDbNull="False"/>
+		<column name="Age" dataType="Integer"/>
+		<column name="MerchantableVolume" displayName="Merchantable Volume (m3/ha)" dataType="Double" format="0.0"/>
+	</dataSheet>
+
+	<dataSheet name="DrawCarbonCurve" displayName="FIA Draws: Live-Tree Carbon Curves (CBM pools)">
+		<column name="Draw" dataType="Integer"/>
+		<column name="StratumId" displayName="Ecodivision" dataType="Integer" validationType="Datasheet" formula1="stsim_Stratum" allowDbNull="False"/>
+		<column name="StateClassId" displayName="State Class" dataType="Integer" validationType="Datasheet" formula1="stsim_StateClass" allowDbNull="False"/>
+		<column name="Age" dataType="Integer"/>
+		<column name="Merchantable" displayName="Merchantable (Mg C/ha)" dataType="Double" format="0.00"/>
+		<column name="Foliage" displayName="Foliage (Mg C/ha)" dataType="Double" format="0.00"/>
+		<column name="Other" displayName="Other Wood (Mg C/ha)" dataType="Double" format="0.00"/>
+		<column name="CoarseRoots" displayName="Coarse Roots (Mg C/ha)" dataType="Double" format="0.00"/>
+		<column name="FineRoots" displayName="Fine Roots (Mg C/ha)" dataType="Double" format="0.00"/>
+		<column name="TotalLive" displayName="Total Live (Mg C/ha)" dataType="Double" format="0.00"/>
+	</dataSheet>
+
+	<dataSheet name="DrawCarbonParameter" displayName="FIA Draws: Carbon Curve Parameters">
+		<column name="Draw" dataType="Integer"/>
+		<column name="StratumId" displayName="Ecodivision" dataType="Integer" validationType="Datasheet" formula1="stsim_Stratum"/>
+		<column name="StateClassId" displayName="State Class" dataType="Integer" validationType="Datasheet" formula1="stsim_StateClass"/>
+		<column name="Method" dataType="String"/>
+		<column name="Plots" dataType="Integer"/>
+		<column name="A" displayName="A (Mg C/ha)" dataType="Double" format="0.0"/>
+		<column name="k" dataType="Double"/>
+		<column name="c" dataType="Double" format="0.000"/>
+		<column name="FoliageShare0" displayName="Foliage Share, Young" dataType="Double" format="0.000"/>
+		<column name="FoliageShareMature" displayName="Foliage Share, Mature" dataType="Double" format="0.000"/>
+		<column name="FoliageShareTau" displayName="Foliage Share Time Constant (yr)" dataType="Double" format="0.0"/>
+		<column name="RootShare0" displayName="Root Share, Young" dataType="Double" format="0.000"/>
+		<column name="RootShareMature" displayName="Root Share, Mature" dataType="Double" format="0.000"/>
+		<column name="RootShareTau" displayName="Root Share Time Constant (yr)" dataType="Double" format="0.0"/>
+		<column name="MerchCarbonDensity" displayName="Merchantable Carbon Density (Mg C/m3; FIA wood + bark)" dataType="Double" format="0.000"/>
+		<column name="MerchCappedAges" displayName="Ages Where Merchantable Was Capped" dataType="Integer"/>
+	</dataSheet>
+
+	<dataSheet name="DrawGrowthParameter" displayName="FIA Draws: Growth Curve Parameters">
+		<column name="Draw" dataType="Integer"/>
+		<column name="StratumId" displayName="Ecodivision" dataType="Integer" validationType="Datasheet" formula1="stsim_Stratum"/>
+		<column name="StateClassId" displayName="State Class" dataType="Integer" validationType="Datasheet" formula1="stsim_StateClass"/>
+		<column name="Method" dataType="String"/>
+		<column name="Plots" dataType="Integer"/>
+		<column name="Lag" displayName="Lag (yr)" dataType="Double" format="0.0"/>
+		<column name="LagSource" displayName="Lag Source" dataType="String"/>
+		<column name="A" displayName="A (m3/ha)" dataType="Double" format="0.0"/>
+		<column name="k" dataType="Double"/>
+		<column name="c" dataType="Double" format="0.000"/>
+		<column name="VolumeAtMaxAge" displayName="Volume at Maximum Age (m3/ha)" dataType="Double" format="0.0"/>
+		<column name="FiaTypeGroups" displayName="FIA Type Groups" dataType="String"/>
 	</dataSheet>
 
 	<dataSheet name="MerchantableVolumeCurve" displayName="Merchantable Volume Curves">
@@ -1827,6 +1886,10 @@
 		<dataSheet name="OutputGrowthParameter" type="Output"/>
 		<dataSheet name="OutputCarbonParameter" type="Output"/>
 		<dataSheet name="OutputSiteProductivity" type="Output"/>
+		<dataSheet name="DrawVolumeCurve" type="Output"/>
+		<dataSheet name="DrawCarbonCurve" type="Output"/>
+		<dataSheet name="DrawGrowthParameter" type="Output"/>
+		<dataSheet name="DrawCarbonParameter" type="Output"/>
 		<dataSheet name="OutputGrowthReport" type="Output"/>
 		<dataSheet name="OutputValidation" type="Output"/>
 		<dataSheet name="OutputDataSources" type="Output"/>
@@ -2289,6 +2352,10 @@
 					<item name="OutputSoilTarget"/>
 					<item name="OutputGrowthParameter"/>
 					<item name="OutputCarbonParameter"/>
+					<item name="DrawGrowthParameter"/>
+					<item name="DrawCarbonParameter"/>
+					<item name="DrawVolumeCurve"/>
+					<item name="DrawCarbonCurve"/>
 					<item name="OutputSiteProductivity"/>
 					<item name="OutputNonForestProductivity"/>
 					<item name="OutputCarbonCapacity"/>

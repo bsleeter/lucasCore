@@ -40,12 +40,18 @@ src_choice <- if (is.null(opt$CurveSource) || is.na(opt$CurveSource)) "Fit new c
 # with no seed here, with none): copied curves of another draw would not agree with the fits this Build makes from its own draw.
 source(pkg_file("src", "resample.R")); source(pkg_file("src", "growth-copy.R"))
 fseed <- tryCatch(fia_seed(opt), error = function(e) fail("%s", conditionMessage(e)))
-if (identical(src_choice, "Copy from another library")) { s2 <- copy_source_seed(opt)
-  if (!identical(s2, fseed)) { src_choice <- "Fit new curves"
-    say("Growth curves are fitted here, not copied: the FIA plot resampling seed is %s in this Build and %s in the source result, and curves are copied only between Builds of the same draw",
-        if (is.na(fseed)) "blank" else as.character(fseed), if (is.na(s2)) "blank" else as.character(s2)) } }
+# The source may be a national growth library holding many draws (Growth Curve Options: FIA Draws there, src/growth-draws.R): a Build
+# with seed k then copies draw k.
+ndraw <- tryCatch(fia_draws(opt), error = function(e) fail("%s", conditionMessage(e)))
+if (!is.na(ndraw) && !is.na(fseed)) fail("Growth Curve Options: FIA draws (%d) and a resampling seed (%d) are both set. A library that fits draws fits its own curves to the plots as sampled: leave the seed blank", ndraw, fseed)
+plan <- NULL
+if (identical(src_choice, "Copy from another library")) { plan <- copy_plan(opt, fseed)
+  if (is.na(plan$sid) && !isTRUE(plan$unread)) { src_choice <- "Fit new curves"
+    say("Growth curves are fitted here, not copied: this Build's FIA plot resampling seed is %s, and in the source library %s. Curves are copied only between fits to the same draw of the plots",
+        if (is.na(fseed)) "blank" else as.character(fseed), plan$why) }
+  else if (!is.na(ndraw)) say("Growth Curve Options: FIA draws (%d) is not used: draws are fitted only with Fit new curves", ndraw) }
 if (identical(src_choice, "Copy from another library")) {
-  got <- copy_curves(opt)
+  got <- copy_curves(opt, plan, fseed)
   if (site_on) {   # the multipliers against the copied curves, from this library's FIA data
     scl <- stsim_list("StateClass"); stl <- stsim_list("Stratum"); cw <- read_growth_inputs(scl)$cw
     ef <- read_data_sources("EcodivisionFile")$EcodivisionFile; eco <- st_drop_geometry(read_sf(ef))
@@ -196,6 +202,33 @@ write_ds(cpar[, .(StratumId = StratumName, StateClassId = StateClassName, Method
                   MerchCappedAges = pools[, sum(MerchCapped), by = .(StratumId, StateClassId)][cpar, on = c("StratumId", "StateClassId"), V1])], "OutputCarbonParameter")
 if (site_on) site_table(xc, pools[, .(StateClassId, StratumId, Age, TotalLive)], cw, eco, scl, stl)
 progressBar()
+
+# ---- a national growth library: the curves of draws 1 to N of the FIA plots, in one run (src/growth-draws.R) --------------------
+if (!is.na(ndraw)) {
+  source(pkg_file("src", "growth-draws.R")); t0 <- Sys.time()
+  G <- list(x = x, xcv = xcv, eco = eco, clim = clim, opt = opt, cw = cw, sets = sets[, .(FiaTypeGroups, LagClass)], classes = classes, fixed_lag = fixed_lag, stem = stem, fine = gi$fine, ages = ages,
+            scl = as.data.table(scl)[, .(Id, Name)], stl = as.data.table(stl)[, .(Id, Name)])
+  nwd <- max(1, min(detectCores() - 1, (ndraw + 1) * (2 * nrow(sets) + nrow(classes)))); cl <- makeCluster(nwd)
+  pkgdir <- dirname(dirname(pkg_file("src", "growth.R"))); clusterExport(cl, c("G", "pkgdir"), envir = environment())
+  invisible(clusterEvalQ(cl, { library(data.table); for (f in c("growth.R", "carbon.R", "resample.R", "growth-draws.R")) source(file.path(pkgdir, "src", f)) }))
+  dr <- fit_draws(c(NA_integer_, seq_len(ndraw)), c(0L, seq_len(ndraw)), G, cl); stopCluster(cl); rm(G)
+  if (length(dr$errors)) fail("FIA draws: %d fits failed: %s", length(dr$errors), paste(head(dr$errors, 8), collapse = "; "))
+  # draw 0 is the plots as sampled, fitted by the draws' code: it must give the curves above
+  v0 <- dr$VolumeCurve[Draw == 0][cur[, .(StratumId = StratumName, StateClassId = StateClassName, Age, mv = round(MerchantableVolume, 3))], on = c("StratumId", "StateClassId", "Age")]
+  c0 <- dr$CarbonCurve[Draw == 0][pools[, .(StratumId = StratumName, StateClassId = StateClassName, Age, tl = round(TotalLive, 4))], on = c("StratumId", "StateClassId", "Age")]
+  check(STAGE, "FIA draws: the plots as sampled, fitted by the draws' code, give this stage's own curves", !anyNA(v0$MerchantableVolume) && !anyNA(c0$TotalLive) && max(abs(v0$MerchantableVolume - v0$mv)) < 1e-6 && max(abs(c0$TotalLive - c0$tl)) < 1e-6,
+        sprintf("largest difference: volume %.2g m3/ha, live carbon %.2g Mg C/ha", max(abs(v0$MerchantableVolume - v0$mv), na.rm = TRUE), max(abs(c0$TotalLive - c0$tl), na.rm = TRUE)))
+  nc <- nrow(cw) * nrow(eco)
+  check(STAGE, "FIA draws: every draw has a volume and a carbon curve for every forest state class x ecodivision", dr$GrowthParameter[Draw > 0, .N, by = Draw][, .N == ndraw && all(N == nc)] && dr$CarbonParameter[Draw > 0, .N, by = Draw][, .N == ndraw && all(N == nc)],
+        sprintf("%d draws x %d cells", ndraw, nc))
+  check(STAGE, "FIA draws: curves are finite, not negative and never decrease with age", all(is.finite(dr$VolumeCurve$MerchantableVolume) & dr$VolumeCurve$MerchantableVolume >= 0) && all(is.finite(dr$CarbonCurve$TotalLive) & dr$CarbonCurve$TotalLive >= 0) &&
+          dr$CarbonCurve[, all(diff(TotalLive) >= -1e-3), by = .(Draw, StratumId, StateClassId)][, all(V1)])
+  sp <- dr$CarbonCurve[Draw > 0 & Age == 100, .(cv = 100 * sd(TotalLive) / mean(TotalLive)), by = .(StratumId, StateClassId)]
+  say("FIA draws: %d draws of the plots fitted on %d workers in %.1f min; live carbon at age 100 varies between draws by %.1f%% in the median cell (10%% of cells under %.1f%%, 10%% over %.1f%%)",
+      ndraw, nwd, as.numeric(Sys.time() - t0, units = "mins"), stats::median(sp$cv, na.rm = TRUE), stats::quantile(sp$cv, 0.1, na.rm = TRUE), stats::quantile(sp$cv, 0.9, na.rm = TRUE))
+  write_ds(dr$GrowthParameter[Draw > 0], "DrawGrowthParameter"); write_ds(dr$VolumeCurve[Draw > 0], "DrawVolumeCurve")
+  write_ds(dr$CarbonCurve[Draw > 0], "DrawCarbonCurve"); write_ds(dr$CarbonParameter[Draw > 0], "DrawCarbonParameter"); rm(dr)
+}
 
 # ---- report: every curve over a sample of its plots -----------------------------------------------------------------
 pdf_file <- file.path(TD(), "GrowthCurves.pdf")

@@ -19,6 +19,12 @@ fia_seed <- function(opt) { v <- if (is.null(opt) || is.null(opt[["FiaResampleSe
   if (v < 1L || v > 1000000L) stop(sprintf("Growth Curve Options: the FIA plot resampling seed is %d; give a whole number from 1 to 1,000,000, or leave it blank", v), call. = FALSE)
   v }
 
+# Growth Curve Options: FIA Draws - how many draws of the plots stage 2 fits beside its own curves (src/growth-draws.R); NA = none
+fia_draws <- function(opt) { v <- if (is.null(opt) || is.null(opt[["FiaDraws"]]) || !length(opt[["FiaDraws"]])) NA else opt[["FiaDraws"]][1]
+  v <- suppressWarnings(as.integer(v)); if (is.na(v)) return(NA_integer_)
+  if (v < 1L || v > 100L) stop(sprintf("Growth Curve Options: FIA draws is %d; give a whole number from 1 to 100, or leave it blank", v), call. = FALSE)
+  v }
+
 # a plot id -> a whole number below 2^31 - 1 (doubles hold every step exactly)
 .fia_key <- function(pid) { p <- data.table::tstrsplit(pid, "-", fixed = TRUE); M <- 2147483647
   n <- lapply(p, function(v) { v <- suppressWarnings(as.numeric(v)); v[is.na(v)] <- 0; v }); h <- rep(7, length(pid))
