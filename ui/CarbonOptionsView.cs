@@ -6,7 +6,9 @@
 // FIA condition-pool options, are no longer offered, user 2026-10-28; stage 3 still reads them); SoilCarbonModel 1 = gNATSGO, 2 = CBM
 // defaults, blank = gNATSGO with FIA measured dead wood and CBM with CBM defaults (the page shows the one that applies). Fill loads
 // defaults/carbon-assumptions/<method>/<sheet>.csv (tools/make_carbon_presets.R) into each sheet of this scenario, replacing its rows -
-// the same rows stage 3 uses when the sheets were never filled.
+// the same rows stage 3 uses when the sheets were never filled. Two settings an ensemble member can change (to-do 1, user 2026-12-05):
+// SoilTargetPercent, the gNATSGO target as a percentage of the mean (blank = 100, written blank at 100), and SpinupFireInterval, 1 or
+// blank = LANDFIRE replacement fire, 2 = replacement and mixed-severity fire together.
 // =============================================================================
 using System;
 using System.Collections.Generic;
@@ -23,7 +25,10 @@ namespace lucasCoreUI
 
         private readonly Choice m_dom = new Choice("DeadOrganicMatterModel", 4);
         private readonly Choice m_soil = new Choice("SoilCarbonModel", 1);
-        private readonly Button m_fill = new Button { AutoSize = true, Margin = new Padding(3, 3, 12, 3) };
+        private readonly Choice m_fire = new Choice("SpinupFireInterval", 1);
+        private readonly TextBox m_pct = Box(60);
+        private readonly Label m_pctNote = new Label { AutoSize = true, MaximumSize = new Size(620, 0), ForeColor = Color.Firebrick, Margin = new Padding(22, 0, 3, 3) };
+        private readonly Button m_fill =new Button { AutoSize = true, Margin = new Padding(3, 3, 12, 3) };
         private readonly Label m_state = new Label { AutoSize = true, MaximumSize = new Size(640, 0), Margin = new Padding(3, 8, 3, 3) };
         private bool m_filled, m_done;
 
@@ -64,7 +69,25 @@ namespace lucasCoreUI
             s.Controls.Add(Wrapped("Soil decay is calibrated so the spin-up's soil carbon matches each ecodivision and forest type's mean gNATSGO soil organic carbon (Data Sources: Soil Carbon).", 620));
             s.Controls.Add(Option(m_soil, 2, "CBM defaults"));
             s.Controls.Add(Wrapped("Soil keeps the CBM-CFS3 default decay rates, so soil carbon comes from the spin-up alone. (SoilGrids is planned as a further source.)", 620));
+            var tr = Row(); tr.Margin = new Padding(19, 0, 0, 0); tr.Controls.Add(Caption("gNATSGO target:")); tr.Controls.Add(m_pct); tr.Controls.Add(Caption("% of the gNATSGO mean (25 to 200; blank = 100)"));
+            s.Controls.Add(tr);
+            s.Controls.Add(Wrapped("With gNATSGO, every ecodivision and forest type's target is this percentage of its gNATSGO mean. 100 is the map as it is. gNATSGO has no stated error for a mean, so another value is an assumed range: an ensemble member can use, for example, 80 or 120 to show what a lower or higher soil carbon map would do. It changes nothing with CBM defaults.", 620));
+            s.Controls.Add(m_pctNote);
             AddGroup(Group("Soil organic carbon", s));
+            var fi = Column();
+            fi.Controls.Add(Option(m_fire, 1, "Replacement fire (default)"));
+            fi.Controls.Add(Wrapped("The spin-up grows each forest type through cycles that end in a stand-replacing disturbance. The length of a cycle is LANDFIRE's replacement-fire return interval for the type in each ecodivision (Build result: Spin-up Return Intervals).", 620));
+            fi.Controls.Add(Option(m_fire, 2, "Replacement and mixed-severity fire"));
+            fi.Controls.Add(Wrapped("The cycle ends at replacement or mixed-severity fire, whichever comes first: the two yearly rates are added, so the interval is shorter and the forest starts with less carbon in old wood and soil. Both intervals are in the LANDFIRE table. A row of the Spin-up page that sets a return interval still wins.", 620));
+            AddGroup(Group("Spin-up fire return interval", fi));
+            m_pct.Validated += (o, e) =>
+            {
+                if (Refreshing) return; string t = m_pct.Text.Trim(); double v; m_pctNote.Text = "";
+                if (t.Length == 0) Write("SoilTargetPercent", DBNull.Value);
+                else if (double.TryParse(t, out v) && v >= 25 && v <= 200) Write("SoilTargetPercent", v == 100 ? (object)DBNull.Value : v);
+                else m_pctNote.Text = "The target must be 25 to 200 percent; the entry was put back.";
+                RefreshControls();
+            };
             var f = Column();
             f.Controls.Add(Note("The other Carbon Assumptions pages hold the rates and settings the method uses. Fill writes the chosen method's rows into all of them, replacing what is there; edit any row afterwards. A scenario never filled runs with the same rows."));
             var r = Row(); r.Controls.Add(m_fill); r.Controls.Add(m_state); f.Controls.Add(r);
@@ -109,6 +132,9 @@ namespace lucasCoreUI
             ShowChoice(m_dom);
             int soil = IntValue(m_soil.Column, Method == 3 ? 2 : 1);   // blank: the source the method implies
             foreach (RadioButton rb in m_soil.Buttons) rb.Checked = (int)rb.Tag == soil;
+            ShowChoice(m_fire);
+            if (!m_pct.Focused) { object p = Value("SoilTargetPercent"); m_pct.Text = p == DBNull.Value ? "100" : Convert.ToDouble(p).ToString("0.##"); }
+            m_pct.Enabled = soil == 1;
             m_fill.Text = string.Format("Fill with the {0} rows", MethodName);
             m_fill.Enabled = !(this.Scenario != null && this.Scenario.IsResult) && this.ShouldEnableView();
             if (m_done) return;

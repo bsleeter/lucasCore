@@ -529,6 +529,18 @@ namespace lucasCoreUI
             foreach (string c in new[] { "MigrationLagMm", "ToSalt", "ToFresh", "PlacedSalt", "PlacedFresh" }) AddColumn(store, "lucasCore_OutputSeaLevel", c, "DOUBLE");
         }
 
+        // ---- 2.6 (the Build ensemble, to-do 1, 2026-12): two settings an ensemble member can change, on the Carbon Method page: the soil
+        // carbon target as a percentage of the gNATSGO mean and the fire the spin-up return interval counts (blank = as before); and the
+        // replacement and mixed-severity interval beside the replacement interval in the Spin-up Return Intervals of a Build. The Ensemble
+        // page sheet is a new table, which SyncroSim adds by itself. No apostrophe in the description --------------------------------
+        [Update(2.6, "lucasCore 2.6: the Build ensemble - the soil carbon target percentage and the spin-up fire return interval choice on the Carbon Method page, and the replacement and mixed-severity interval of the Spin-up Return Intervals")]
+        public static void Update_2_600(DataStore store)
+        {
+            AddColumn(store, "lucasCore_CarbonOptions", "SoilTargetPercent", "DOUBLE");
+            AddColumn(store, "lucasCore_CarbonOptions", "SpinupFireInterval", "INTEGER");
+            AddColumn(store, "lucasCore_OutputReturnInterval", "ReturnIntervalMixed", "INTEGER");
+        }
+
         // ---- 1.5 (wetland methane, 2026-11): wetland classes release part of what their soil and litter emit as CH4 (src/flows.R,
         // src/nonforest-solve.R). The rows are the ones defaults/stsim and defaults/stockflow gained (generated from them). The three
         // Wetland Methane sheets are new tables, which SyncroSim adds by itself. A library keeps running on its earlier Builds; the

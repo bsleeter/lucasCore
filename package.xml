@@ -868,6 +868,10 @@
 		     defaults, as before); SoilGrids is planned as a third. -->
 		<column name="DeadOrganicMatterModel" displayName="Dead Organic Matter" dataType="Integer" validationType="List" formula1="4:FIA measured dead wood (down woody material and snags in mature stands)|3:CBM defaults (no calibration)|1:FIA condition pools (older option)|2:FIA condition pools, CBM-default soil (older option)" defaultValue="4"/>
 		<column name="SoilCarbonModel" displayName="Soil Organic Carbon" dataType="Integer" validationType="List" formula1="1:gNATSGO (soil decay calibrated to its soil organic carbon)|2:CBM defaults (soil from the spin-up)" isOptional="True"/>
+		<!-- 2026-12-05 (to-do 1, the Build ensemble's two missing alternatives): the soil target as a percentage of the gNATSGO mean (blank = 100), and
+		     which LANDFIRE fire the spin-up's return interval counts (blank = replacement fire alone). Stage 3 applies both. -->
+		<column name="SoilTargetPercent" displayName="Soil Carbon Target (% of the gNATSGO mean, blank = 100)" dataType="Double" isOptional="True" validationType="Decimal" validationCondition="Between" formula1="25" formula2="200"/>
+		<column name="SpinupFireInterval" displayName="Spin-up Fire Return Interval" dataType="Integer" validationType="List" formula1="1:Replacement fire (LANDFIRE)|2:Replacement and mixed-severity fire (LANDFIRE)" isOptional="True"/>
 	</dataSheet>
 
 	<dataSheet name="LandCoverCrosswalk" displayName="Land Cover Crosswalks" viewClassName="lucasCoreUI.LandCoverCrosswalkView" viewClassAssembly="lucasCoreUI">
@@ -1047,6 +1051,7 @@
 		<column name="StratumId" displayName="Ecodivision" dataType="Integer" validationType="Datasheet" formula1="stsim_Stratum"/>
 		<column name="StateClassId" displayName="State Class" dataType="Integer" validationType="Datasheet" formula1="stsim_StateClass"/>
 		<column name="ReturnInterval" displayName="Replacement-Fire Return Interval (yr)" dataType="Integer"/>
+		<column name="ReturnIntervalMixed" displayName="Replacement and Mixed-Severity Fire Return Interval (yr)" dataType="Integer" isOptional="True"/>
 		<column name="Cells" dataType="Integer"/>
 	</dataSheet>
 

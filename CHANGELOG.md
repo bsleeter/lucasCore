@@ -22,6 +22,14 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   same time: on a Puget Lowlands copy SyncroSim could not make the job libraries for a multiprocessing run of Builds (a
   duplicate distribution type), and two console runs on one library lost each other's reads and writes. User Guide section
   3.11. The page and the tool were tried on a copy of the Puget Lowlands library.
+- **Two more settings an ensemble member can change, on the Carbon Method page.** *Soil carbon target* is the gNATSGO soil
+  carbon the soil decay is calibrated to, as a percentage of the mean of each ecodivision and forest type (25 to 200, blank =
+  100): gNATSGO states no error for a mean, so a member with 80 or 120 is an assumed range. *Spin-up fire return interval* is
+  LANDFIRE replacement fire alone (as before) or replacement and mixed-severity fire together (the yearly rates added, a
+  shorter interval). Stage 5 writes the second interval beside the first (Spin-up Return Intervals, `ReturnIntervalMixed`) and
+  stage 3 applies both settings, so a member that changes one reruns stages 3, 4 and 8 only. A Build made before needs stage 5
+  again before it can use the second interval. Columns `SoilTargetPercent` and `SpinupFireInterval` of `CarbonOptions`;
+  `Update_2_600` in `ui/LucasCoreUpdates.cs`; both are in `defaults/ensemble/settings.csv` (fourteen settings now).
 - **A member Build's model record says what it is a member of.** The record of a member's result (stage 16, `tools/model-record.R`)
   adds to its supplemental information the member's name, the Build scenario it was copied from, the date, and each setting
   changed, from what, to what. The record of the Build an ensemble is defined on names its members. A Build outside any ensemble

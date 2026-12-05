@@ -504,9 +504,14 @@ progressBar()
 fri <- lc("LF16_FRI_200.csv")
 Fr <- classify(crop_to(rast(src$FriFile)), cbind(as.integer(fri$Value), ifelse(fri$FRI_REPLAC > 0, as.numeric(fri$FRI_REPLAC), NA)), others = NA)
 Fr <- project(Fr, R, method = "average")
+# the interval of replacement and mixed-severity fire together (Carbon Method: Spin-up Fire Return Interval, an alternative for an
+# ensemble member, 2026-12-05): the two yearly rates add, so the interval is 1 / (1/replacement + 1/mixed); a setting with one of
+# the two has that one's interval
+fri_rm <- { a <- ifelse(fri$FRI_REPLAC > 0, 1 / as.numeric(fri$FRI_REPLAC), 0); b <- ifelse(fri$FRI_MIXED > 0, 1 / as.numeric(fri$FRI_MIXED), 0); ifelse(a + b > 0, 1 / (a + b), NA) }
+Frm <- project(classify(crop_to(rast(src$FriFile)), cbind(as.integer(fri$Value), fri_rm), others = NA), R, method = "average")
 # gNATSGO soc 0-999 (g C/m2): 0 and its undeclared no-data value (-1920, the CONUS median: ocean and unmapped areas) are missing
 So <- crop_to(rast(src$SoilCarbonFile)); So <- classify(So, cbind(-Inf, 0, NA), include.lowest = TRUE); So <- project(So, R, method = "average") * 0.01
-z <- data.table(P = values(P, mat = FALSE), S = values(S, mat = FALSE), fri = values(Fr, mat = FALSE), soil = values(So, mat = FALSE))[!is.na(P) & S >= 100 & S <= 999]
+z <- data.table(P = values(P, mat = FALSE), S = values(S, mat = FALSE), fri = values(Fr, mat = FALSE), frm = values(Frm, mat = FALSE), soil = values(So, mat = FALSE))[!is.na(P) & S >= 100 & S <= 999]
 z[, `:=`(StratumId = stl$Name[match(P, as.integer(stl$Id))], StateClassId = scl$Name[match(S, as.integer(scl$Id))])]
 ri <- z[!is.na(fri), .(ReturnInterval = as.integer(round(mean(fri))), Cells = .N), by = .(StratumId, StateClassId)]
 st <- z[!is.na(soil) & soil > 0, .(SoilTarget = round(mean(soil), 2), Cells = .N), by = .(StratumId, StateClassId)]
@@ -521,6 +526,13 @@ if (nrow(ri_fill) && nrow(ri)) {
   say("Return intervals: %d ecodivision x class with no replacement-fire interval on the map take the median of their class elsewhere (or of every class): %s",
       nrow(ri_fill), paste(sprintf("%s / %s (%d cells) %d yr", ri_fill$StratumId, ri_fill$StateClassId, ri_fill$Cells, ri_fill$ReturnInterval), collapse = "; "))
   ri <- rbind(ri, ri_fill[, .(StratumId, StateClassId, ReturnInterval, Cells)]) }
+# replacement and mixed-severity fire: the same mean over the cells; an ecodivision x class with none on the map takes the median of
+# its class elsewhere, else its replacement interval. Never longer than the replacement interval (the cells averaged can differ).
+rim <- z[!is.na(frm), .(m = mean(frm)), by = .(StratumId, StateClassId)]
+ri[, ReturnIntervalMixed := rim$m[match(paste(StratumId, StateClassId), paste(rim$StratumId, rim$StateClassId))]]
+ri[is.na(ReturnIntervalMixed), ReturnIntervalMixed := vapply(StateClassId, function(k) { v <- rim[StateClassId == k, m]; if (length(v)) median(v) else NA_real_ }, 1)]
+ri[, ReturnIntervalMixed := as.integer(pmax(1, round(pmin(ReturnIntervalMixed, ReturnInterval, na.rm = TRUE))))]
+setcolorder(ri, c("StratumId", "StateClassId", "ReturnInterval", "ReturnIntervalMixed", "Cells"))
 progressBar()
 
 # ---- checks -----------------------------------------------------------------------------------------------------------
@@ -559,8 +571,9 @@ fa_tab <- tryCatch({
                Note = c(verdict, if (fo$definition == "canopy") sprintf("before the any-year and canopy rules (Forest Cover: canopy %g%%, %s, %s)", fo$threshold, if (fo$gate == "bps") "on BpS forest" else "anywhere", if (fo$rule == "area") "area-matched" else sprintf("cell share %g", fo$share)) else "before the any-year rule",
                         if (is.na(fi$share)) "too few plots" else sprintf("newest visit of each plot, %d-%d (median %d); a ratio over plots, not FIA's stratified estimate", fi$from, fi$to, fi$median))) } },
   error = function(e) { say("Forest area check not made (%s)", conditionMessage(e)); NULL })
-say("Return intervals: %d cells, %d-%d yr (median %d); gNATSGO soil targets: %d cells, median %.0f Mg C/ha",
-    nrow(ri), min(ri$ReturnInterval), max(ri$ReturnInterval), as.integer(median(ri$ReturnInterval)), nrow(st), median(st$SoilTarget))
+say("Return intervals: %d cells, %d-%d yr (median %d); with mixed-severity fire %d-%d yr (median %d); gNATSGO soil targets: %d cells, median %.0f Mg C/ha",
+    nrow(ri), min(ri$ReturnInterval), max(ri$ReturnInterval), as.integer(median(ri$ReturnInterval)),
+    min(ri$ReturnIntervalMixed), max(ri$ReturnIntervalMixed), as.integer(median(ri$ReturnIntervalMixed)), nrow(st), median(st$SoilTarget))
 progressBar()
 
 # ---- outputs ----------------------------------------------------------------------------------------------------------

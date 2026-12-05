@@ -735,7 +735,7 @@ The carbon assumptions are the rates and settings stages 3 and 4 use: how each l
 
 1. Under **Carbon Assumptions**, choose **Carbon Method** (1).
 2. **Dead organic matter** (2). **FIA measured dead wood** (default) calibrates the decay of snags, down logs, fine woody debris, litter and duff to FIA's measured dead wood in mature stands; snag fall comes from remeasured dead trees, and the fire and clearcut flows are fitted to FIA plots after those events. It needs FIA CONUS in Data Sources. **CBM defaults** uses the CBM-CFS3 default decay and snag fall rates with the LUCAS fire and clearcut flows, as the CONUS 1 km model did. Here FIA measured dead wood.
-3. **Soil organic carbon** (3). **gNATSGO** calibrates soil decay so the spin-up's soil carbon matches each ecodivision and forest type's mean gNATSGO soil organic carbon; **CBM defaults** leaves soil carbon to the spin-up. Here gNATSGO.
+3. **Soil organic carbon** (3). **gNATSGO** calibrates soil decay so the spin-up's soil carbon matches each ecodivision and forest type's mean gNATSGO soil organic carbon; **CBM defaults** leaves soil carbon to the spin-up. Here gNATSGO. With gNATSGO, the target box under it sets every target as a percentage of the gNATSGO mean (25 to 200; 100 is the map as it is). gNATSGO states no error for a mean, so another value is an assumed range: an ensemble member can use 80 or 120 to show what a lower or higher soil carbon map would do (section 3.11). Below it, Spin-up fire return interval sets what ends a spin-up cycle: LANDFIRE replacement fire (default), or replacement and mixed-severity fire together, which adds the two yearly rates and so gives a shorter interval and less carbon in old wood and soil at the start. A return interval set on the Spin-up page still wins. A Build made before lucasCore 2.6 needs stage 5 again before it can use the second choice.
 4. Click **Fill with the FIA measured dead wood rows** (4). Until you do, the line beside the button says the sheets are empty: a run would still use the method's rows, but you could not see or edit them.
 
 ![The Carbon Method page of the P26 Build: Carbon Method marked 1, FIA measured dead wood 2, gSSURGO 3, the Fill button 4, and the line beside it, saying the sheets have rows, outlined](images/fig-3.8.png)
@@ -1016,6 +1016,8 @@ From lucasCore 2.6 a Build can list other credible ways to start the model, and 
 | Carbon of a forest cell | Forest Cover |
 | Dead organic matter method | Carbon Method |
 | Soil organic carbon method | Carbon Method |
+| Soil carbon target (percent of the gNATSGO mean) | Carbon Method |
+| Spin-up fire return interval | Carbon Method |
 
 **Making the member Builds.** The page only holds the list. The member Builds are made from it by a tool, run with Studio closed and no run active in the library:
 

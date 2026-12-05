@@ -123,6 +123,17 @@ if (nrow(lt)) {
 # return intervals and soil targets from stage 5 when this scenario has them (a stage 5 result upstream), else the provisional defaults
 ri5 <- as.data.table(datasheet(scn, ds("OutputReturnInterval"), optional = TRUE, lookupsAsFactors = FALSE))
 so5 <- as.data.table(datasheet(scn, ds("OutputSoilTarget"), optional = TRUE, lookupsAsFactors = FALSE))
+# Carbon Method: Spin-up Fire Return Interval (2026-12-05, an alternative for an ensemble member): 1 or blank = LANDFIRE replacement
+# fire alone, 2 = replacement and mixed-severity fire together, the shorter interval stage 5 writes beside it
+fi0 <- if ("SpinupFireInterval" %in% names(copt)) copt$SpinupFireInterval[1] else NA
+fire_mode <- if (is.null(fi0) || is.na(fi0)) 1L else if (is.numeric(fi0)) as.integer(fi0) else if (grepl("mixed", fi0, ignore.case = TRUE)) 2L else 1L
+if (fire_mode == 2L) {
+  if (!nrow(ri5) || !"ReturnIntervalMixed" %in% names(ri5) || all(is.na(ri5$ReturnIntervalMixed)))
+    fail("Carbon Method: the spin-up fire return interval is set to replacement and mixed-severity fire, but this Build's Initial Conditions result has no such interval (it was made before the choice existed). Run stage 5 again, or set the choice back to replacement fire")
+  ri_rep <- range(as.integer(ri5$ReturnInterval), na.rm = TRUE)
+  ri5[, ReturnInterval := data.table::fcoalesce(as.integer(ReturnIntervalMixed), as.integer(ReturnInterval))]
+  say("Spin-up fire return interval: LANDFIRE replacement and mixed-severity fire together (Carbon Method), %d-%d yr in place of %d-%d yr for replacement fire alone",
+      min(ri5$ReturnInterval), max(ri5$ReturnInterval), ri_rep[1], ri_rep[2]) }
 ri_tab <- if (nrow(ri5)) ri5[, .(Stratum = StratumId, StateClass = StateClassId, ReturnInterval)] else read_default("spinup", "return-interval.csv")
 soil_t <- if (nrow(so5)) so5[, .(Stratum = StratumId, StateClass = StateClassId, SoilTarget)] else read_default("spinup", "soil-targets.csv")
 say("Return intervals: %s; soil targets: %s", if (nrow(ri5)) sprintf("stage 5 (%d cells)", nrow(ri5)) else "provisional defaults",
@@ -130,8 +141,7 @@ say("Return intervals: %s; soil targets: %s", if (nrow(ri5)) sprintf("stage 5 (%
 cells[, ri := as.numeric(ri_tab$ReturnInterval)[match(paste(Stratum, StateClass), paste(ri_tab$Stratum, ri_tab$StateClass))]]
 cells[is.na(ri), ri := median(as.numeric(ri_tab[StateClass == .BY$StateClass, ReturnInterval])), by = StateClass]
 cells[is.na(ri), ri := median(as.numeric(ri_tab$ReturnInterval))][, ri := as.integer(round(ri))]
-cells[, ri_src := if (nrow(ri5)) "Stage 5 (LANDFIRE)" else "Provisional default"]
-# Carbon Assumptions - Spin-up: return interval and the share of historical cycles ended by clearcut, per cell - the ecodivision row's
+cells[, ri_src := if (nrow(ri5)) (if (fire_mode == 2L) "Stage 5 (LANDFIRE, replacement and mixed-severity fire)" else "Stage 5 (LANDFIRE)") else "Provisional default"]# Carbon Assumptions - Spin-up: return interval and the share of historical cycles ended by clearcut, per cell - the ecodivision row's
 # value, else the forest type's all-ecodivisions row's (blank = the LANDFIRE interval above; share 0, all high-severity fire)
 sp <- as.data.table(datasheet(scn, ds("Spinup"), optional = TRUE, lookupsAsFactors = FALSE)); SPC <- c("ReturnInterval", "HistoricalClearcutShare")
 cells[, hist_cc := 0]
@@ -164,6 +174,13 @@ if (nrow(fxd)) {
       paste(vapply(names(FX_POOLS), function(g) sprintf("%s %d cells", FX_POOLS[[g]], sum(!is.na(cells[[paste0("fx_", g)]]))), ""), collapse = ", "))
 } else say("Fixed Decay Multipliers: no rows - every pool calibrated (or CBM default)")
 cells[, soil_target := as.numeric(soil_t$SoilTarget)[match(paste(Stratum, StateClass), paste(soil_t$Stratum, soil_t$StateClass))]]
+# Carbon Method: Soil Carbon Target (% of the gNATSGO mean; 2026-12-05, an alternative for an ensemble member): blank = 100. Every
+# target is scaled, so the soil decay calibrated to it and the burial share below follow; it changes nothing with CBM-default soil.
+sp0 <- if ("SoilTargetPercent" %in% names(copt)) suppressWarnings(as.numeric(copt$SoilTargetPercent[1])) else NA_real_
+soil_pct <- if (is.null(sp0) || !length(sp0) || is.na(sp0)) 100 else sp0
+if (soil_pct < 25 || soil_pct > 200) fail("Carbon Method: the soil carbon target must be 25 to 200 percent of the gNATSGO mean, not %s", format(soil_pct))
+if (soil_pct != 100) { cells[, soil_target := soil_target * soil_pct / 100]
+  say("Soil carbon target: %s%% of the gNATSGO mean (Carbon Method)", format(soil_pct)) }
 # burial of the forested wetland twins (to-do 53): Mg C/ha/yr over the soil target = the yearly share of BG Slow
 bur <- read_default("spinup", "wetland-burial.csv")
 cells[, burial_rate := as.numeric(bur$Burial)[match(StateClass, bur$StateClass)] / soil_target][is.na(burial_rate), burial_rate := 0]

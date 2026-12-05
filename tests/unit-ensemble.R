@@ -19,6 +19,11 @@ expect("catalogue: a list has at least two choices", all(vapply(S$choices[S$Type
 expect("catalogue: a number has a range", all(!is.na(S$min[S$Type == "number"]) & S$min[S$Type == "number"] < S$max[S$Type == "number"]))
 expect("catalogue: only the two current dead organic matter methods are offered", identical(S$choices[[match("DeadOrganicMatterModel", S$Key)]]$code, c(4, 3)))
 expect("catalogue: the forest type map offers every map", nrow(S$choices[[match("ForestTypeMap", S$Key)]]) == 4)
+expect("catalogue: the soil carbon target is a percentage from 25 to 200", identical(c(S$min[S$Key == "SoilTargetPercent"], S$max[S$Key == "SoilTargetPercent"]), c(25, 200)) && !S$integer[S$Key == "SoilTargetPercent"])
+expect("catalogue: the spin-up fire return interval is replacement fire, or replacement and mixed-severity fire", identical(S$choices[[match("SpinupFireInterval", S$Key)]]$code, c(1, 2)) && grepl("mixed", S$choices[[match("SpinupFireInterval", S$Key)]]$label[2]))
+expect("plan: a member with a lower soil target and the shorter fire interval, both on the Carbon Method sheet", {
+  p <- ens_plan(rows(list("Low soil, mixed fire", "SoilTargetPercent", 80), list("Low soil, mixed fire", "SpinupFireInterval", 2)), S); all(p[[1]]$changes$Sheet == "CarbonOptions") && p[[1]]$changes$ValueLabel[1] == "80" })
+expect("refused: a soil target outside 25 to 200 percent", says(ens_plan(rows(list("a", "SoilTargetPercent", 10)), S), "from 25 to 200"))
 rq <- S$Requires[!is.na(S$Requires)]
 expect("catalogue: what a setting requires is a setting and one of its choices", all(vapply(rq, function(t) { q <- ens_requires(t); q$key %in% S$Key && q$value %in% S$choices[[match(q$key, S$Key)]]$code }, TRUE)))
 expect("catalogue: the stage that reads each sheet is a Build stage (the sheet is an Input of a transformer)", {
