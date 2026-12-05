@@ -16,8 +16,10 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   scenario per member, a copy of the Build with only the member's settings changed, described on the scenario. It stops on a value
   outside a setting's range, a member that changes nothing, two members that are the same Build, and a setting that would not act
   (a canopy threshold while forest is Annual NLCD alone). `src/ensemble.R`, `tests/unit-ensemble.R`. To-do 1, first of six work
-  packages; the member Builds are not yet pooled in any figure or table. The tool was tried on a copy of a library; the page
-  compiles and has not been opened in Studio.
+  packages; the member Builds are not yet pooled in any figure or table. Members run one after another (`--run`), not at the
+  same time: on a Puget Lowlands copy SyncroSim could not make the job libraries for a multiprocessing run of Builds (a
+  duplicate distribution type), and two console runs on one library lost each other's reads and writes. User Guide section
+  3.11. The page and the tool were tried on a copy of the Puget Lowlands library.
 
 ### Changed
 

@@ -1,6 +1,6 @@
 # lucasCore User Guide
 
-*A snapshot of the lucasCore User Guide, exported 2026-12-02. Also as a [web page](index.html), beside the [package](../blueprint/index.html) and [data](../blueprint/data.html) blueprints.*
+*A snapshot of the lucasCore User Guide, exported 2026-12-04. Also as a [web page](index.html), beside the [package](../blueprint/index.html) and [data](../blueprint/data.html) blueprints.*
 
 How to build and run a LUCAS land-use and carbon model with the lucasCore SyncroSim package, walked through on the Northern Sierra Nevada pyrome (P26) at 150 m.
 
@@ -996,6 +996,56 @@ Where forest floods, tree stems and coarse roots are not emitted. They move to t
 
 **Limits.** The change is in the historical period only; a projection does not continue it. It was tested on two study areas, and the coastal result is not yet compared with an independent land-loss record. A library made before lucasCore 2.1 is updated when it is opened, and gets the change with its next Build.
 
+### 3.11 An ensemble of Builds
+
+From lucasCore 2.6 a Build can list other credible ways to start the model, and each one becomes a Build of its own. Together they are the Build ensemble. The spread among their results shows how much the starting maps and carbon depend on choices such as the stand age map or the dead wood method.
+
+**The page.** On the Build scenario open **LUCAS Core > Build > Ensemble**. Each member is a card with a name and every setting a member can change. Set the ones this member changes and leave the rest as the Build has them. **Add a member** starts an empty card. **Add the standard set** adds one member for each alternative of each setting, with every other setting as the Build has it: remove the members that are not credible for the study area, and change any value. The Build itself counts as a member, so a list of 11 gives an ensemble of 12 Builds.
+
+| Setting a member can change | Page it is on |
+| --- | --- |
+| Stand age map | Build Options |
+| Stand age matched to FIA plots | Stand Age |
+| Age of stands with no known age (percentile) | Stand Age |
+| Forest type map | Build Options |
+| Forest in the start year | Forest Cover |
+| Tree canopy cover threshold | Forest Cover |
+| Share of a cell's pixels that must be forest | Forest Cover |
+| Land cover resampling | Build Options |
+| Site productivity | Build Options |
+| Carbon of a forest cell | Forest Cover |
+| Dead organic matter method | Carbon Method |
+| Soil organic carbon method | Carbon Method |
+
+**Making the member Builds.** The page only holds the list. The member Builds are made from it by a tool, run with Studio closed and no run active in the library:
+
+```
+Rscript tools/new-ensemble.R <library.ssim> --build=<id of the Build scenario> --dry-run
+```
+
+With `--dry-run` the tool prints the Builds it would make and changes nothing. Without it, each member becomes a Build scenario named after the Build with the member's name in square brackets, for example *Build \[Dead wood CBM defaults\]*. It is a copy of the Build with the member's settings changed and nothing else, and its description says what was changed, from what, to what.
+
+The whole list is checked before any scenario is made. The tool stops, and says why, on:
+
+- a value outside a setting's choices or range;
+- a member that changes nothing, because the Build already has that value;
+- two members that would be the same Build;
+- a setting that would not act, such as a canopy cover threshold while forest is Annual NLCD alone.
+
+A member scenario that already exists stops the tool too. `--replace` deletes it first, with its results.
+
+**Running them.** Run the Build itself first. A member Build then copies every stage its change does not reach, from the Build's result or from another member's (section 4.6), and runs the rest. Run a member like any Build, or add `--run` to the tool to run each member after it is made, one after another. Run the members in turn, not at the same time: two Builds running at once in one library lose each other's reads and writes, and a member can only copy from a result that is finished.
+
+On a Puget Lowlands test at 150 m the Build took 88 minutes. The member with CBM default dead wood took 30 minutes and copied six of the nine stages. The member with another age for stands of unknown age took 58 minutes and copied five.
+
+| Member | Stages that ran | Starting carbon |
+| --- | --- | --- |
+| The Build | all nine | 0.41 Pg C; forest live 116, dead organic matter 30 Mg C/ha |
+| Dead wood CBM defaults | Carbon Flows, Initial Stocks, Initial Stock Maps | 0.45 Pg C; forest dead organic matter 68 Mg C/ha |
+| Unknown age 90th percentile | Initial Conditions, Carbon Flows, Historical Transitions, Initial Stock Maps | 0.41 Pg C; forest live 118 Mg C/ha |
+
+**Limits.** The members are made by the tool, not from Studio. The ensemble covers the starting conditions only: nothing yet runs the historical period for each member or combines their results. The contents of the standard set are not final.
+
 ## 4. Running the Build
 
 Running the Build runs its pipeline, stages 0 to 8, one after another, and writes everything into a new **result scenario** under the Build. At 150 m a pyrome takes several hours; the library can stay open, but do not edit the Build while it runs.
@@ -1202,7 +1252,7 @@ A Build that is run again does not repeat the stages that would give the same re
 
 **After a failure.** Fix the cause and run the Build again. The stages that finished are copied, and the Build goes on from the stage that failed. Keep the failed result until the new run is done: it holds the records.
 
-**After a change.** Only the stages that read what changed run again. A change on the Stand Age pages runs stage 5 again; the stages after it are still copied when stage 5 writes the same tables and maps as before. A path set on the Data Sources page runs only the stages that read that dataset. A fix to one stage's code runs that stage; a new version of the package's shared code runs every stage, and so does a change to the project's definitions, such as a new stratum source or a renamed state class.
+**After a change.** Only the stages that read what changed run again. A change on the Stand Age pages runs stage 5 again; the stages after it are still copied when stage 5 writes the same tables and maps as before. A setting on Build Options runs only the stages that use that setting, and a new stand age map runs only the stages that read it. A path set on the Data Sources page runs only the stages that read that dataset. A fix to one stage's code runs that stage; a new version of the package's shared code runs every stage, and so does a change to the project's definitions, such as a new stratum source or a renamed state class.
 
 **What it costs.** A copied stage takes well under a minute: it checks its inputs in the library file and writes its tables. Stages 0, 1 and 5 of a Great Dismal Swamp Build at 150 m took 16 minutes the first time and 2 minutes when run again with nothing changed.
 
@@ -1216,7 +1266,7 @@ A Build that is run again does not repeat the stages that would give the same re
 - a file in Data Sources Home replaced by another of the same size and date;
 - a Data Download that adds a closer-fitting region to the home, which a blank Data Source would now read.
 
-Only the eight newest results of the same Build scenario are looked at, so a copy of the scenario starts with nothing to reuse, and deleting the results removes what could be copied.
+A stage looks first at the eight newest results of its own Build scenario, then at the results of the project's other Build scenarios. A copy of a Build with one setting changed therefore runs only the stages that setting reaches (section 3.11). Deleting the results removes what could be copied.
 
 ## 5. The historical run
 
@@ -1701,7 +1751,7 @@ Every surface beats random placement, and the 150 m fit scores as well as the 30
 
 *Figure 6.12. The tile map stage 9 wrote, inherited by every projection.*
 
-- **Validation** (37): stage 9's and stage 10's checks (38). Every one should read Pass: each draw is a reference year, every group has a target or rate, the historical run's maps are on the Build's grid, the Target groups use the tile strata, each surface beats random placement, and every placed group has a multiplier from 2024.
+- **Validation** (37): stage 9's and stage 10's checks (38). Every one should read Pass: each draw is a reference year, every group has a target or rate, the historical run's maps are on the Build's grid, the Target groups use the tile strata, each surface beats random placement (or, from 2.5.2, is placed at random, with the AUC in the check's detail), and every placed group has a multiplier from 2024.
 
 ![Validation of setup result 11: Validation marked 37 and its twelve checks marked 38, all Pass: the six surfaces' out-of-sample tests with their AUC, every allocated group has a multiplier, every draw is a reference year, every Probability and Target group has its rates or targets, the historical run's maps are on the grid (run 6), and the Target groups use the tile level (Secondary)](images/fig-6.13.png)
 
@@ -1971,7 +2021,7 @@ In Southern Sierra Nevada (Pyrome 27, ACCESS-CM2, five iterations, 2024-2050) th
 
 From lucasCore 2.4, a Projection Climate scenario can drown coastal marsh as the sea rises. Each projection year, the rise at the study area (Sweet et al. 2022 scenarios, local land sinking included) less the marsh's accretion picks the NOAA Sea Level Rise Viewer marsh migration map to read: the class each pixel takes at that rise, read at 30 m (from lucasCore 2.5.2: the 10 m pixel at the centre of each 30 m cell of the NLCD grid, the resolution of the land-cover record the accretion is fitted to). Marsh that the maps turn to water becomes Wetland Change: to Water, and marsh they turn to unconsolidated shore becomes Wetland Change: to Barren. The cells are placed whole, ranked by the share of their pixels that changed, as the historical water change is (section 3.10). The carbon of drowned marsh follows the Build's Wetland Change Carbon page. From lucasCore 2.5, marsh also moves inland where the maps show it (Marsh migration, below).
 
-1. **Download the maps.** Tick **NOAA SLR Viewer marsh migration** (SeaLevelMarshFolder) on the Data Download page (section 1.6.4) and run it for the study area: 21 maps for each coastal state the region reaches, a few minutes and about 50 MB for a refuge. The Sweet scenarios ship with the package. The maps cover the coastal states of the lower 48 except Florida; an inland region is recorded with a note and no maps. From lucasCore 2.5.2, the first Projection Climate run that needs them puts each state's maps on the 30 m grid once, as one file beside them (`<state>_MarshMigration_30m.tif`, a few minutes for a large region); later runs read that file.
+1. **Download the maps.** Tick **NOAA SLR Viewer marsh migration** (SeaLevelMarshFolder) on the Data Download page (section 1.6.4) and run it for the study area: 21 maps for each coastal state the region reaches, a few minutes and about 50 MB for a refuge. The Sweet scenarios ship with the package. The maps cover the coastal states of the lower 48 except Florida; an inland region is recorded with a note and no maps. From lucasCore 2.5.2, the first Projection Climate run that needs them puts each state's maps on the 30 m grid once, as one file beside them (\<state>\_MarshMigration\_30m.tif, a few minutes for a large region); later runs read that file.
 2. **The Projection Setup is a dependency** of the Projection Climate scenario, above the Build result, as for every Projection Climate scenario (section 7.3, step 10). Its transition maps are carried into the climate result.
 3. **Open Projection > Sea Level** and tick **Sea-level rise** at the top. The page names the scenario a blank follows for this scenario's SSP (from its Climate page) and says what the accretion setting now does; on a result it shows what the run used.
 4. **Projections list the Projection Climate result on top**, as every projection does (section 7.3, step 15): the climate result, then the setup, then the Build. The climate result holds the setup's transition maps with the sea-level ones added; listed below the setup, its sea-level maps would be hidden and the projection would run with no sea-level rise. tools/new-projection.R puts it in this order by itself.
