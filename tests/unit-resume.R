@@ -45,6 +45,20 @@ rs_note_read(list("prj", "lucasCore_X", optional = TRUE), a)
 expect("a read: the project's sheet of the same name is another read", length(.rs$reads) == 2 && .rs$reads[[2]]$scope == "prj")
 .rs$written <- "lucasCore_W"; rs_note_read(list("scn", "lucasCore_W"), a)
 expect("a read: a sheet the stage wrote itself is not a read", length(.rs$reads) == 2)
+# a read that asks for some columns (datasheet(..., cols =)) counts by those columns alone
+b <- data.frame(StartYear = 1985L, StandAgeSource = 1L, ForestTypeMap = 1L, AgeFileName = f1, stringsAsFactors = FALSE)
+expect("columns: a change to a column not asked for does not count", rs_hash(b, "lucasCore_B", c("StartYear", "ForestTypeMap")) == rs_hash(transform(b, StandAgeSource = 2L), "lucasCore_B", c("StartYear", "ForestTypeMap")))
+expect("columns: a change to a column asked for counts", rs_hash(b, "lucasCore_B", "StandAgeSource") != rs_hash(transform(b, StandAgeSource = 2L), "lucasCore_B", "StandAgeSource"))
+expect("columns: their order in the sheet or in the call does not count", rs_hash(b, "lucasCore_B", c("ForestTypeMap", "StartYear")) == rs_hash(b[, 4:1], "lucasCore_B", c("StartYear", "ForestTypeMap")))
+expect("columns: a file asked for counts by its content, one not asked for not at all",
+       rs_hash(b, "lucasCore_B", "AgeFileName") == rs_hash(transform(b, AgeFileName = f2), "lucasCore_B", "AgeFileName") && rs_hash(b, "lucasCore_B", "AgeFileName") != rs_hash(transform(b, AgeFileName = f3), "lucasCore_B", "AgeFileName") &&
+       rs_hash(b, "lucasCore_B", "StartYear") == rs_hash(transform(b, AgeFileName = f3), "lucasCore_B", "StartYear"))
+expect("columns: a column the sheet does not have is passed over", rs_hash(b, "lucasCore_B", c("StartYear", "NotThere")) == rs_hash(b, "lucasCore_B", "StartYear"))
+n0 <- length(.rs$reads); rs_note_read(list("scn", "lucasCore_B", optional = TRUE), b[, "StartYear", drop = FALSE], "StartYear"); rs_note_read(list("scn", "lucasCore_B", optional = TRUE), b[, "StandAgeSource", drop = FALSE], "StandAgeSource")
+rs_note_read(list("scn", "lucasCore_B", optional = TRUE), b[, "StartYear", drop = FALSE], "StartYear")
+expect("columns: reads of other columns of one sheet are each kept, with their columns", length(.rs$reads) == n0 + 2 && identical(.rs$reads[[n0 + 1]]$cols, "StartYear") && identical(.rs$reads[[n0 + 2]]$cols, "StandAgeSource") &&
+       .rs$reads[[n0 + 1]]$hash == rs_hash(b, "lucasCore_B", "StartYear"))
+.rs$reads <- .rs$reads[seq_len(n0)]
 rs_note_read(list("scn"), list(a)); expect("a read: a list of sheets is not a read", length(.rs$reads) == 2 && .rs$ok)
 w <- rs_note_write("scn", data.frame(Name = "x", AgeFileName = f1, stringsAsFactors = FALSE), "s", list(append = TRUE))
 expect("a write: a file is kept as its checksum, size and name", startsWith(w$data$AgeFileName, RS_FILE) && endsWith(w$data$AgeFileName, "|Age.tif") && w$data$Name == "x" && isTRUE(w$args$append))
@@ -81,6 +95,8 @@ if (requireNamespace("RSQLite", quietly = TRUE)) {
   expect("file: a scenario's rows only, and how many", r9$n == 2 && r8$n == 2)
   expect("file: two scenarios with the same rows in another order give the same checksum (keys do not count)", r9$hash == r8$hash)
   sqlx("update lucasCore_X set Value = 3 where XId = 4"); expect("file: a changed value counts", rs_raw("scn", "lucasCore_X")$hash != r9$hash && rs_raw("scenario:8", "lucasCore_X")$hash == r8$hash)
+  expect("file: a read of some columns counts by them alone", rs_raw("scn", "lucasCore_X", "StratumId")$hash == rs_raw("scenario:8", "lucasCore_X", "StratumId")$hash &&
+         rs_raw("scn", "lucasCore_X", "Value")$hash != rs_raw("scenario:8", "lucasCore_X", "Value")$hash && rs_raw("scn", "lucasCore_X", "StratumId")$n == 2)
   p0 <- rs_raw("prj", "stsim_Stratum"); expect("file: a project table by its project", p0$n == 2 && rs_raw("scn", "stsim_Stratum")$hash == p0$hash)
   expect("file: a table that is not there is an error, not a checksum", inherits(try(rs_raw("scn", "lucasCore_None"), silent = TRUE), "try-error"))
   d0 <- rs_defs(); sqlx("update lucasCore_Person set Name = 'another'"); expect("names behind the ids: People do not count", rs_defs() == d0)

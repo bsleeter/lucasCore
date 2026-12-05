@@ -30,7 +30,7 @@ suppressPackageStartupMessages({ library(terra); library(sf) })
 STAGE <- "8 Initial Stocks Spatial"; stage_begin()
 progressBar(type = "begin", totalSteps = 5)
 src <- read_data_sources(c("FirePerimeterHistoryFile", "SoilCarbonFile"))
-opt <- read_ds("BuildOptions"); y0 <- opt$StartYear[1]
+opt <- read_ds("BuildOptions", cols = c("StartYear", "EndYear", "SiteProductivity", "CropProductivity", "GrassShrubProductivity", "TidalMarshProductivity")); y0 <- opt$StartYear[1]
 ic <- as.data.table(datasheet(scn, "stsim_InitialConditionsSpatial", optional = TRUE, lookupsAsFactors = FALSE))
 if (!nrow(ic) || is.na(ic$StateClassFileName[1]) || is.na(ic$AgeFileName[1])) fail("no state class or age map: run stage 5 first (same pipeline, or depend on a stage 5 result)")
 cv <- as.data.table(datasheet(scn, ds("InitialStockCurve"), optional = TRUE, lookupsAsFactors = FALSE))

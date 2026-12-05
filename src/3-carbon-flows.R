@@ -417,7 +417,7 @@ ng <- list(); fm_g <- list(); fm_d <- list(); rates <- list(); err <- 0; nneg <-
 # the stand ages present, by ecodivision and class, for the methane share of the forested wetlands (stage 5's state class, age and
 # strata maps; none when stage 5 has not run): the share is calibrated on the stands the library has, not on a disturbance cycle
 ch4_ages <- NULL
-if (any(cells$ch4_target > 0, na.rm = TRUE)) { ic3 <- as.data.table(datasheet(scn, "stsim_InitialConditionsSpatial", optional = TRUE, lookupsAsFactors = FALSE)); f3 <- c("StratumFileName", "StateClassFileName", "AgeFileName")
+if (any(cells$ch4_target > 0, na.rm = TRUE)) { f3 <- c("StratumFileName", "StateClassFileName", "AgeFileName"); ic3 <- as.data.table(datasheet(scn, "stsim_InitialConditionsSpatial", optional = TRUE, lookupsAsFactors = FALSE, cols = f3))
   if (nrow(ic3) && all(f3 %in% names(ic3)) && !anyNA(unlist(ic3[1, f3, with = FALSE])) && all(file.exists(unlist(ic3[1, f3, with = FALSE])))) {
     v3 <- as.data.table(terra::values(terra::rast(unlist(ic3[1, f3, with = FALSE])), mat = TRUE)); setnames(v3, c("P", "S", "A"))
     ch4_ages <- v3[!is.na(P) & !is.na(S) & !is.na(A)][, `:=`(Stratum = stl$Name[match(P, as.integer(stl$Id))], StateClass = scl$Name[match(S, as.integer(scl$Id))])][

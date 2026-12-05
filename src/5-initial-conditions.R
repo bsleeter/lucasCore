@@ -25,7 +25,7 @@ progressBar(type = "begin", totalSteps = 9)
 
 src <- read_data_sources(c("EcodivisionFile", "NlcdFolder", "Evt2016File", "CcapFile", "FriFile", "SoilCarbonFile"))   # StandAgeFile is read only for NASA CMS stand age (below): TreeMap needs no CMS map
 src$RcmapFile <- read_data_sources("RcmapFile", optional = TRUE)$RcmapFile   # western US only: none (or no overlap) = NLCD types
-opt <- read_ds("BuildOptions"); y0 <- opt$StartYear[1]; y1 <- opt$EndYear[1]
+opt <- read_ds("BuildOptions", cols = c("StartYear", "EndYear", "ForestTypeMap", "StandAgeSource", "LandCoverResampling", "SiteProductivity")); y0 <- opt$StartYear[1]; y1 <- opt$EndYear[1]
 ic <- as.data.table(datasheet(scn, "stsim_InitialConditionsSpatial", optional = TRUE, lookupsAsFactors = FALSE))
 if (!nrow(ic) || is.na(ic$StratumFileName[1])) fail("no strata rasters: run stage 1 first (same pipeline, or depend on a stage 1 result)")
 P <- rast(ic$StratumFileName[1]); R <- rast(P); m <- !is.na(P); res_m <- res(P)[1]

@@ -24,7 +24,7 @@ STAGE <- "1 Study Area"; stage_begin()
 progressBar(type = "begin", totalSteps = 6)
 
 src <- read_data_sources(c("EcodivisionFile", "NlcdFolder"))
-opt <- read_ds("BuildOptions")
+opt <- read_ds("BuildOptions", cols = c("StartYear", "Resolution", "SecondarySourceId", "TertiarySourceId", "SpatialTiles", "SpatialTilesStrata"))
 res_m <- opt$Resolution[1]; y0 <- opt$StartYear[1]
 for (k in c("Stratum", "SecondaryStratum"))   # (the Tertiary Stratum list starts empty: this stage adds the strata the Build has, below)
   if (!nrow(stsim_list(k))) fail("stsim %s is empty: create the library with tools/new-library.R (or File > New from the lucasCore template)", k)

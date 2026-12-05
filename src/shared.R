@@ -20,7 +20,11 @@ ds  <- function(name) paste0(PKG, "_", name)
 # datasheet reads retry: the console occasionally fails a read with "Object reference not set to an instance of an object"
 # (rs_datasheet is the read itself; datasheet() also notes it for the Build's reuse of stages, src/resume.R)
 .rs <- new.env(); .rs$on <- FALSE; .rs$ok <- TRUE; .rs$files <- character(); .rs$md5 <- new.env(); .rs$written <- character()
-datasheet <- function(...) { r <- rs_datasheet(...); if (isTRUE(.rs$on)) tryCatch(rs_note_read(list(...), r), error = function(e) rs_off(conditionMessage(e))); r }
+# cols: the columns the caller uses. It is given those columns only, and a Build stage then depends on them alone (src/resume.R):
+# a change to another column of the sheet does not run the stage again
+datasheet <- function(..., cols = NULL) { r <- rs_datasheet(...)
+  if (!is.null(cols) && is.data.frame(r)) r <- r[, intersect(names(r), cols), drop = FALSE]
+  if (isTRUE(.rs$on)) tryCatch(rs_note_read(list(...), r, cols), error = function(e) rs_off(conditionMessage(e))); r }
 rs_datasheet <- function(...) { for (k in 1:3) { r <- tryCatch(rsyncrosim::datasheet(...), error = function(e) e)
     if (!inherits(r, "error")) return(r)
     if (k < 3) { message("datasheet read failed (", conditionMessage(r), "); retrying"); Sys.sleep(3 * k) } }
@@ -53,8 +57,8 @@ software_line <- function() {
 
 # a datasheet of this package as a data.table; an empty option sheet comes back as one row of the package defaults
 DEFAULTED_SHEETS <- c("BuildOptions", "GrowthOptions", "ClimateOptions", "CarbonOptions", "ProjectionOptions", "SuitabilityOptions")
-read_ds <- function(name, ...) { x <- as.data.table(datasheet(scn, ds(name), optional = TRUE, lookupsAsFactors = FALSE, ...))
-  if (!nrow(x) && name %in% DEFAULTED_SHEETS) { d <- sheet_defaults(name); if (!is.null(d)) x <- d }
+read_ds <- function(name, ..., cols = NULL) { x <- as.data.table(datasheet(scn, ds(name), optional = TRUE, lookupsAsFactors = FALSE, ..., cols = cols))
+  if (!nrow(x) && name %in% DEFAULTED_SHEETS) { d <- sheet_defaults(name); if (!is.null(d)) x <- if (is.null(cols)) d else d[, intersect(names(d), cols), with = FALSE] }
   # a single-row sheet saved with some columns blank takes the default for those columns
   if (nrow(x) == 1 && name %in% DEFAULTED_SHEETS) { d <- sheet_defaults(name, quiet = TRUE)
     for (k in names(d)) if (k %in% names(x) && is.na(x[[k]][1]) && !is.na(d[[k]][1])) x[[k]] <- d[[k]] }
@@ -191,7 +195,7 @@ study_label <- function(sa, none = "CONUS") { bd <- tryCatch(study_boundary(), e
 study_box <- function() {
   if (!is.null(.home_cov$study_box)) return(.home_cov$study_box)
   b <- tryCatch({
-    ic <- as.data.table(datasheet(scn, "stsim_InitialConditionsSpatial", optional = TRUE, lookupsAsFactors = FALSE))
+    ic <- as.data.table(datasheet(scn, "stsim_InitialConditionsSpatial", optional = TRUE, lookupsAsFactors = FALSE, cols = "StratumFileName"))
     sa <- read_ds("StudyArea"); want <- if (nrow(sa)) unique(as.character(sa$UnitId)) else character()
     if (nrow(ic) && "StratumFileName" %in% names(ic) && !is.na(ic$StratumFileName[1]) && file.exists(ic$StratumFileName[1])) {
       r <- terra::rast(ic$StratumFileName[1]); as.vector(terra::ext(terra::project(terra::as.polygons(terra::ext(r), crs = terra::crs(r)), "EPSG:5070")))[c(1, 3, 2, 4)]
@@ -314,6 +318,7 @@ keep_ic_properties <- function(scn, ic, stage) {
   if (!nrow(ic)) return(invisible())
   icp <- as.data.table(datasheet(scn, "stsim_InitialConditionsSpatialProperties", optional = TRUE))
   if (nrow(icp)) return(invisible())
+  ic <- as.data.table(datasheet(scn, "stsim_InitialConditionsSpatial", optional = TRUE, lookupsAsFactors = FALSE))   # (the whole row: the caller may hold only the columns it uses)
   saveDatasheet(scn, as.data.frame(ic[1, intersect(names(ic), c("StratumFileName", "SecondaryStratumFileName", "TertiaryStratumFileName", "StateClassFileName", "AgeFileName")), with = FALSE]), "stsim_InitialConditionsSpatial")
   say("Initial Conditions Spatial: saved again in this result so SyncroSim writes its Properties (stage %s rerun on its own)", stage) }
 
@@ -588,7 +593,7 @@ finish_checks <- function() {
 # the primary strata (ecodivision) names of the study area: the values of stage 1's primary strata raster, or NULL when no stage 1
 # result is in the scenario (then a stage works on all of CONUS)
 study_ecodivisions <- function() {
-  ic <- as.data.table(datasheet(scn, "stsim_InitialConditionsSpatial", optional = TRUE, lookupsAsFactors = FALSE))
+  ic <- as.data.table(datasheet(scn, "stsim_InitialConditionsSpatial", optional = TRUE, lookupsAsFactors = FALSE, cols = "StratumFileName"))
   if (!nrow(ic) || is.na(ic$StratumFileName[1])) return(NULL)
   v <- terra::unique(terra::rast(ic$StratumFileName[1]))[[1]]; l <- stsim_list("Stratum")
   l$Name[match(v[!is.na(v)], as.integer(l$Id))] }

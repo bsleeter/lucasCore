@@ -16,7 +16,7 @@ opt <- as.list(read_ds("GrowthOptions"))
 
 # Build Options: Site Productivity = TreeMap site class (to-do 35, src/siteproductivity.R): the growth multiplier per forest type x
 # ecodivision x FIA site class, from the fitting plots' live carbon / the carbon curve at their age; stage 5 maps it to the cells
-site_on <- { bo <- read_ds("BuildOptions"); v <- if (nrow(bo) && "SiteProductivity" %in% names(bo)) bo$SiteProductivity[1] else NA
+site_on <- { bo <- read_ds("BuildOptions", cols = "SiteProductivity"); v <- if (nrow(bo) && "SiteProductivity" %in% names(bo)) bo$SiteProductivity[1] else NA
   !is.na(v) && (identical(suppressWarnings(as.integer(v)), 2L) || startsWith(as.character(v), "TreeMap")) }
 site_table <- function(xc, curves, cw, eco, scl, stl) {
   source(pkg_file("src", "treemap.R")); source(pkg_file("src", "siteproductivity.R"))

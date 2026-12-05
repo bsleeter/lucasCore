@@ -4,7 +4,10 @@
 # =============================================================================
 # SyncroSim has no resume: a rerun of a Build starts at its first stage. Each Build stage therefore keeps a record of its run
 # (Build Results > Build Stages, sheet OutputBuildStage, one .rds file a stage):
-#   - every datasheet it read, with a checksum of the rows (a file a row names counts by its content, not its path);
+#   - every datasheet it read, with a checksum of the rows (a file a row names counts by its content, not its path). A read that
+#     asks for some columns (datasheet(..., cols =), read_ds(name, cols =)) is given those columns only and counts by them alone:
+#     Build Options and the starting maps' row are read this way, so a member of a Build ensemble that changes one setting or one
+#     map runs only the stages that use it (user 2026-12-04; tests/unit-stage-columns.R checks each stage names what it uses);
 #   - the Data Sources it read: what the Data Sources page sets for them, and the size and date of their files;
 #   - the package files it used (its script, the scripts it sourced, the defaults it read), by content, and the option defaults;
 #   - every datasheet it wrote, as written, and the lines it logged.
@@ -36,8 +39,10 @@ rs_is_file <- function(v) !is.na(v) & nzchar(v) & grepl("[/\\\\]", v) & file.exi
 rs_file_cols <- function(x) names(x)[endsWith(names(x), "FileName") & vapply(x, function(v) is.character(v) || is.factor(v), TRUE)]
 
 # the checksum of a sheet's rows: no keys of its own, files by content (a missing file by its name), rows in a fixed order
-rs_hash <- function(x, name) { x <- as.data.frame(x, stringsAsFactors = FALSE)
-  x <- x[, setdiff(names(x), c("ScenarioId", "ProjectId", paste0(sub("^[^_]*_", "", name), "Id"))), drop = FALSE]
+# cols: the columns the read asked for (datasheet(..., cols =)); NULL = the whole sheet
+rs_pick <- function(x, cols) if (is.null(cols)) x else x[, sort(intersect(names(x), cols)), drop = FALSE]
+rs_hash <- function(x, name, cols = NULL) { x <- as.data.frame(x, stringsAsFactors = FALSE)
+  x <- rs_pick(x[, setdiff(names(x), c("ScenarioId", "ProjectId", paste0(sub("^[^_]*_", "", name), "Id"))), drop = FALSE], cols)
   fc <- rs_file_cols(x)
   for (k in names(x)) { v <- x[[k]]; if (is.factor(v)) v <- as.character(v)
     if (k %in% fc) { e <- rs_is_file(v); o <- !is.na(v) & nzchar(v) & !e; v[e] <- rs_md5(v[e]); v[o] <- basename(v[o]) }
@@ -69,12 +74,12 @@ rs_table <- function(name) { if (!grepl("^[A-Za-z0-9_]+$", name)) stop("not a ta
 rs_cols <- function(name) { k <- paste("cols", name); if (is.null(.rs$meta[[k]])) .rs$meta[[k]] <- rs_sql(sprintf("pragma table_info(\"%s\")", rs_table(name)))$name; .rs$meta[[k]] }
 rs_project <- function() { if (is.null(.rs$meta$project)) .rs$meta$project <- as.integer(rs_sql(sprintf("select ProjectId from core_Scenario where ScenarioId = %d", as.integer(rs_me())))$ProjectId[1]); .rs$meta$project }
 # the rows of a sheet as the file holds them, for the scope a read had: list(hash, n)
-rs_raw <- function(scope, name) { cols <- rs_cols(name); if (!length(cols)) stop("no table ", name)
+rs_raw <- function(scope, name, pick = NULL) { cols <- rs_cols(name); if (!length(cols)) stop("no table ", name)
   id <- if (scope == "scn") as.integer(rs_me()) else if (startsWith(scope, "scenario:")) as.integer(sub("scenario:", "", scope)) else NA_integer_
   where <- if (!is.na(id) && "ScenarioId" %in% cols) sprintf(" where ScenarioId = %d", id) else if (scope != "lib" && "ProjectId" %in% cols) sprintf(" where ProjectId = %d", rs_project())
            else if ("ScenarioId" %in% cols) stop("a scenario sheet read without a scenario") else ""
   x <- rs_sql(sprintf("select * from \"%s\"%s", rs_table(name), where)); n <- nrow(x)
-  x <- x[, setdiff(names(x), c("ScenarioId", "ProjectId", paste0(sub("^[^_]*_", "", name), "Id"))), drop = FALSE]
+  x <- rs_pick(x[, setdiff(names(x), c("ScenarioId", "ProjectId", paste0(sub("^[^_]*_", "", name), "Id"))), drop = FALSE], pick)
   for (k in rs_file_cols(x)) { v <- as.character(x[[k]]); p <- if (is.na(id)) v else file.path(rs_data_dir(id, name), basename(v))
     e <- !is.na(v) & nzchar(v) & file.exists(p) & !dir.exists(p); v[e] <- rs_md5(p[e]); x[[k]] <- v }
   if (nrow(x) > 1 && ncol(x)) x <- x[do.call(order, unname(as.list(x))), , drop = FALSE]
@@ -86,14 +91,14 @@ rs_defs <- function() { tb <- rs_sql("select name from sqlite_master where type 
     rs_sql(sprintf("select \"%s\", Name from \"%s\" where ProjectId = %d order by 1", key, t, rs_project())) }), algo = "md5") }
 
 # shared.R's datasheet() calls this with each read: the first read of a sheet counts, and none after the stage wrote it itself
-rs_note_read <- function(a, r) { cl <- rs_call(a); name <- cl$name
+rs_note_read <- function(a, r, cols = NULL) { cl <- rs_call(a); name <- cl$name; if (!is.null(cols)) cols <- sort(unique(as.character(cols)))
   if (is.null(name) || !is.character(name) || length(name) != 1 || is.na(name)) return(invisible())   # (a list of sheets, not a sheet's rows)
   if (!is.data.frame(r)) return(rs_off(sprintf("%s was not read as a table", name)))
   scope <- rs_scope(cl$ssimObject); if (is.na(scope)) return(rs_off(sprintf("%s was read from an unknown object", name)))
   if (scope == "scn" && name %in% .rs$written) return(invisible())
-  key <- paste(scope, name, digest::digest(cl$extra, algo = "md5")); if (!is.null(.rs$reads[[key]])) return(invisible())
-  raw <- tryCatch(rs_raw(scope, name), error = function(e) NULL)   # (kept only when the file shows the rows rsyncrosim gave)
-  .rs$reads[[key]] <- list(scope = scope, name = name, args = cl$extra, hash = rs_hash(r, name), raw = if (!is.null(raw) && raw$n == nrow(r)) raw$hash); invisible() }
+  key <- paste(scope, name, digest::digest(cl$extra, algo = "md5"), paste(cols, collapse = ",")); if (!is.null(.rs$reads[[key]])) return(invisible())
+  raw <- tryCatch(rs_raw(scope, name, cols), error = function(e) NULL)   # (kept only when the file shows the rows rsyncrosim gave)
+  .rs$reads[[key]] <- list(scope = scope, name = name, args = cl$extra, cols = cols, hash = rs_hash(r, name, cols), raw = if (!is.null(raw) && raw$n == nrow(r)) raw$hash); invisible() }
 
 # shared.R's read_data_sources() calls this: of the Data Sources page, a stage depends on the home and on the columns it asked for
 # (a path set or corrected for a dataset another stage reads does not run this one again)
@@ -136,10 +141,10 @@ rs_changed <- function(rec) {
   # the file answers for a sheet when the record holds its rows as the file had them and the names behind the ids are the same
   fast <- !is.null(rec$defs) && identical(rec$defs, tryCatch(rs_defs(), error = function(e) NULL)); .rs$nfast <- 0L; .rs$nslow <- 0L
   for (r in rec$reads) {
-    if (fast && !is.null(r$raw) && identical(tryCatch(rs_raw(r$scope, r$name)$hash, error = function(e) NULL), r$raw)) { .rs$nfast <- .rs$nfast + 1L; next }
+    if (fast && !is.null(r$raw) && identical(tryCatch(rs_raw(r$scope, r$name, r$cols)$hash, error = function(e) NULL), r$raw)) { .rs$nfast <- .rs$nfast + 1L; next }
     .rs$nslow <- .rs$nslow + 1L; x <- tryCatch(do.call(rs_datasheet, c(list(rs_object(r$scope), r$name), r$args)), error = function(e) NULL)
-    if (is.null(x) || !is.data.frame(x) || !identical(rs_hash(x, r$name), r$hash))
-      return(sprintf("%s%s changed", r$name, if (r$scope == "prj") " (a project table)" else "")) }
+    if (is.null(x) || !is.data.frame(x) || !identical(rs_hash(x, r$name, r$cols), r$hash))
+      return(sprintf("%s%s changed%s", r$name, if (r$scope == "prj") " (a project table)" else "", if (is.null(r$cols)) "" else sprintf(" (%s)", paste(r$cols, collapse = ", ")))) }
   NULL }
 
 # ---- reuse ------------------------------------------------------------------------------------------------------------

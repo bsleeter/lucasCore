@@ -27,7 +27,17 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   record matches what it would read now. The check is the same as before, so which scenario ran the stage does not matter. A
   result that copied a stage holds the record of the result that ran it, and each record is checked once. This is the first part
   of the Build ensemble for uncertainty (to-do 1). `rs_candidates` and `rs_look` in `src/resume.R`, `tests/unit-resume.R`.
-  Not yet run on a library.
+  Run on a copy of Puget Lowlands (150 m): a member with CBM-default dead wood copied six of nine stages from the Build's result
+  and took 30 minutes against 95.
+- **A Build stage depends only on the Build Options settings and starting maps it uses.** Six stages read the whole Build
+  Options row, and stages 2, 3 and 7 the whole row of starting maps, so a member Build that changed the stand age percentile ran
+  Growth Curves and Climate Multipliers again (41 minutes on Puget Lowlands) although neither uses the age map, and any change
+  on Build Options ran all six stages. A read can now name its columns (`datasheet(..., cols =)`, `read_ds(name, cols =)`): the
+  stage is given those columns only and its record counts by them alone. Growth Curves and the study area's box read the strata
+  map; Climate Multipliers the strata and state class maps; Carbon Flows keeps the age map, which sets forested wetlands'
+  methane share. Stage records made before this change no longer match, as after any package update, so the next Build of a
+  library runs every stage once. `src/resume.R`, `src/shared.R`, `tests/unit-resume.R`, `tests/unit-stage-columns.R` (each stage
+  names exactly the columns it uses).
 
 ## 2.5.4 - 2026-12-04
 

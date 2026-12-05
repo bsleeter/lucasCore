@@ -19,8 +19,8 @@ STAGE <- "7 Climate Multipliers"; stage_begin()
 progressBar(type = "begin", totalSteps = 5)
 
 src <- read_data_sources(c("PrismFolder"))
-opt <- read_ds("BuildOptions"); y0 <- opt$StartYear[1]; y1 <- opt$EndYear[1]; years <- y0:y1
-ic <- as.data.table(datasheet(scn, "stsim_InitialConditionsSpatial", optional = TRUE, lookupsAsFactors = FALSE))
+opt <- read_ds("BuildOptions", cols = c("StartYear", "EndYear")); y0 <- opt$StartYear[1]; y1 <- opt$EndYear[1]; years <- y0:y1
+ic <- as.data.table(datasheet(scn, "stsim_InitialConditionsSpatial", optional = TRUE, lookupsAsFactors = FALSE, cols = c("StratumFileName", "StateClassFileName")))   # (not the age map: a Build that differs in stand age alone copies this stage)
 if (!nrow(ic) || is.na(ic$StratumFileName[1])) fail("no strata rasters: run stage 1 first (same pipeline, or depend on a stage 1 result)")
 P <- rast(ic$StratumFileName[1])
 home_coverage(P)   # Data Sources read from the home folder must hold the study area (shared.R)
