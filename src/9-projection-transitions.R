@@ -98,7 +98,7 @@ if (!is.na(hid)) {
   if (!file.exists(scf) || !file.exists(agf)) fail("Projection Start: historical run %d has no state class and age maps for %d (make it with tools/new-historical.R --historical-only --bookend-maps)", hid, ys)
   sg <- as.data.table(datasheet(prj, "stsim_StockGroup", includeKey = TRUE))
   ist <- as.data.table(datasheet(scn, "stsim_InitialStockSpatial", optional = TRUE, lookupsAsFactors = FALSE))
-  if ("Iteration" %in% names(ist)) ist <- ist[is.na(Iteration)][, Iteration := NULL]   # (a Build with FIA draws in the run also holds each iteration's maps: the stock types are in the rows with no iteration)
+  ist0 <- ist; if ("Iteration" %in% names(ist)) ist <- ist[is.na(Iteration)][, Iteration := NULL]   # (a Build with FIA draws in the run also holds each iteration's maps: the stock types are in the rows with no iteration)
   if (!nrow(ist)) fail("Projection Start: the build has no initial stocks (stage 8) to know the stock types")
   # plus every stock type the run mapped in the start year that the build started at zero (stage 8 maps only the pools with initial
   # carbon): Deep Soil fills during the run from BG Slow, and was reset to zero at the start of every projection before 29 October 2026
@@ -113,12 +113,37 @@ if (!is.na(hid)) {
   S <- mask(rast(scf), P); A <- mask(rast(agf), P); age_start9 <- values(A, mat = FALSE)   # (the fire block reuses A: fire severity's start ages)
   check(STAGE, "the historical run's maps are on the build's grid", compareGeom(S, P, stopOnError = FALSE), sprintf("run %d", hid))
   row <- ic[1]; row$StateClassFileName <- write_raster(S, sprintf("Start-StateClass_%d.tif", ys)); row$AgeFileName <- write_raster(A, sprintf("Start-Age_%d.tif", ys))
-  saveDatasheet(scn, as.data.frame(row), "stsim_InitialConditionsSpatial")
-  sfiles <- vapply(seq_along(stf), function(j) write_raster(mask(rast(stf[j]), P), sprintf("Start-%s_%d.tif", gsub("[^A-Za-z0-9]+", "-", ist$StockTypeId[j]), ys), "FLT4S"), "")
-  write_stsim(data.table(StockTypeId = ist$StockTypeId, RasterFileName = sfiles), "InitialStockSpatial")
+  tag9 <- gsub("[^A-Za-z0-9]+", "-", ist$StockTypeId)
+  sfiles <- vapply(seq_along(stf), function(j) write_raster(mask(rast(stf[j]), P), sprintf("Start-%s_%d.tif", tag9[j], ys), "FLT4S"), "")
   vS <- values(S, mat = FALSE)
   tot <- sum(vapply(stf, function(f) global(mask(rast(f), P), "sum", na.rm = TRUE)[[1]], 0)) * prod(res(P)) / 1e4 / 1e6
   say("Projection Start: state class, age and %d stock maps of historical run %d in %d (%.2f Tg C in the stock types)", length(stf), hid, ys, tot)
+  # By iteration: when the historical run kept the state class, age and stock type maps of every iteration in the start year
+  # (tools/new-historical.R --iteration-maps), iteration k of the projection starts from iteration k of that run, so a run whose
+  # iterations differ (FIA draws in the run: each on its own rates and starting stocks) carries each one through. The rows above with
+  # no iteration stay: this stage's own steps below (rates, fire severity's start ages) read the first iteration's classes and ages.
+  itf9 <- function(dir, pre, k) file.path(hd, dir, sprintf("%s.it%d.ts%d.tif", pre, k, ys))
+  sid9 <- vapply(ist$StockTypeId, function(t) { id <- sg[Name == paste0(t, " [Type]"), StockGroupId]; if (length(id)) as.integer(id[1]) else NA_integer_ }, 1L)
+  has_it9 <- function(k) file.exists(itf9("stsim_OutputSpatialState", "sc", k)) && file.exists(itf9("stsim_OutputSpatialAge", "age", k)) && all(file.exists(itf9("stsim_OutputSpatialStockGroup", sprintf("stkg_%d", sid9), k)))
+  per_it9 <- nit > 1 && all(vapply(seq_len(nit), has_it9, TRUE))
+  ic_rows <- row; st_rows <- data.table(StockTypeId = ist$StockTypeId, RasterFileName = sfiles)
+  if (per_it9) {
+    tk <- numeric(nit)
+    for (k in seq_len(nit)) { rk <- copy(row); rk$Iteration <- k
+      rk$StateClassFileName <- write_raster(mask(rast(itf9("stsim_OutputSpatialState", "sc", k)), P), sprintf("Start-StateClass_%d_it%03d.tif", ys, k))
+      rk$AgeFileName <- write_raster(mask(rast(itf9("stsim_OutputSpatialAge", "age", k)), P), sprintf("Start-Age_%d_it%03d.tif", ys, k))
+      ic_rows <- rbind(ic_rows, rk, fill = TRUE)
+      fk <- vapply(seq_along(sid9), function(j) { r <- mask(rast(itf9("stsim_OutputSpatialStockGroup", sprintf("stkg_%d", sid9[j]), k)), P); tk[k] <<- tk[k] + global(r, "sum", na.rm = TRUE)[[1]]
+        write_raster(r, sprintf("Start-%s_%d_it%03d.tif", tag9[j], ys, k), "FLT4S") }, "")
+      st_rows <- rbind(st_rows, data.table(Iteration = k, StockTypeId = ist$StockTypeId, RasterFileName = fk), fill = TRUE) }
+    tk <- tk * prod(res(P)) / 1e4 / 1e6
+    check(STAGE, "every iteration of the projection has starting maps of its own", ic_rows[!is.na(Iteration), .N] == nit && st_rows[!is.na(Iteration), .N] == nit * nrow(ist), sprintf("%d iterations x (state class, age, %d stock types)", nit, nrow(ist)))
+    say("Projection Start by iteration: each of the %d iterations starts from the same iteration of historical run %d (%.2f to %.2f Tg C in the stock types; their mean is the %.2f above)", nit, hid, min(tk), max(tk), tot)
+  } else if (nit > 1) say("Projection Start: every iteration starts from the same maps (the first iteration's classes and ages, the mean stocks of all iterations): historical run %d did not keep the maps of %s. To start each iteration from its own, make the historical run with tools/new-historical.R --iteration-maps and at least %d iterations%s",
+                          hid, if (has_it9(1L)) sprintf("all %d iterations", nit) else "each iteration", nit,
+                          if ("Iteration" %in% names(ist0) && any(!is.na(ist0$Iteration))) ". THE BUILD HAS FIA DRAWS IN THE RUN: without it, the draws' rates meet starting stocks that are not their own" else "")
+  saveDatasheet(scn, as.data.frame(ic_rows), "stsim_InitialConditionsSpatial")
+  write_stsim(st_rows, "InitialStockSpatial")
 }
 sm <- as.data.table(datasheet(scn, "stsim_TransitionSpatialMultiplier", optional = TRUE, lookupsAsFactors = FALSE))
 if (!nrow(sm)) fail("no transition spatial multipliers: run stage 6 first")

@@ -14,6 +14,8 @@
 #   --raster-every  state class, age and transition maps every n years (0 = none); stock maps follow Stock-Flow Definitions
 #   --bookend-maps  all maps (state class, age, transitions, stock groups) in the first and last year only, no flow maps: for fine
 #                   resolutions, where yearly maps of every group run to many GB
+#   --iteration-maps  also keep the stock type maps of every iteration in the first and last year, so a Projection Setup starts each
+#                   iteration of a projection from the same iteration of this run. On by itself when the Build has FIA draws in the run
 #   --replace       delete an existing scenario of the same name first
 #   --also=<id,...> further result scenarios to depend on after the build (a quick test: --build=<the rerun of a few stages>
 #                   --also=<Stock-Flow Definitions>,<the Build result>; tools/quick-test.R: the library's current definitions first)
@@ -80,6 +82,26 @@ if (ev > 0) saveDatasheet(S, data.frame(RasterOutputSC = TRUE, RasterOutputSCTim
 # yearly stock and flow tables stay. A scenario's own Stock-Flow Output sheet replaces the dependency's (it is a feed of its own).
 if (bookends) saveDatasheet(S, data.frame(SummaryOutputST = TRUE, SummaryOutputSTTimesteps = 1L, SummaryOutputFL = TRUE, SummaryOutputFLTimesteps = 1L,
                                           AvgSpatialOutputST = TRUE, AvgSpatialOutputSTTimesteps = ev, AvgSpatialOutputFL = FALSE), "stsim_OutputOptionsStockFlow")
+# --iteration-maps: the stock type maps of every iteration in the first and last year, beside the averaged ones, so a Projection Setup
+# can start each iteration of a projection from the same iteration of this run (Projection Start, stage 9). The stock and flow output
+# sheets of the definitions are copied into the scenario with the per-iteration maps switched on for the groups the averages map
+# (its own sheets replace the dependency's, so all of them are written).
+itmaps <- "--iteration-maps" %in% a
+if (!itmaps && it > 1) { z <- first_with("stsim_InitialStockSpatial"); itmaps <- "Iteration" %in% names(z) && any(!is.na(z$Iteration))
+  if (itmaps) cat("note: the Build has FIA draws in the run, so the stock maps of every iteration are kept for the first and last year (--iteration-maps)\n") }
+if (itmaps) {
+  from <- c(BB, if (length(sfd)) list(scenario(L, sfd)))
+  dep_sheet <- function(s) { for (B in from) { x <- suppressWarnings(as.data.table(datasheet(B, s, optional = TRUE, lookupsAsFactors = FALSE))); if (nrow(x)) return(x[, setdiff(names(x), c(paste0(sub("^stsim_", "", s), "Id"), "ScenarioId")), with = FALSE]) }; data.table() }
+  yes <- function(v) !is.na(v) & as.character(v) %in% c("TRUE", "Yes", "-1", "1")
+  fs <- dep_sheet("stsim_OutputFilterStocks"); if (!nrow(fs)) stop("--iteration-maps: no Stock-Flow output filter for stocks among the dependencies")
+  fs[, Spatial := yes(Spatial) | yes(AvgSpatial)]; saveDatasheet(S, as.data.frame(fs), "stsim_OutputFilterStocks")
+  ff <- dep_sheet("stsim_OutputFilterFlows"); if (nrow(ff)) saveDatasheet(S, as.data.frame(ff), "stsim_OutputFilterFlows")
+  so <- if (bookends) data.table(SummaryOutputST = TRUE, SummaryOutputSTTimesteps = 1L, SummaryOutputFL = TRUE, SummaryOutputFLTimesteps = 1L, AvgSpatialOutputST = TRUE, AvgSpatialOutputSTTimesteps = ev, AvgSpatialOutputFL = FALSE) else dep_sheet("stsim_OutputOptionsStockFlow")
+  if (!nrow(so)) stop("--iteration-maps: no Stock-Flow output options among the dependencies")
+  so <- so[, names(so)[!vapply(so, function(v) all(is.na(v)), TRUE)], with = FALSE]; so[, `:=`(SpatialOutputST = TRUE, SpatialOutputSTTimesteps = y1 - y0)]
+  saveDatasheet(S, as.data.frame(so), "stsim_OutputOptionsStockFlow")
+  if (ev <= 0) saveDatasheet(S, data.frame(RasterOutputSC = TRUE, RasterOutputSCTimesteps = y1 - y0, RasterOutputAge = TRUE, RasterOutputAgeTimesteps = y1 - y0), "stsim_OutputOptionsSpatial")
+  cat(sprintf("stock maps of every iteration in %d and %d for %d stock groups\n", y0, y1, sum(fs$Spatial))) }
 stages <- levels(datasheet(S, "core_Pipeline", lookupsAsFactors = TRUE, optional = TRUE)$StageNameId)
 st <- grep("ST-Sim|stsim", stages, value = TRUE, ignore.case = TRUE)[1]; if (is.na(st)) stop("no ST-Sim stage among: ", paste(stages, collapse = "; "))
 saveDatasheet(S, data.frame(StageNameId = st, RunOrder = 1L), "core_Pipeline")

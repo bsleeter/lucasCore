@@ -41,8 +41,16 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   that iteration, the spin-up writes *FIA Draws: Initial Stock Curves* (a new sheet), and Initial Stock Maps writes a
   full set of stock maps for each iteration. The Build's own curves, rates and maps stay the plots as sampled; an
   iteration past the last draw runs with them. The age map and the site productivity multipliers are the same in every
-  iteration. It is also a member setting of an ensemble. Not yet covered: a projection started from a historical run
-  still takes that run's stocks averaged over iterations. User Guide section 3.5.
+  iteration. It is also a member setting of an ensemble. User Guide section 3.5.
+- **Projection Start by iteration: each iteration of a projection starts from the same iteration of the historical run.**
+  Until now every iteration of a projection started from the historical run's first-iteration state class and age maps
+  and its stocks averaged over iterations. When the historical run kept the stock maps of every iteration for its last
+  year, the Projection Setup (stage 9) now writes starting state class, age and stock maps for each iteration, so
+  iteration k of the projection continues iteration k of the historical run; with FIA draws in the run that keeps each
+  draw's stocks with its rates. `tools/new-historical.R --iteration-maps` makes such a run (stock maps of every iteration
+  in the first and last year), and switches it on by itself for a Build with FIA draws in the run. A historical run
+  without those maps gives the start as before, and the log says so. Stage 9's own steps (rates, fire severity's
+  starting ages) still read the first iteration's maps. User Guide section 6.
 - **A national growth library: the curves of many draws of the FIA plots, fitted in one run and copied by draw number.**
   Growth Curve Options has a new *Draws to fit* (1 to 100; blank = none), for a library whose job is to supply curves to
   other libraries. With it, the growth curve stage fits its own curves to the plots as sampled and then the curves of draws 1
