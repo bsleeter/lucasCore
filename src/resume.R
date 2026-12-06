@@ -9,7 +9,8 @@
 #     Build Options and the starting maps' row are read this way, so a member of a Build ensemble that changes one setting or one
 #     map runs only the stages that use it (user 2026-12-04; tests/unit-stage-columns.R checks each stage names what it uses);
 #   - the Data Sources it read: what the Data Sources page sets for them, and the size and date of their files;
-#   - the package files it used (its script, the scripts it sourced, the defaults it read), by content, and the option defaults;
+#   - the package files it used (its script, the scripts it sourced, the defaults it read), by content, and the package defaults
+#     of the options and data source paths it read (rs_note_defaults), not of the ones it did not;
 #   - every datasheet it wrote, as written, and the lines it logged.
 # The next run of the same scenario looks at its newest earlier results, failed ones included (a failed result keeps the sheets
 # of the stages that finished), and then at the results of the project's other Build scenarios (rs_candidates): a copy of a
@@ -21,7 +22,7 @@
 # shared.R holds the hooks (datasheet, saveDatasheet, updateRunLog, pkg_file); a stage calls stage_begin() after STAGE and
 # stage_done() at its end.
 # =============================================================================
-RS_VERSION <- 4L; RS_SHEET <- "OutputBuildStage"; RS_FILE <- "\001file|"
+RS_VERSION <- 5L; RS_SHEET <- "OutputBuildStage"; RS_FILE <- "\001file|"
 # sheets whose files a later stage replaces (stage 6 writes the stand age map again where a cut or fire dates a stand, and SyncroSim
 # then drops stage 5's file from the result): a record keeps these files itself, so the stage can still be copied
 RS_KEEP <- "stsim_InitialConditionsSpatial"
@@ -124,12 +125,26 @@ rs_rel <- function(p) { root <- paste0(normalizePath(env$PackageDirectory, winsl
   ifelse(startsWith(tolower(p), tolower(root)), substring(p, nchar(root) + 1), NA_character_) }
 rs_code_sig <- function(rel) vapply(rel, function(r) { p <- file.path(env$PackageDirectory, r)
   if (!file.exists(p)) "missing" else if (dir.exists(p)) rs_path_sig(p) else unname(tools::md5sum(p)) }, "")
-rs_defaults <- function() digest::digest(lapply(c(DEFAULTED_SHEETS, "DataSource"), sheet_defaults, quiet = TRUE), algo = "md5")
+# The package defaults (package.xml defaultValue) a stage used: read_ds() fills a blank option from them and read_data_sources() a
+# blank path, each for the columns the stage asked for. A record keeps one checksum for each sheet and set of columns, so a default
+# added or changed for an option runs again only the stages that read that option. (Until 5 December 2026 a record held one checksum
+# of every default of every option sheet: a new option on one page ran every stage of every Build again.)
+rs_default_vals <- function(name, cols = NULL) { d <- sheet_defaults(name, quiet = TRUE); if (is.null(d)) return(NULL)
+  d <- as.list(d); if (!is.null(cols)) d <- d[intersect(names(d), cols)]
+  d <- d[!vapply(d, function(v) length(v) != 1 || is.na(v), TRUE)]   # a column with no default fills nothing in: a new option without one leaves every record as it was
+  d[order(names(d))] }
+rs_default_sig <- function(name, cols = NULL) { d <- rs_default_vals(name, cols); if (is.null(d)) "none" else digest::digest(d, algo = "md5") }
+# the record keeps the defaults themselves beside their checksum, so the log can name the option whose default changed
+rs_note_defaults <- function(name, cols = NULL) { if (!isTRUE(.rs$on)) return(invisible()); if (!is.null(cols)) cols <- sort(unique(as.character(cols)))
+  key <- paste(name, paste(cols, collapse = ",")); if (is.null(.rs$defaults[[key]])) .rs$defaults[[key]] <- list(name = name, cols = cols, sig = rs_default_sig(name, cols), vals = rs_default_vals(name, cols)); invisible() }
+rs_default_diff <- function(d) { now <- rs_default_vals(d$name, d$cols); if (is.null(d$vals) && !identical(d$sig, "none")) return(NULL); was <- as.list(d$vals)
+  k <- union(names(was), names(now)); k[!vapply(k, function(x) identical(was[[x]], now[[x]]), TRUE)] }
 rs_script <- function() { f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)); if (length(f)) f[1] else character() }
 
 # why a record no longer holds (the first reason found), or NULL when the stage would read what it read then
 rs_changed <- function(rec) {
-  if (!identical(rec$defaults, rs_defaults())) return("the package's option defaults changed")
+  for (d in rec$defaults) if (!identical(rs_default_sig(d$name, d$cols), d$sig))
+    return({ k <- rs_default_diff(d); sprintf("the package's default for %s%s changed", d$name, if (length(k)) sprintf(" (%s)", paste(k, collapse = ", ")) else if (is.null(d$cols)) " (a column of the sheet)" else sprintf(" (one of %s)", paste(d$cols, collapse = ", "))) })
   cur <- rs_code_sig(names(rec$files)); d <- names(rec$files)[cur != unlist(rec$files)]
   if (length(d)) return(sprintf("the package's %s changed", paste(utils::head(d, 3), collapse = ", ")))
   if (length(rec$set)) {   # (paths are text in the file as in the sheet, so the file's row serves; else the sheet)
@@ -245,13 +260,13 @@ stage_begin <- function() {
     if (isTRUE(.rs$replaying)) fail("%s: copying the stage from an earlier result stopped part way (%s). Tick Build Options > Rebuild every stage and run again", STAGE, conditionMessage(e))
     rsyncrosim::updateRunLog(sprintf("%s runs: no earlier result could be looked at (%s)", STAGE, conditionMessage(e))); FALSE })
   if (isTRUE(done)) quit(save = "no", status = 0)
-  .rs$reads <- list(); .rs$set <- list(); .rs$keep <- list(); .rs$writes <- list(); .rs$written <- character(); .rs$log <- character(); .rs$ok <- TRUE; .rs$on <- TRUE; invisible() }
+  .rs$reads <- list(); .rs$defaults <- list(); .rs$set <- list(); .rs$keep <- list(); .rs$writes <- list(); .rs$written <- character(); .rs$log <- character(); .rs$ok <- TRUE; .rs$on <- TRUE; invisible() }
 
 stage_done <- function() { if (!isTRUE(.rs$on)) return(invisible()); .rs$on <- FALSE
   if (!.rs$ok) { rsyncrosim::updateRunLog(sprintf("%s: no record for a later Build to reuse (%s)", STAGE, .rs$why)); return(invisible()) }
   tryCatch({
     rel <- rs_rel(unique(c(rs_script(), file.path(env$PackageDirectory, "src", c("shared.R", "resume.R", "datahome.R")), .rs$files))); rel <- sort(unique(rel[!is.na(rel)]))
-    rec <- list(version = RS_VERSION, stage = STAGE, ran = format(Sys.time(), "%d %b %Y"), result = rs_me(), defaults = rs_defaults(), defs = tryCatch(rs_defs(), error = function(e) NULL),
+    rec <- list(version = RS_VERSION, stage = STAGE, ran = format(Sys.time(), "%d %b %Y"), result = rs_me(), defaults = unname(.rs$defaults), defs = tryCatch(rs_defs(), error = function(e) NULL),
                 files = as.list(rs_code_sig(rel)),
                 sources = lapply(.home_cov$read, function(x) list(column = x$DataSource, path = x$Path, sig = rs_path_sig(x$Path))),
                 set = .rs$set, reads = unname(.rs$reads), writes = .rs$writes, kept = .rs$keep, log = .rs$log)

@@ -134,6 +134,25 @@ if (requireNamespace("RSQLite", quietly = TRUE)) {
   expect("looking: a record seen before is not checked again, and a matching one is copied", rs_look(NULL, c(8L, 30L, 31L), 12L, 6L, TRUE, st) && identical(tried, 30L) && identical(copied, 30L))
   st$why <- c("a", "b", "c"); tried <- integer(); expect("looking: stops once enough results differ", !rs_look(NULL, 31L, 12L, 3L, FALSE, st) && !length(tried))
   st$why <- character(); expect("looking: a result with no record is passed over", !rs_look(NULL, c(99L, 31L), 12L, 6L, FALSE, st) && identical(tried, 31L) && !grepl("another", st$why))
+# ---- the package defaults a stage read (package.xml stood in for) ----
+pkgdef <- list(GrowthOptions = list(Penalty = 0.01, MaximumAge = 300L, FiaDraws = NA_integer_), BuildOptions = list(SiteProductivity = 1L, Resolution = 30L), DataSource = list(PrismFolder = NA_character_, FiaDataMartFolder = "fia"))
+sheet_defaults <- function(name, quiet = FALSE) pkgdef[[name]]
+.rs$defaults <- list(); rs_note_defaults("GrowthOptions"); rs_note_defaults("BuildOptions", "SiteProductivity"); rs_note_defaults("BuildOptions", "SiteProductivity"); rs_note_defaults("DataSource", c("PrismFolder", "FiaDataMartFolder"))
+noted <- unname(.rs$defaults); same <- function() all(vapply(noted, function(d) identical(rs_default_sig(d$name, d$cols), d$sig), TRUE))
+expect("defaults: a sheet and its columns are noted once", length(noted) == 3 && same())
+keep <- pkgdef; pkgdef$BuildOptions$Resolution <- 90L; pkgdef$ClimateOptions <- list(PrismGrid = 1L); pkgdef$DataSource$Loca2Folder <- "x"
+expect("defaults: a default the stage did not read does not count (another column, another sheet, a new data source)", same())
+pkgdef <- keep; pkgdef$BuildOptions$SiteProductivity <- 2L; expect("defaults: a changed default of a column read counts", !same())
+pkgdef <- keep; pkgdef$GrowthOptions$Penalty <- 0.02; expect("defaults: a changed default of a sheet read whole counts", !same())
+pkgdef <- keep; pkgdef$GrowthOptions$RunDraws <- NA_integer_; expect("defaults: a column with no default added to a sheet read whole does not count", same())
+pkgdef <- keep; pkgdef$GrowthOptions$RunDraws <- 5L; expect("defaults: a column with a default added to a sheet read whole counts", !same())
+pkgdef <- keep; pkgdef$BuildOptions$SiteProductivity <- 2L; pkgdef$GrowthOptions$Penalty <- 0.02; pkgdef$GrowthOptions$RunDraws <- 5L; pkgdef$DataSource$FiaDataMartFolder <- NA_character_
+expect("defaults: the option whose default changed is named, and only it", identical(lapply(noted, rs_default_diff), list(c("Penalty", "RunDraws"), "SiteProductivity", "FiaDataMartFolder")))
+pkgdef <- keep; pkgdef$GrowthOptions <- rev(pkgdef$GrowthOptions); expect("defaults: the order of the columns does not count", same())
+pkgdef <- keep; pkgdef$DataSource$FiaDataMartFolder <- NA_character_; expect("defaults: a default path taken away counts", !same())
+pkgdef <- keep; .rs$on <- FALSE; .rs$defaults <- list(); rs_note_defaults("GrowthOptions"); expect("defaults: nothing is noted with the record off", !length(.rs$defaults)); .rs$on <- TRUE
+expect("defaults: a sheet the package does not have", rs_default_sig("NoSuchSheet") == "none")
+
 } else cat("skipped: the library file checks (RSQLite is not installed)\n")
 
 unlink(tmp, recursive = TRUE)

@@ -58,6 +58,7 @@ software_line <- function() {
 # a datasheet of this package as a data.table; an empty option sheet comes back as one row of the package defaults
 DEFAULTED_SHEETS <- c("BuildOptions", "GrowthOptions", "ClimateOptions", "CarbonOptions", "ProjectionOptions", "SuitabilityOptions")
 read_ds <- function(name, ..., cols = NULL) { x <- as.data.table(datasheet(scn, ds(name), optional = TRUE, lookupsAsFactors = FALSE, ..., cols = cols))
+  if (name %in% DEFAULTED_SHEETS && exists("rs_note_defaults", mode = "function")) rs_note_defaults(name, cols)   # (resume.R: the defaults of the columns asked for count)
   if (!nrow(x) && name %in% DEFAULTED_SHEETS) { d <- sheet_defaults(name); if (!is.null(d)) x <- if (is.null(cols)) d else d[, intersect(names(d), cols), with = FALSE] }
   # a single-row sheet saved with some columns blank takes the default for those columns
   if (nrow(x) == 1 && name %in% DEFAULTED_SHEETS) { d <- sheet_defaults(name, quiet = TRUE)
@@ -111,7 +112,7 @@ source(file.path(env$PackageDirectory, "src", "datahome.R"))
 # optional = TRUE: a column with nothing set, at home or by default, gives NA instead of stopping (NCCPI, fetched when blank)
 read_data_sources <- function(cols, optional = FALSE) {
   d <- as.data.table(rs_datasheet(prj, ds("DataSource"), lookupsAsFactors = FALSE, optional = TRUE)); rs_note_sources(d, cols)   # (resume.R: only the columns asked for count)
-  def <- sheet_defaults("DataSource", quiet = TRUE)
+  def <- sheet_defaults("DataSource", quiet = TRUE); if (exists("rs_note_defaults", mode = "function")) rs_note_defaults("DataSource", cols)
   home <- if (nrow(d) && "DataSourcesHome" %in% names(d)) d$DataSourcesHome[1] else NA_character_
   hl <- if (!is.na(home) && nzchar(home)) home_layout(env$PackageDirectory) else NULL
   out <- list(); regions <- !is.null(hl) && length(home_regions(home)) > 0

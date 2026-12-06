@@ -88,6 +88,14 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
 
 ### Changed
 
+- **A new option in the package no longer runs every Build stage again.** A stage's record held one checksum of the package's
+  defaults for every option page and data source path, so a release that added one option, or changed one default, ran every
+  stage of every Build once, whether the stage used that option or not. A record now keeps the defaults of what the stage
+  read: of the named options for a read that names them, of the whole page for a stage that reads the page, and of the data
+  source paths it asked for. A stage runs again only when one of those changed, and its log names the option; a new
+  option that has no default changes no record at all. Records made before this change no longer
+  match, so the next Build of a library runs every stage once. User Guide section 4.6. `src/resume.R` (`rs_note_defaults`,
+  `rs_default_sig`), `src/shared.R`, `tests/unit-resume.R`.
 - **A copy of a Build does not repeat the stages its changed setting does not reach.** A Build stage looked only at earlier
   results of its own scenario, so a copy of a Build with one setting changed ran every stage. A stage now looks at its scenario's
   own results first and then at the results of the project's other Build scenarios, and copies its tables from any of them whose
