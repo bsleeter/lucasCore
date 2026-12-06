@@ -26,7 +26,8 @@ namespace lucasCoreUI
         private readonly Choice m_dom = new Choice("DeadOrganicMatterModel", 4);
         private readonly Choice m_soil = new Choice("SoilCarbonModel", 1);
         private readonly Choice m_fire = new Choice("SpinupFireInterval", 1);
-        private readonly TextBox m_pct = Box(60);
+        private readonly TextBox m_pct = Box(60), m_nfDraws = Box(60);
+        private readonly Label m_nfNote = new Label { AutoSize = true, MaximumSize = new Size(620, 0), ForeColor = Color.Firebrick, Margin = new Padding(22, 0, 3, 3) };
         private readonly Label m_pctNote = new Label { AutoSize = true, MaximumSize = new Size(620, 0), ForeColor = Color.Firebrick, Margin = new Padding(22, 0, 3, 3) };
         private readonly Button m_fill =new Button { AutoSize = true, Margin = new Padding(3, 3, 12, 3) };
         private readonly Label m_state = new Label { AutoSize = true, MaximumSize = new Size(640, 0), Margin = new Padding(3, 8, 3, 3) };
@@ -80,6 +81,22 @@ namespace lucasCoreUI
             fi.Controls.Add(Option(m_fire, 2, "Replacement and mixed-severity fire"));
             fi.Controls.Add(Wrapped("The cycle ends at replacement or mixed-severity fire, whichever comes first: the two yearly rates are added, so the interval is shorter and the forest starts with less carbon in old wood and soil. Both intervals are in the LANDFIRE table. A row of the Spin-up page that sets a return interval still wins.", 620));
             AddGroup(Group("Spin-up fire return interval", fi));
+            // Non-forest draws in the run (uncertainty plan, work package 5; src/nonforest-draws.R)
+            var nd = Column();
+            var nr = Row(); nr.Controls.Add(Caption("Non-forest draws in the run:")); nr.Controls.Add(m_nfDraws); nr.Controls.Add(Caption("blank = none (the package default); a whole number from 1 to 100"));
+            nd.Controls.Add(nr);
+            nd.Controls.Add(Wrapped("With a number here, each iteration of a run uses its own draw of the grassland and shrubland rates: iteration 1 uses draw 1, iteration 2 draw 2, and the iteration after the last draw the package's own rates. A draw resamples the sample windows behind each ecodivision's productivity and soil carbon (measured), and changes each literature value, such as a turnover or decay rate, by a factor from an assumed spread of plus or minus 20 percent (90 percent of draws). Each draw's starting pools are the steady state of its own rates, so a run of it does not drift. Cropland, pasture and wetland rates are not drawn yet.", 620));
+            nd.Controls.Add(Wrapped("With FIA draws in the run (Growth Curve Options) also set, give the same number in both: each iteration then has one draw of the forest rates and one of the non-forest rates, drawn independently.", 620));
+            nd.Controls.Add(m_nfNote);
+            AddGroup(Group("Non-forest rate draws", nd));
+            m_nfDraws.Validated += (o, e) =>
+            {
+                if (Refreshing) return; string t = m_nfDraws.Text.Trim(); int v; m_nfNote.Text = "";
+                if (t.Length == 0) Write("NonForestDraws", DBNull.Value);
+                else if (int.TryParse(t, out v) && v >= 1 && v <= 100) Write("NonForestDraws", v);
+                else m_nfNote.Text = "The number of draws must be a whole number from 1 to 100; the entry was put back.";
+                RefreshControls();
+            };
             m_pct.Validated += (o, e) =>
             {
                 if (Refreshing) return; string t = m_pct.Text.Trim(); double v; m_pctNote.Text = "";
@@ -135,6 +152,7 @@ namespace lucasCoreUI
             ShowChoice(m_fire);
             if (!m_pct.Focused) { object p = Value("SoilTargetPercent"); m_pct.Text = p == DBNull.Value ? "100" : Convert.ToDouble(p).ToString("0.##"); }
             m_pct.Enabled = soil == 1;
+            if (!m_nfDraws.Focused) { object nf = Value("NonForestDraws"); m_nfDraws.Text = nf == DBNull.Value ? "" : Convert.ToInt32(nf).ToString(); }
             m_fill.Text = string.Format("Fill with the {0} rows", MethodName);
             m_fill.Enabled = !(this.Scenario != null && this.Scenario.IsResult) && this.ShouldEnableView();
             if (m_done) return;

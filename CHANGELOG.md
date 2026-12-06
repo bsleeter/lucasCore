@@ -42,6 +42,19 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   full set of stock maps for each iteration. The Build's own curves, rates and maps stay the plots as sampled; an
   iteration past the last draw runs with them. The age map and the site productivity multipliers are the same in every
   iteration. It is also a member setting of an ensemble. User Guide section 3.5.
+- **Non-forest draws in the run: each iteration of a run uses its own draw of the grassland and shrubland rates.** Carbon
+  Method has a new *Non-forest draws in the run* (1 to 100; blank = none). The package now holds 20 draws of its grassland
+  and shrubland tables beside the tables themselves. A draw changes the two kinds of input those tables are made from and
+  solves the rates and the steady-state pools again, so a draw's starting pools are the ones its own rates hold and a run of
+  it does not drift. The measured inputs (productivity and soil carbon of the sample windows) are drawn by resampling the
+  windows within each ecodivision; an ecodivision with fewer than 10 effective windows keeps its own value and follows the
+  drawn national mean of its class. The assumed inputs (the literature rates, shares and stock targets, and the chaparral
+  growth parameters) are each multiplied by a factor with a 90% interval of plus or minus 20%, one factor per class and
+  parameter. With the setting, iteration k of a run uses draw k (Carbon Flows writes the rates by iteration, Initial Stock
+  Maps the starting maps by iteration) and an iteration past the last draw uses the package's own tables. Set together with
+  *FIA draws in the run*, the two numbers must be equal; the two are drawn independently. Fire shares, wetland and
+  agriculture rates are not drawn yet. `defaults/stockflow/draws/grass-shrub-drawn-values.csv` lists every drawn value
+  beside its central one. Draws are made with `tools/make_grass_shrub.R --draws=N`. User Guide section 3.7.
 - **The model record says where a Build's growth curves came from and which draw of the FIA plots they are.** A Build
   that copies its curves now logs the source library's file name, the result copied, the day that result ran, its
   lucasCore version, the draws it holds and whether the plots as sampled or a numbered draw was copied; the model record

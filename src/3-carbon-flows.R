@@ -677,18 +677,43 @@ if (has_ch4) {
 # with no iteration stay the Build's own (the plots as sampled). ST-Sim carries an iteration's rows on to later iterations that have
 # none (as the Wetland Methane draws found), so iteration N + 1 gets the Build's own rates again: a run with more iterations than
 # draws runs the rest at the plots as sampled.
-if (length(draw_res)) {
-  if (!has_em || !has_ch4) fail("FIA draws in the run needs a library with the wetland methane and emergent wetland flow types (it predates them): update the library, or run tools/sync-library.R on it")
+#
+# Carbon Method: Non-Forest Draws in the Run (work package 5; src/nonforest-draws.R): the grassland and shrubland rates of draw k
+# (growth, growth split, turnover, decay; the package's tables of draws, with this scenario's Non-Forest rows on top as for the
+# package's own) as rows of iteration k in the same way, and with them the Disturbed classes' rows, whose live carbon grows as their
+# ecodivision's shrub class. Iteration N + 1 gets the package's own rates. Both kinds of draws share the iterations.
+source(pkg_file("src", "nonforest-draws.R"))
+nfd <- tryCatch(nf_draws_n(as.list(read_ds("CarbonOptions", cols = "NonForestDraws"))), error = function(e) fail("%s", conditionMessage(e)))
+ndraw_it <- tryCatch(nf_draws_both(rdraw, nfd), error = function(e) fail("%s", conditionMessage(e)))
+if (!is.na(ndraw_it)) {
+  if (!has_em || !has_ch4) fail("Draws in the run need a library with the wetland methane and emergent wetland flow types (it predates them): update the library, or run tools/sync-library.R on it")
   it_rows <- function(x, k) if (is.null(x) || !nrow(x)) NULL else copy(x)[, Iteration := as.integer(k)]
-  add_fm <- list(); add_sav <- list()
-  for (k in seq_len(rdraw + 1L)) { d <- if (k <= rdraw) draw_res[[as.character(k)]] else list(ng = ng, fm_g = fm_g, fm_d = fm_d)
-    dk <- if (nrow(dcl)) disturbed_carbon(dcl, read_default("transitions", "post-disturbance-regions.csv"), study, rd("nonforest-pathways.csv"), gs_m, nf_g, d$fm_d, FOREST_PATHWAYS,
-                                         cells[burial_rate > 0, unique(StateClass)], ev_all, BURIAL_FLOW)$fm else NULL
-    dk <- if (is.null(dk)) NULL else dk[paste(StratumId, StateClassId, FlowGroupId) %in% dcb$fm[, paste(StratumId, StateClassId, FlowGroupId)]]
-    add_fm[[k]] <- rbind(it_rows(d$fm_g, k), it_rows(d$fm_d, k), it_rows(dk, k), fill = TRUE); add_sav[[k]] <- it_rows(d$ng, k) }
+  add_fm <- list(); add_sav <- list(); nfr <- 0L
+  if (!is.na(nfd)) { ddir <- function(p) pkg_file("defaults", p); gsc <- unique(rd("nonforest-multipliers-grassland-shrubland.csv")$StateClassId)
+    d_rates <- tryCatch(nf_draw_table(ddir, "rates", seq_len(nfd), study), error = function(e) fail("%s", conditionMessage(e)))
+    d_growth <- tryCatch(nf_draw_table(ddir, "growth", seq_len(nfd), study), error = function(e) fail("%s", conditionMessage(e)))
+    in_st <- function(x) x[StateClassId %in% gsc & (is.null(study) | StratumId %in% study)]
+    # draw k's rate and growth tables: the package's own with the grass and shrub classes' rows replaced, then this scenario's rows
+    nf_of <- function(k) { if (k > nfd) return(list(g = gs_m, n = nf_g))
+      g <- nf_replace(gs_m, nf_draw_rows(d_rates, k), gsc); n <- nf_replace(nf_g, nf_draw_rows(d_growth, k), gsc)
+      if (!"AgeMin" %in% names(g)) g[, AgeMin := NA_character_]; if (!"AgeMin" %in% names(n)) n[, AgeMin := NA_character_]
+      if (nrow(gsr)) put_rows(g, gsr[StateClassId %in% gsc], c("StateClassId", "FlowGroupId"), "Value")
+      if (nrow(gsg)) put_rows(n, gsg[!is.na(StateClassId) & !is.na(NetGrowth) & StateClassId %in% gsc], "StateClassId", "NetGrowth")
+      list(g = g, n = n) } }
+  for (k in seq_len(ndraw_it + 1L)) {
+    d <- if (!length(draw_res)) NULL else if (k <= rdraw) draw_res[[as.character(k)]] else list(ng = ng, fm_g = fm_g, fm_d = fm_d)
+    nk <- if (is.na(nfd)) NULL else nf_of(k)
+    dk <- if (nrow(dcl)) disturbed_carbon(dcl, read_default("transitions", "post-disturbance-regions.csv"), study, rd("nonforest-pathways.csv"), if (is.null(nk)) gs_m else nk$g, if (is.null(nk)) nf_g else nk$n,
+                                         if (is.null(d)) fm_d else d$fm_d, FOREST_PATHWAYS, cells[burial_rate > 0, unique(StateClass)], ev_all, BURIAL_FLOW) else NULL
+    dkf <- if (is.null(dk)) NULL else dk$fm[paste(StratumId, StateClassId, FlowGroupId) %in% dcb$fm[, paste(StratumId, StateClassId, FlowGroupId)]]
+    nfm <- if (is.null(nk)) NULL else in_st(nk$g); nsv <- if (is.null(nk)) NULL else in_st(nk$n); nfr <- nfr + (if (is.null(nfm)) 0L else nrow(nfm))
+    add_fm[[k]] <- rbind(it_rows(d$fm_g, k), it_rows(d$fm_d, k), it_rows(dkf, k), it_rows(nfm, k), fill = TRUE)
+    add_sav[[k]] <- rbind(it_rows(d$ng, k), it_rows(nsv, k), if (is.null(nk) || is.null(dk)) NULL else it_rows(dk$sav, k), fill = TRUE) }
   add_fm <- rbindlist(add_fm, fill = TRUE); add_sav <- rbindlist(add_sav, fill = TRUE)
   fm <- rbind(fm, add_fm, fill = TRUE); sav <- rbind(sav, add_sav, fill = TRUE)
-  say("FIA draws in the run: %d flow multiplier and %d net growth rows by iteration (iterations 1 to %d = draws 1 to %d; iteration %d = the plots as sampled)", nrow(add_fm), nrow(add_sav), rdraw, rdraw, rdraw + 1L) }
+  if (length(draw_res)) say("FIA draws in the run: %d flow multiplier and %d net growth rows by iteration (iterations 1 to %d = draws 1 to %d; iteration %d = the plots as sampled)", nrow(add_fm), nrow(add_sav), rdraw, rdraw, rdraw + 1L)
+  if (!is.na(nfd)) say("Non-forest draws in the run: the grassland and shrubland rates of draws 1 to %d by iteration (%d classes in the study area's ecodivisions, %d rate rows; iteration %d = the package's own)%s",
+                       nfd, uniqueN(in_st(gs_m)$StateClassId), nfr, nfd + 1L, if (length(draw_res)) "; counted in the rows above" else sprintf(": %d flow multiplier and %d net growth rows", nrow(add_fm), nrow(add_sav))) }
 bad <- unique(c(setdiff(fp$FlowTypeId, ft), setdiff(unique(fm$FlowGroupId), fg), setdiff(c(fp$FromStockTypeId, fp$ToStockTypeId), stt),
                 setdiff(na.omit(c(fp$FromStateClassId, fm$StateClassId, sav$StateClassId)), scl$Name)))
 check(STAGE, "every flow type, flow group, stock type and state class used is defined", !length(bad),

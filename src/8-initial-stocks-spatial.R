@@ -209,8 +209,22 @@ if (fo8$stocking == "canopy") {
                     maps = data.table(StockingFileName = write_raster(setValues(rast(P), ifelse(land, eff, NA)), "ForestStocking.tif", "FLT4S"), CanopyFileName = write_raster(setValues(rast(P), ifelse(land, cmean, NA)), "MeanTreeCanopy.tif", "FLT4S"), MatureAge = fo8$mature_age))
 }
 # class tables: by class (and age for forested wetland, and ecodivision where the table has a StratumID column)
-lt <- function(f) { x <- read_default("initialstocks", f); setnames(x, gsub("ID$", "Id", names(x)))
+lt_of <- function(x) { setnames(x, gsub("ID$", "Id", names(x)))
   x[, `:=`(Value = as.numeric(Value), AgeMin = suppressWarnings(as.integer(AgeMin)))][StateAttributeTypeId %in% st$Attribute] }
+lt <- function(f) lt_of(read_default("initialstocks", f))
+# the table's value of every stock type for each of the cells (cells x stock types; NA where the cell finds no row or the table has
+# no such pool): what fill_class puts in, and what a draw of the table would (Non-forest draws in the run, below)
+class_values <- function(tab, cells, by_age = FALSE) {
+  by_eco <- "StratumId" %in% names(tab)
+  w <- dcast(tab, as.formula(paste(paste(c(if (by_eco) "StratumId", "StateClassId", if (by_age) "AgeMin"), collapse = " + "), "~ StateAttributeTypeId")), value.var = "Value", fun.aggregate = sum)
+  ab <- if (by_age) { cc <- cname[cells]; ag <- pmax(round(vA[cells]), 0); out_a <- ag
+    for (cl in unique(cc)) { A <- sort(unique(w[StateClassId == cl, AgeMin])); i <- which(cc == cl); if (length(A)) out_a[i] <- A[pmax(findInterval(ag[i], A), 1)] }
+    out_a } else ""
+  k <- paste(if (by_eco) sname[cells] else "", cname[cells], ab)
+  mm <- match(k, paste(if (by_eco) w$StratumId else "", w$StateClassId, if (by_age) w$AgeMin else ""))
+  v <- matrix(NA_real_, sum(cells), nrow(st)); for (j in seq_len(nrow(st))) if (st$Attribute[j] %in% names(w)) v[, j] <- w[[st$Attribute[j]]][mm]
+  v }
+nf_parts8 <- list()   # the grass and shrub tables' cells, kept for the draws: name -> list(cells, by_age)
 fill_class <- function(tab, cells, by_age = FALSE, label) {
   if (!any(cells)) return(invisible())
   by_eco <- "StratumId" %in% names(tab)
@@ -233,6 +247,9 @@ gs <- lt("grassland-shrubland.csv"); fill_class(gs, land & cname %in% unique(gs$
 cp <- lt("chaparral.csv"); fill_class(cp, land & cname %in% unique(cp$StateClassId), TRUE, "chaparral (by age since fire)")
 # the sage family by ecodivision and age since fire (to-do 39 step 8; tools/make_grass_shrub.R, defaults/stockflow/shrub-age.csv)
 sp <- lt("shrub-age.csv"); fill_class(sp, land & cname %in% unique(sp$StateClassId), TRUE, "sage family (by age since fire)")
+nf_parts8 <- list(steady = list(tab = gs, cells = land & cname %in% unique(gs$StateClassId), by_age = FALSE), chaparral = list(tab = cp, cells = land & cname %in% unique(cp$StateClassId), by_age = TRUE),
+                  sage = list(tab = sp, cells = land & cname %in% unique(sp$StateClassId), by_age = TRUE))
+dist_live8 <- NULL   # the live carbon of forest that starts disturbed, from a set of shrub tables (set below when there is any)
 ew <- lt("emergent-wetland.csv"); fill_class(ew, land & cname %in% unique(ew$StateClassId), FALSE, "emergent wetland")
 # cropland and pasture by ecodivision (to-do 39 step 6): the steady state of stage 3's rates (tools/make_agriculture.R); soil the class
 # mean under the class (gNATSGO), as grass and shrub
@@ -250,6 +267,12 @@ if (any(isD)) {
   mm <- match(paste(ky, ab), paste(w$StratumId, w$StateClassId, w$AgeMin))
   check(STAGE, "every disturbed forest cell finds its ecodivision's shrub class and age in the shrub tables", !anyNA(mm),
         sprintf("%d of %d unmatched (%s)", sum(is.na(mm)), sum(isD), paste(head(unique(paste(ky, ab)[is.na(mm)]), 3), collapse = "; ")))
+  dist_live8 <- local({ ag_ <- ag; ky_ <- ky; shr_ <- unique(shr); lj_ <- lj; ix_ <- which(isD)   # the same look-up in another set of shrub tables (a draw's)
+    function(tb2) { w2 <- dcast(tb2[StateAttributeTypeId %in% st$Attribute[lj_] & StateClassId %in% shr_], StratumId + StateClassId + AgeMin ~ StateAttributeTypeId, value.var = "Value", fun.aggregate = sum)
+      ab2 <- ag_; for (k in unique(ky_)) { i <- which(ky_ == k); a <- sort(unique(w2[paste(StratumId, StateClassId) == k, AgeMin])); if (length(a)) ab2[i] <- a[pmax(findInterval(ag_[i], a), 1)] }
+      m2 <- match(paste(ky_, ab2), paste(w2$StratumId, w2$StateClassId, w2$AgeMin)); v <- matrix(0, length(ix_), length(lj_))
+      for (jj in seq_along(lj_)) if (st$Attribute[lj_[jj]] %in% names(w2)) v[, jj] <- w2[[st$Attribute[lj_[jj]]]][m2]
+      list(ix = ix_, lj = lj_, v = v) } })
   ix <- which(isD); was <- rowSums(out[ix, lj, drop = FALSE]); out[ix, lj] <- 0
   for (j in lj) if (st$Attribute[j] %in% names(w)) out[ix[!is.na(mm)], j] <- w[[st$Attribute[j]]][mm[!is.na(mm)]]
   src_of[isD] <- "disturbed forest (its type's dead wood and soil, shrub live carbon)"
@@ -664,24 +687,52 @@ if (!is.na(rdraw8)) {
   if (any(isD)) over[isD[fi], which(startsWith(st$StockTypeId, "Biomass: "))] <- TRUE
   dev8 <- if (all(over)) 0 else max(abs((curve8 * FM - pre_soil8[fi, , drop = FALSE])[!over]))
   if (!is.finite(dev8) || dev8 > 1e-6) fail("FIA draws in the run: a forest cell's starting pools are no longer its stock curve times its growth multipliers (largest difference %.3g Mg C/ha), so the maps by iteration cannot be made the same way: src/8-initial-stocks-spatial.R needs the new step added to the draws", dev8)
-  tag <- gsub("[^A-Za-z0-9]+", "-", st$StockTypeId); it_rows8 <- vector("list", rdraw8); dsum <- vector("list", rdraw8)
-  for (k in seq_len(rdraw8)) { cvk <- dcv[Draw == k]; mk <- match(key8, paste(cvk$StratumId, cvk$StateClassId, cvk$TransitionGroupId, cvk$Age))
-    if (anyNA(mk)) fail("FIA draw %d: %d forest cells do not find their ecodivision x class x last disturbance x age in that draw's stock curves", k, sum(is.na(mk)))
-    ck <- matrix(0, length(fi), nrow(st)); ck[, cc8] <- as.matrix(cvk[mk, st$CurveColumn[cc8], with = FALSE])
-    o <- pre_soil8; blk <- o[fi, , drop = FALSE]; nw <- ck * FM; blk[!over] <- nw[!over]; o[fi, ] <- blk
+}
+# ---- Non-forest draws in the run (Carbon Method; uncertainty plan, work package 5; src/nonforest-draws.R) -----------------------
+# Iteration k also starts its grassland and shrubland cells from draw k's pools (the package's tables of draws: the steady state of
+# that draw's rates, which stage 3 writes for the same iteration), and forest that starts disturbed from draw k's shrub live carbon.
+# A cell's pool is the draw's table value times what the steps above made of the table value (Grass and Shrub Productivity).
+source(pkg_file("src", "nonforest-draws.R"))
+nfd8 <- tryCatch(nf_draws_n(as.list(read_ds("CarbonOptions", cols = "NonForestDraws"))), error = function(e) fail("%s", conditionMessage(e)))
+nit8 <- tryCatch(nf_draws_both(rdraw8, nfd8), error = function(e) fail("%s", conditionMessage(e)))
+if (!is.na(nfd8)) {
+  path8 <- function(p) pkg_file("defaults", p); eco8 <- unique(sname[land])
+  nft8 <- lapply(setNames(names(nf_parts8), names(nf_parts8)), function(n) tryCatch(lt_of(nf_draw_table(path8, n, seq_len(nfd8), eco8)), error = function(e) fail("%s", conditionMessage(e))))
+  nf_parts8 <- nf_parts8[vapply(nf_parts8, function(p) any(p$cells), TRUE)]
+  for (n in names(nf_parts8)) { p <- nf_parts8[[n]]; t0 <- class_values(p$tab, p$cells, p$by_age); nf_parts8[[n]]$t0 <- t0; nf_parts8[[n]]$has <- which(colSums(!is.na(t0)) > 0)
+    if (anyNA(t0[, nf_parts8[[n]]$has])) fail("Non-forest draws in the run: a %s cell no longer finds its class in the package table", n) }
+  dl0 <- if (is.null(dist_live8)) NULL else dist_live8(rbind(lt("shrub-age.csv"), lt("chaparral.csv"), fill = TRUE))
+  nfc8 <- Reduce(`|`, lapply(nf_parts8, function(p) p$cells), rep(FALSE, ncell(P))) }
+if (!is.na(nit8)) {
+  tag <- gsub("[^A-Za-z0-9]+", "-", st$StockTypeId); it_rows8 <- vector("list", nit8); dsum <- vector("list", nit8)
+  for (k in seq_len(nit8)) { o <- pre_soil8
+    if (!is.na(rdraw8)) { cvk <- dcv[Draw == k]; mk <- match(key8, paste(cvk$StratumId, cvk$StateClassId, cvk$TransitionGroupId, cvk$Age))
+      if (anyNA(mk)) fail("FIA draw %d: %d forest cells do not find their ecodivision x class x last disturbance x age in that draw's stock curves", k, sum(is.na(mk)))
+      ck <- matrix(0, length(fi), nrow(st)); ck[, cc8] <- as.matrix(cvk[mk, st$CurveColumn[cc8], with = FALSE])
+      blk <- o[fi, , drop = FALSE]; nw <- ck * FM; blk[!over] <- nw[!over]; o[fi, ] <- blk }
+    if (!is.na(nfd8)) {
+      for (n in names(nf_parts8)) { p <- nf_parts8[[n]]; ix <- which(p$cells); tk <- class_values(nft8[[n]][Draw == k], p$cells, p$by_age)
+        if (anyNA(tk[, p$has])) fail("Non-forest draw %d: %d %s cells do not find their ecodivision, class and age in that draw's table", k, sum(!stats::complete.cases(tk[, p$has, drop = FALSE])), n)
+        o[ix, p$has] <- nf_scale_pools(p$t0[, p$has, drop = FALSE], pre_soil8[ix, p$has, drop = FALSE], tk[, p$has, drop = FALSE]) }
+      if (!is.null(dl0)) { dlk <- dist_live8(rbind(nft8$sage[Draw == k], nft8$chaparral[Draw == k], fill = TRUE))
+        o[dl0$ix, dl0$lj] <- nf_scale_pools(dl0$v, pre_soil8[dl0$ix, dl0$lj, drop = FALSE], dlk$v) } }
     s_ <- land & o[, bgs] == 0 & !is.na(vSo); o[s_, bgs] <- vSo[s_]
     o[, pj] <- 0; o[pt, pj] <- pmax(0, pmin(vSo[pt] - rowSums(o[pt, dsj, drop = FALSE]), os_v[pt] * vSo[pt])); o[!land, ] <- NA
-    if (anyNA(o[land, ]) || any(o[land, ] < 0)) fail("FIA draw %d: a land cell has a missing or negative starting pool", k)
+    if (anyNA(o[land, ]) || any(o[land, ] < 0)) fail("Draw %d: a land cell has a missing or negative starting pool", k)
     fk_ <- vapply(seq_len(nrow(st)), function(j) write_raster(setValues(rast(P), o[, j]), sprintf("%s_it%03d.tif", tag[j], k), "FLT4S"), "")
     it_rows8[[k]] <- data.table(Iteration = k, StockTypeId = st$StockTypeId, RasterFileName = fk_)
-    dsum[[k]] <- data.table(Draw = k, live = mean(rowSums(o[fi, live, drop = FALSE])), dom = mean(rowSums(o[fi, dom, drop = FALSE])), soil = mean(rowSums(o[fi, soil_j, drop = FALSE])), total = sum(o[land, ]) * cell_ha / 1e6) }
+    dsum[[k]] <- data.table(Draw = k, live = if (is.na(rdraw8)) NA_real_ else mean(rowSums(o[fi, live, drop = FALSE])), dom = if (is.na(rdraw8)) NA_real_ else mean(rowSums(o[fi, dom, drop = FALSE])),
+                            soil = if (is.na(rdraw8)) NA_real_ else mean(rowSums(o[fi, soil_j, drop = FALSE])), nf = if (is.na(nfd8) || !any(nfc8)) NA_real_ else mean(rowSums(o[nfc8, , drop = FALSE])), total = sum(o[land, ]) * cell_ha / 1e6) }
   it_rows8 <- rbindlist(it_rows8); dsum <- rbindlist(dsum)
-  check(STAGE, "every draw in the run has a starting map of every stock type", nrow(it_rows8) == rdraw8 * nrow(st) && all(file.exists(it_rows8$RasterFileName)), sprintf("%d draws x %d stock types", rdraw8, nrow(st)))
-  say("FIA draws in the run: %d sets of starting stock maps, one for each of iterations 1 to %d. Forest mean across draws (Mg C/ha): live %.0f to %.0f, dead organic matter %.0f to %.0f, soil %.0f to %.0f; all carbon %.2f to %.2f Tg C (the Build's own %.2f)",
-      rdraw8, rdraw8, min(dsum$live), max(dsum$live), min(dsum$dom), max(dsum$dom), min(dsum$soil), max(dsum$soil), min(dsum$total), max(dsum$total), tot * 1e3) }
+  check(STAGE, "every draw in the run has a starting map of every stock type", nrow(it_rows8) == nit8 * nrow(st) && all(file.exists(it_rows8$RasterFileName)), sprintf("%d draws x %d stock types", nit8, nrow(st)))
+  if (!is.na(rdraw8)) say("FIA draws in the run: %d sets of starting stock maps, one for each of iterations 1 to %d. Forest mean across draws (Mg C/ha): live %.0f to %.0f, dead organic matter %.0f to %.0f, soil %.0f to %.0f; all carbon %.2f to %.2f Tg C (the Build's own %.2f)",
+      rdraw8, rdraw8, min(dsum$live), max(dsum$live), min(dsum$dom), max(dsum$dom), min(dsum$soil), max(dsum$soil), min(dsum$total), max(dsum$total), tot * 1e3)
+  if (!is.na(nfd8)) say("Non-forest draws in the run: iterations 1 to %d start their %d grassland and shrubland cells from the pools of draws 1 to %d%s: mean %.1f to %.1f Mg C/ha across draws (the Build's own %.1f); all carbon %.2f to %.2f Tg C (the Build's own %.2f)",
+      nfd8, sum(nfc8), nfd8, if (is.null(dl0)) "" else sprintf(", and %d disturbed forest cells from their shrub live carbon", length(dl0$ix)), min(dsum$nf), max(dsum$nf), if (any(nfc8)) mean(rowSums(out[nfc8, , drop = FALSE])) else NA_real_,
+      min(dsum$total), max(dsum$total), tot * 1e3) }
 # ST-Sim carries the last iteration's maps forward (it does not fall back to the rows with no iteration: a run of three iterations on
 # two draws started its third from draw 2), so the iteration past the last draw names the Build's own maps, as its rates do in stage 3
-if (!is.na(rdraw8)) it_rows8 <- rbind(it_rows8, data.table(Iteration = rdraw8 + 1L, StockTypeId = st$StockTypeId, RasterFileName = files))
+if (!is.na(nit8)) it_rows8 <- rbind(it_rows8, data.table(Iteration = nit8 + 1L, StockTypeId = st$StockTypeId, RasterFileName = files))
 write_stsim(rbind(data.table(StockTypeId = st$StockTypeId, RasterFileName = files), it_rows8, fill = TRUE), "InitialStockSpatial")
 put_multipliers_save()
 keep_ic_properties(scn, ic, 8)

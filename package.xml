@@ -872,6 +872,9 @@
 		     which LANDFIRE fire the spin-up's return interval counts (blank = replacement fire alone). Stage 3 applies both. -->
 		<column name="SoilTargetPercent" displayName="Soil Carbon Target (% of the gNATSGO mean, blank = 100)" dataType="Double" isOptional="True" validationType="Decimal" validationCondition="Between" formula1="25" formula2="200"/>
 		<column name="SpinupFireInterval" displayName="Spin-up Fire Return Interval" dataType="Integer" validationType="List" formula1="1:Replacement fire (LANDFIRE)|2:Replacement and mixed-severity fire (LANDFIRE)" isOptional="True"/>
+		<!-- 2026-12-06 (uncertainty plan, work package 5): iteration k of a run uses draw k of the grassland and shrubland rates and starting pools
+		     (src/nonforest-draws.R; the package's tables of draws, tools/make_grass_shrub.R with draws). Blank = none. -->
+		<column name="NonForestDraws" displayName="Non-Forest Draws in the Run (iteration k uses draw k; blank = none)" dataType="Integer" isOptional="True" validationType="WholeNumber" validationCondition="Between" formula1="1" formula2="100"/>
 	</dataSheet>
 
 	<dataSheet name="LandCoverCrosswalk" displayName="Land Cover Crosswalks" viewClassName="lucasCoreUI.LandCoverCrosswalkView" viewClassAssembly="lucasCoreUI">

@@ -41,8 +41,19 @@ if (!file.exists(file.path(L, "grass-shrub-multipliers.csv"))) {
   cat("Kept the legacy grassland and shrubland values in defaults/stockflow/legacy-ibis/\n") }
 lm <- rd("stockflow", "legacy-ibis", "grass-shrub-multipliers.csv")
 
-# ---- targets by ecodivision x class --------------------------------------------------------------------------------------------
-s <- fread("dev/nonforest/03-grass-shrub-sample.csv")[is.na(error) & cells > 0]
+# ---- the inputs a draw changes, and everything made from them as one function (make_tables) -----------------------------------------
+# make_tables(s, lit, cpv) makes every table from one set of inputs: the sample of windows (targets), the literature rates and the
+# chaparral parameters. Called once with the inputs as they are, it gives the package tables (written at the end, as before); called
+# with drawn inputs (--draws=N, the last section) it gives the tables of a draw, whose starting pools are the steady state of that
+# draw's own rates. `own_of` (draws only) keeps each ecodivision x class on the central tables' choice of its own sample or the CONUS
+# mean, so a draw does not switch source because a resample fell under the window or cell minimum.
+ARGS <- commandArgs(TRUE); arg <- function(k, d = NA_character_) { m <- grep(sprintf("^--%s=", k), ARGS, value = TRUE); if (length(m)) sub(sprintf("^--%s=", k), "", m[1]) else d }
+S0 <- fread("dev/nonforest/03-grass-shrub-sample.csv")[is.na(error) & cells > 0]
+LIT0 <- rd("stockflow", "grass-shrub-literature.csv"); CP0 <- rd("stockflow", "chaparral-age.csv"); CPV0 <- setNames(as.numeric(CP0$Value), CP0$Parameter)
+make_tables <- function(s, lit, cpv, own_of = NULL, lim = NULL, quiet = FALSE) {
+if (quiet) { cat <- function(...) invisible(); print <- function(...) invisible() }
+ng <- copy(ng); TAB <- list(); wr <- function(x, ...) TAB[[paste(..., sep = "/")]] <<- x
+s <- copy(s)
 s[, Npp := NppAnnual + NppPerennial + NppShrub]
 agg <- function(x) x[, .(Windows = uniqueN(window), Cells = sum(cells), Treed = sum(treed, na.rm = TRUE), NPP = weighted.mean(Npp, nppCells, na.rm = TRUE),
                          NppTree = weighted.mean(NppTree, nppCells, na.rm = TRUE),
@@ -55,8 +66,14 @@ tg <- CJ(StratumId = ECO, StateClassId = GS)
 tg[, src := StateClassId]
 tg <- merge(tg, own, by.x = c("StratumId", "src"), by.y = c("StratumId", "StateClassId"), all.x = TRUE)
 tg[, Source := fifelse(!is.na(Windows) & Windows >= MIN_WINDOWS & Cells >= MIN_CELLS & is.finite(NPP) & is.finite(Soil0to999), "ecodivision sample", "CONUS class mean")]
+if (!is.null(own_of)) tg[, Source := fifelse(own_of[paste(StratumId, StateClassId)] & !is.na(Windows) & is.finite(NPP) & is.finite(Soil0to999), "ecodivision sample", "CONUS class mean")]
 cm <- conus[match(tg$src, StateClassId)]; fb <- which(tg$Source == "CONUS class mean")
 for (k in c("NPP", "NppTree", "Soil0to30", "Soil0to999", "Windows", "Cells")) set(tg, i = fb, j = k, value = cm[[k]][fb])
+# draws only: an ecodivision whose own sample is thin (lim$thin) moves with its class's CONUS mean instead of its own resample: its
+# central value times the drawn CONUS mean over the central one (see GS_MIN_EFF in the draws section)
+if (!is.null(lim)) { th <- which(tg$Source == "ecodivision sample" & lim$thin[paste(tg$StratumId, tg$StateClassId)] %in% TRUE)
+  c0 <- lim$conus[match(tg$src, StateClassId)]; ce <- lim$cen[match(paste(tg$StratumId, tg$StateClassId), paste(lim$cen$StratumId, lim$cen$StateClassId))]
+  for (k in c("NPP", "Soil0to30", "Soil0to999")) set(tg, i = th, j = k, value = (ce[[k]] * cm[[k]] / c0[[k]])[th]) }
 tg[src != StateClassId, Source := paste(Source, "(Non-sage targets)")]
 # ecodivisions where most NLCD 2001 grass and shrub cells are trees by 2014-2023 (RAP): their own values rest on the few cells left
 tr <- fread("dev/nonforest/03-grass-shrub-sample.csv")[is.na(error), .(share = sum(treed, na.rm = TRUE) / (sum(cells) + sum(treed, na.rm = TRUE))), by = StratumId]
@@ -79,8 +96,7 @@ tg[, Deep := 0][, NPP := round(NPP, 4)]   # NPP as written, so the fit and the t
 # roots -> BG fast; wood -> snag branches (SnagShareOfWood) and AG fast; a snag branch falls to AG fast (0.58 of its loss) or decays (0.42;
 # CBM's fall 0.10 vs decay 0.0718). Live and litter rates are set once per class (and moisture) at the class's CONUS mean NPP; each
 # ecodivision keeps them, so its live and litter carbon follow its NPP, and only its soil decay is its own.
-lit <- rd("stockflow", "grass-shrub-literature.csv"); cp <- rd("stockflow", "chaparral-age.csv"); cpv <- setNames(as.numeric(cp$Value), cp$Parameter)
-moist <- rd("stockflow", "ecodivision-moisture.csv"); tg[, Moisture := moist$Moisture[match(StratumId, moist$StratumId)]]
+moist <-rd("stockflow", "ecodivision-moisture.csv"); tg[, Moisture := moist$Moisture[match(StratumId, moist$StratumId)]]
 if (anyNA(tg$Moisture)) stop("no moisture class for: ", paste(unique(tg[is.na(Moisture), StratumId]), collapse = "; "))
 frac <- function(k) 1 - exp(-k)
 FOL <- "Biomass: Foliage"; WOOD <- "Biomass: Other Wood"; FR <- "Biomass: Fine Root"; CR <- "Biomass: Coarse Root"
@@ -324,6 +340,7 @@ amax_of <- setNames(as.integer(sa$AgeMax), sa$StateClassId)
 sg <- rbindlist(lapply(names(NG), function(k) sage_g[, .(StratumId, StateClassId, Age, AgeTo, FlowGroupId = NG[[k]], Value = if (k == "Merch") 0 else get(k))]))
 sg[, `:=`(AgeMin = as.character(Age), AgeMax = as.character(AgeTo), Value = as.character(signif(Value, 8)))][, c("Age", "AgeTo") := NULL]
 fm2 <- rbind(fm2[!(StateClassId %in% c(CHAP, SAGE_AGE) & FlowGroupId %in% GROWTH_GROUPS)], cg, sg, fill = TRUE)
+fm2 <- fm2[StateClassId %in% GS]   # a class retired from the package table (Post Fire Shrub, 2026) stays out: the legacy copy still lists it
 setorder(fm2, StratumId, StateClassId, FlowGroupId, na.last = FALSE)
 wr(fm2, "stockflow", "nonforest-multipliers-grassland-shrubland.csv")
 ng[fits, on = .(StratumId, StateClassId), Value := as.character(i.ModelNPP)]
@@ -361,3 +378,84 @@ for (m in c("cbm-defaults", "fia-measured")) for (f in c("nonforest-rates", "non
 cat(sprintf("chaparral: standing share of wood turnover %.3f; mature NPP at the CONUS mean %.2f Mg C/ha/yr (RAP %.2f)\n", chap_ref$snag_share, chap_ref$npp, refnpp[[CHAP]]))
 print(fits[, .(n = .N, RapNPP = round(median(RapNPP), 2), ModelNPP = round(median(ModelNPP), 2), Live = round(median(Live), 2), AG = round(median(Aboveground), 2), Roots = round(median(Roots), 2),
                Litter = round(median(AgLitter), 2), Dead = round(median(StandingDead), 2), AgS = round(median(AgSlow), 2), LitterK = round(median(AgVeryFastDecay), 3)), by = .(StateClassId, Moisture)])
+list(tables = TAB, targets = tg, fits = fits, conus = conus) }
+
+# ---- the package tables: the inputs as they are -----------------------------------------------------------------------------------
+# --out=<folder> writes under that folder in place of defaults/ (a check that leaves the package alone; reads stay from defaults/)
+OUT <- arg("out", "defaults"); put <- function(x, k) { f <- file.path(OUT, k); dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE); fwrite(x, f, na = "", quote = "auto") }
+NDRAW <- suppressWarnings(as.integer(arg("draws", "0")))
+if (is.na(arg("draws-only"))) { CEN <- make_tables(S0, LIT0, CPV0); for (k in names(CEN$tables)) put(CEN$tables[[k]], k) } else CEN <- make_tables(S0, LIT0, CPV0, quiet = TRUE)
+
+# ---- draws (--draws=N): the tables of N draws of the inputs, for rate draws in a run (uncertainty work package 5) -------------------
+# Draw k (seed GS_SEED + k, so a draw is the same whatever N is) changes two kinds of input and solves everything again, so its
+# starting pools are the steady state of its own rates and a run of it does not drift:
+#   measured  the targets: the sample's windows are drawn again with replacement inside each ecodivision (a window keeps all its
+#             classes, so NPP and soil stay together); the CONUS class means come from the same resample. This is the sampling
+#             error of the windows only, not any bias of RAP or gNATSGO.
+#   assumed   the literature values: each numeric rate, share and stock target of a class's row in grass-shrub-literature.csv, and
+#             the chaparral growth parameters, times a factor drawn from a triangle about 1 whose 5th and 95th percentiles are
+#             1 -/+ GS_SPREAD (no published range; the size is a package default). Growth shares are scaled back to sum to 1. One
+#             factor per class and parameter, the same in every ecodivision. The fire shares and AgeMax are not drawn (transfer
+#             fractions are a later piece), nor the constants taken from CBM-CFS3 in lit_rates.
+# A draw whose rates cannot hold its targets (a solve fails) is drawn again (one_draw below); only one that fails GS_TRIES times is
+# left out of the tables, and reported.
+# Writes defaults/stockflow/draws/ and defaults/initialstocks/draws/: the same tables with a Draw column, grass and shrub rows only
+# (as .rds), and grass-shrub-drawn-values.csv (every drawn value beside the central one, Kind measured or assumed).
+GS_SEED <- 5500L; GS_SPREAD <- 0.20
+if (!is.na(NDRAW) && NDRAW > 0) {
+  h <- GS_SPREAD / (1 - sqrt(0.1)); rtri1 <- function(n) { u <- runif(n); ifelse(u < 0.5, 1 - h + h * sqrt(2 * u), 1 + h - h * sqrt(2 * (1 - u))) }
+  LITNUM <- c("ShareFoliage", "ShareWood", "ShareFineRoot", "ShareCoarseRoot", "kFoliage", "kWood", "kFineRootDry", "kFineRootMoist", "kCoarseRoot", "SnagShareOfWood",
+              "kAgFast", "kAgMedium", "kSnagBranch", "kBgVeryFast", "kBgFast", "AgLitter", "AgSlow", "AgLiveTarget", "RootLiveTarget")
+  CPDRAWN <- c("AgMax", "AgRate", "FoliageMature", "FoliageYoung", "FoliageDecline", "RootShoot", "FineRootShare", "RootSurvival", "SnagToLive")
+  own_of <- CEN$targets[, setNames(startsWith(Source, "ecodivision"), paste(StratumId, StateClassId))]
+  # Thin samples (user 2026-12-06: limit them). The targets are cell-weighted means, so a few large windows can carry an ecodivision:
+  # its effective number of windows is (sum w)^2 / sum w^2, w = a window's cells of the class. Under GS_MIN_EFF, for NPP or for soil,
+  # resampling swings the target widely (to 2.7 times the central value in a first test), so such an ecodivision keeps its central
+  # value and takes only the relative change of its class's CONUS mean in the draw. The package tables are not changed by this.
+  GS_MIN_EFF <- 10
+  eff <- S0[, .(e = min(sum(nppCells, na.rm = TRUE)^2 / sum(nppCells^2, na.rm = TRUE), sum(soilCells, na.rm = TRUE)^2 / sum(soilCells^2, na.rm = TRUE))), by = .(StratumId, StateClassId)]
+  LIM <- list(thin = setNames(!is.finite(eff$e) | eff$e < GS_MIN_EFF, paste(eff$StratumId, eff$StateClassId)), cen = CEN$targets[, .(StratumId, StateClassId, NPP, Soil0to30, Soil0to999)], conus = CEN$conus)
+  cat(sprintf("thin samples (effective windows under %g): %d of the %d ecodivision x class targets that use their own sample follow their class's CONUS mean in the draws\n", GS_MIN_EFF,
+              sum(LIM$thin[names(own_of)[own_of]] %in% TRUE), sum(own_of)))
+  draw_inputs <- function(k) { set.seed(GS_SEED + k); rec <- list()
+    s <- S0[, { w <- unique(window); pick <- w[sample.int(length(w), length(w), replace = TRUE)]
+                rbindlist(lapply(seq_along(pick), function(i) .SD[window == pick[i]][, window := i])) }, by = StratumId]
+    lit <- copy(LIT0)
+    for (i in seq_len(nrow(lit))) for (cn in LITNUM) { v <- suppressWarnings(as.numeric(lit[[cn]][i])); if (is.na(v) || v == 0) next
+      f <- rtri1(1); nv <- v * f; if (cn %in% c("SnagShareOfWood")) nv <- min(nv, 0.999)
+      set(lit, i, cn, as.character(signif(nv, 6))); rec[[length(rec) + 1]] <- data.table(StratumId = NA_character_, StateClassId = lit$StateClassId[i], Parameter = cn, Central = v, Value = signif(nv, 6), Kind = "assumed") }
+    sc <- c("ShareFoliage", "ShareWood", "ShareFineRoot", "ShareCoarseRoot")   # growth shares sum to 1 again
+    for (i in seq_len(nrow(lit))) { v <- suppressWarnings(as.numeric(unlist(lit[i, ..sc]))); if (all(is.na(v))) next; v[is.na(v)] <- 0; v <- v / sum(v); for (j in seq_along(sc)) set(lit, i, sc[j], as.character(signif(v[j], 6))) }
+    cpv <- CPV0; for (cn in CPDRAWN) { f <- rtri1(1); nv <- cpv[[cn]] * f; if (cn %in% c("FineRootShare", "RootSurvival", "FoliageMature")) nv <- min(nv, 0.99)
+      rec[[length(rec) + 1]] <- data.table(StratumId = NA_character_, StateClassId = "Shrubland: Chaparral", Parameter = cn, Central = cpv[[cn]], Value = signif(nv, 6), Kind = "assumed"); cpv[[cn]] <- nv }
+    list(s = s, lit = lit, cpv = cpv, rec = rbindlist(rec)) }
+  KEEP <- c("stockflow/nonforest-multipliers-grassland-shrubland.csv", "stockflow/nonforest-net-growth.csv", "initialstocks/grassland-shrubland.csv", "initialstocks/chaparral.csv", "initialstocks/shrub-age.csv")
+  acc <- setNames(vector("list", length(KEEP)), KEEP); recs <- list(); skipped <- character()
+  # one draw takes as long as the package tables do (about ten minutes), so the draws run side by side
+  # a set of drawn values that cannot be solved (a litter target no decay rate can hold, say) is not a possible class: draw k is then
+  # drawn again from seed GS_SEED + k + 1000 x the attempt, up to GS_TRIES times, and the record keeps the attempt that was used
+  GS_TRIES <- 10L
+  one_draw <- function(k) { why <- character()
+    for (a in 0:(GS_TRIES - 1L)) { di <- draw_inputs(k + 1000L * a); r <- tryCatch(make_tables(di$s, di$lit, di$cpv, own_of = own_of, lim = LIM, quiet = TRUE), error = function(e) conditionMessage(e))
+      if (!is.character(r)) return(list(tables = r$tables[KEEP], targets = r$targets, rec = di$rec, why = why)); why <- c(why, r) }
+    paste(why, collapse = " | ") }
+  cl <- parallel::makeCluster(min(NDRAW, max(1L, parallel::detectCores() - 4L)))
+  parallel::clusterExport(cl, ls(globalenv()), envir = globalenv()); invisible(parallel::clusterEvalQ(cl, suppressPackageStartupMessages(library(data.table))))
+  res <- tryCatch(parallel::parLapply(cl, seq_len(NDRAW), one_draw), finally = parallel::stopCluster(cl))
+  for (k in seq_len(NDRAW)) { r <- res[[k]]; di <- list(rec = if (is.list(r)) r$rec else NULL)
+    if (is.character(r)) { skipped <- c(skipped, sprintf("draw %d: %s", k, r)); cat(sprintf("draw %d skipped: %s\n", k, r)); next }
+    for (t in KEEP) { x <- copy(r$tables[[t]]); if (t == "stockflow/nonforest-net-growth.csv") x <- x[StateClassId %in% GS]; acc[[t]][[k]] <- cbind(Draw = k, x) }
+    tgc <- merge(r$targets[, .(StratumId, StateClassId, NPP, Soil0to999)], CEN$targets[, .(StratumId, StateClassId, cNPP = NPP, cSoil = Soil0to999)], by = c("StratumId", "StateClassId"))
+    recs[[k]] <- cbind(Draw = k, rbind(di$rec, tgc[, .(StratumId, StateClassId, Parameter = "NPP", Central = cNPP, Value = round(NPP, 4), Kind = "measured")],
+                                       tgc[, .(StratumId, StateClassId, Parameter = "Soil0to999", Central = cSoil, Value = round(Soil0to999, 2), Kind = "measured")]))
+    recs[[k]][, Attempt := length(r$why) + 1L]
+    cat(sprintf("draw %d done%s\n", k, if (length(r$why)) sprintf(" on attempt %d (before: %s)", length(r$why) + 1L, paste(r$why, collapse = " | ")) else "")) }
+  # The draw tables are N times the package tables (165 MB as text for 12 draws), so they are kept as .rds (xz: about 1 MB for 12):
+  # the text a .csv would hold, column by column, so a stage reads them as it reads the package tables (src/nonforest-draws.R).
+  put_rds <- function(x, k) { tf <- tempfile(fileext = ".csv"); on.exit(unlink(tf)); fwrite(x, tf, na = "", quote = "auto")
+    y <- fread(tf, colClasses = "character", na.strings = "", encoding = "UTF-8"); y[, Draw := as.integer(Draw)]
+    f <- file.path(OUT, sub("\\.csv$", ".rds", k)); dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE); saveRDS(as.data.frame(y), f, compress = "xz") }
+  for (t in KEEP) put_rds(rbindlist(acc[[t]]), sub("/", "/draws/", t))
+  put(rbindlist(recs), "stockflow/draws/grass-shrub-drawn-values.csv")
+  cat(sprintf("%d of %d draws written under %s (spread of assumed values +/-%.0f%% as a 90%% interval)%s\n", NDRAW - length(skipped), NDRAW, OUT, 100 * GS_SPREAD,
+              if (length(skipped)) paste0("; skipped: ", paste(skipped, collapse = " | ")) else "")) }
