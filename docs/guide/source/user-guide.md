@@ -1070,6 +1070,8 @@ It takes the newest finished result of the Build and of each member and prints o
 
 **The record of a member.** The model record of a member's result (Appendix B) says in its supplemental information which member it is, the Build scenario it was copied from, and each setting changed, from what, to what. The record of the Build itself names the members on its Ensemble page.
 
+**The record of the growth curves.** For a Build that copies its growth curves, the model record also says where they came from: the source library's file name, the result scenario copied, the day that result was run, its lucasCore version, how many draws of the FIA plots it holds, and whether the Build copied the plots as sampled or a numbered draw. A library file can be fitted again under the same name, so the result's id and run day are what identify the edition. With **FIA draws in the run**, the record adds which iteration uses which draw. A Build that fitted its own curves to a resampled draw gives its resampling seed. A Build run with an earlier lucasCore has no such sentence until it is run again.
+
 **Limits.** The members are made by the tool, not from Studio. The ensemble covers the starting conditions only: nothing yet runs the historical period for each member, and the report covers the starting conditions, not a run's results. Forest age is the only set so far; more sets follow.
 
 ## 4. Running the Build

@@ -42,6 +42,12 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   full set of stock maps for each iteration. The Build's own curves, rates and maps stay the plots as sampled; an
   iteration past the last draw runs with them. The age map and the site productivity multipliers are the same in every
   iteration. It is also a member setting of an ensemble. User Guide section 3.5.
+- **The model record says where a Build's growth curves came from and which draw of the FIA plots they are.** A Build
+  that copies its curves now logs the source library's file name, the result copied, the day that result ran, its
+  lucasCore version, the draws it holds and whether the plots as sampled or a numbered draw was copied; the model record
+  puts that in its supplemental information, with a sentence on which iteration uses which draw for a Build with FIA
+  draws in the run, or the resampling seed for a Build that fitted its own draw. A Build run before this change has no
+  such line and its record is unchanged.
 - **Projection Start by iteration: each iteration of a projection starts from the same iteration of the historical run.**
   Until now every iteration of a projection started from the historical run's first-iteration state class and age maps
   and its stocks averaged over iterations. When the historical run kept the stock maps of every iteration for its last

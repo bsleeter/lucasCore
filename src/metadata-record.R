@@ -171,6 +171,29 @@ md_ensemble_note <- function(description = NULL, members = NULL) {
                                              length(members) + 1L, paste(sprintf("\"%s\"", members), collapse = ", ")))
   paste(out, collapse = " ") }
 
+# Where a Build's growth curves came from and which draw of the FIA plots they are, as sentences for the record's supplemental
+# information, from the growth curve stage's log lines (src/growth-copy.R writes "Curve source: ..."; src/2-growth-curves.R the others):
+#   copied curves     the source library's file name, the result copied, the day it ran, its lucasCore version, the draws it holds,
+#                     and whether the plots as sampled or a numbered draw was copied
+#   draws in the run  iterations 1 to N of a run use draws 1 to N (Growth Curve Options: FIA draws in the run)
+#   a seed, fitted here   the curves were fitted in this Build to a resampled draw of the plots
+# None of them (curves fitted here to the plots as sampled, or a Build made before these lines): "".
+md_curves_note <- function(lines) {
+  lines <- as.character(lines); out <- character()
+  cs <- grep("^Curve source: ", lines, value = TRUE)[1]
+  if (!is.na(cs)) { p <- strsplit(sub("^Curve source: ", "", cs), "; ", fixed = TRUE)[[1]]
+    f <- function(k) { v <- sub(paste0("^", k, " "), "", grep(paste0("^", k, " "), p, value = TRUE)[1]); if (is.na(v)) "unknown" else trimws(v) }
+    held <- f("draws held"); what <- f("copied")
+    out <- c(out, sprintf("The growth curves were not fitted in this Build: they were copied from the growth library \"%s\" (result scenario %s, run on %s with lucasCore %s, %s). Copied: %s.",
+                          f("library"), f("result scenario"), f("run"), f("lucasCore"),
+                          if (held %in% c("none", "unknown")) "which holds no draws of the FIA plots" else sprintf("which holds %s draws of the FIA plots", held),
+                          if (grepl("^draw [0-9]+$", what)) sprintf("%s of the FIA plots, a resampling of the plots", what) else "the curves fitted to the FIA plots as sampled")) }
+  rd <- regmatches(lines, regexec("^FIA draws in the run: draws 1 to ([0-9]+) of the source", lines)); rd <- unlist(lapply(rd, function(m) if (length(m) == 2) m[2]))[1]
+  if (!is.null(rd) && !is.na(rd)) out <- c(out, sprintf("FIA draws in the run: iteration k of a simulation, for k from 1 to %s, uses draw k of that library (its growth curves, and the rates, spin-up and starting carbon stocks made for it in this Build); the next iteration and any after it use the plots as sampled.", rd))
+  sd <- regmatches(lines, regexec("^FIA plots: resampled with seed ([0-9]+) ", lines)); sd <- unlist(lapply(sd, function(m) if (length(m) == 2) m[2]))[1]
+  if (!is.null(sd) && !is.na(sd) && is.na(cs)) out <- c(out, sprintf("The growth curves were fitted in this Build to a resampled draw of the FIA plots (resampling seed %s), not to the plots as sampled.", sd))
+  paste(out, collapse = " ") }
+
 md_model_content <- function(facts, dir, info = NULL) {
   def <- md_apply_info(md_record_defaults(dir), info); D <- function(f) def[Field == f, Value][1]
   draft <- character(); notes <- character()
@@ -202,6 +225,7 @@ md_model_content <- function(facts, dir, info = NULL) {
   supplinf <- sprintf("Built as the result scenario \"%s\" (id %s) of the SyncroSim library \"%s\", stages %s. Total build time %s.",
                       facts$result_name, facts$result_id, facts$lib, paste(stage_names, collapse = "; "), lg$total %||% "not recorded")
   ens <- md_ensemble_note(facts$description, facts$ensemble_members); if (nzchar(ens)) supplinf <- paste(supplinf, ens)
+  cvn <- md_curves_note(unlist(lapply(lg$stages[vapply(lg$stages, function(s) s$number == "2", TRUE)], `[[`, "lines"))); if (nzchar(cvn)) supplinf <- paste(supplinf, cvn)
 
   kw <- md_keywords(dir)
   theme <- lapply(unique(kw$Thesaurus), function(t) list(thesaurus = t, keys = kw[Thesaurus == t, Term]))

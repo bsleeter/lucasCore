@@ -43,6 +43,16 @@ copy_plan <- function(opt, seed) tryCatch({
   con <- DBI::dbConnect(RSQLite::SQLite(), lp, flags = RSQLite::SQLITE_RO); on.exit(DBI::dbDisconnect(con), add = TRUE)
   copy_choose(copy_results(con), seed, opt$CurveScenarioId) }, error = function(e) list(sid = NA_integer_, unread = TRUE))
 
+# What identifies a source result: the day it ran and the lucasCore version, from its run log ("unknown" when the log has neither),
+# and the number of draws it holds. con: the source's SQLite, read-only.
+copy_edition <- function(con, sid) {
+  lg <- tryCatch(DBI::dbGetQuery(con, sprintf("SELECT RunLog FROM core_Scenario WHERE ScenarioId = %d", as.integer(sid)))$RunLog[1], error = function(e) NA_character_)
+  l <- if (is.na(lg)) character() else trimws(strsplit(lg, "\r?\n")[[1]])
+  st <- grep("^STARTING SIMULATION: ", l, value = TRUE)[1]; d <- if (is.na(st)) NA else as.Date(sub("^STARTING SIMULATION: ([0-9/]+).*", "\\1", st), "%m/%d/%Y")
+  v <- sub("^lucasCore -> ", "", grep("^lucasCore -> ", l, value = TRUE)[1])
+  n <- if ("lucasCore_DrawGrowthParameter" %in% DBI::dbListTables(con)) DBI::dbGetQuery(con, sprintf("SELECT COUNT(DISTINCT Draw) n FROM lucasCore_DrawGrowthParameter WHERE ScenarioId = %d", as.integer(sid)))$n[1] else 0L
+  list(date = if (is.na(d)) "unknown" else format(d, "%Y-%m-%d"), version = if (is.na(v)) "unknown" else v, draws = as.integer(n)) }
+
 # Growth Curve Options: FIA Draws in the Run - the live-tree carbon curves of draws 1 to n of the source result sid (the one this Build's
 # own curves were copied from), as rows of this library's FIA Draws: Live-Tree Carbon Curves (names for ecodivision and state class).
 # strata: the ecodivision names to keep (the study area's; NULL = all). Stops in plain words when the result does not hold the draws.
@@ -84,6 +94,11 @@ copy_curves <- function(opt, plan = NULL, seed = NA) {
   }
   nm <- sc2[ScenarioId == sid, Name]
   say("Growth curves copied from %s, result scenario %d (%s)%s", lp, sid, nm, if (from_draw) sprintf(": draw %d of the FIA plots", seed) else "")
+  # which edition of the source this was, for the model record (md_curves_note, src/metadata-record.R, reads this line): a library file
+  # can be fitted again under the same name, so the result's id, the day it ran, its lucasCore version and the draws it holds say which
+  ed <- copy_edition(con, sid)
+  say("Curve source: library %s; result scenario %d; run %s; lucasCore %s; draws held %s; copied %s", basename(lp), sid, ed$date, ed$version, if (ed$draws > 0) as.character(ed$draws) else "none",
+      if (from_draw) sprintf("draw %d", as.integer(seed)) else "the plots as sampled")
 
   # every sheet, keeping this library's columns; ecodivision and state class ids -> names through the source's lists
   str2 <- q("SELECT StratumId, Name FROM stsim_Stratum"); scl2 <- q("SELECT StateClassId, Name FROM stsim_StateClass")
