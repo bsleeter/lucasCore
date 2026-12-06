@@ -50,8 +50,21 @@ if (identical(src_choice, "Copy from another library")) { plan <- copy_plan(opt,
     say("Growth curves are fitted here, not copied: this Build's FIA plot resampling seed is %s, and in the source library %s. Curves are copied only between fits to the same draw of the plots",
         if (is.na(fseed)) "blank" else as.character(fseed), plan$why) }
   else if (!is.na(ndraw)) say("Growth Curve Options: FIA draws (%d) is not used: draws are fitted only with Fit new curves", ndraw) }
+# Growth Curve Options: FIA Draws in the Run - iteration k of a run uses draw k of the source result's curves (stages 3, 4 and 8 make that
+# draw's decay rates, spin-up and starting stock maps). The Build's own curves stay the plots as sampled: they are what an iteration
+# past the last draw runs with, and what the reports show.
+rdraw <- tryCatch(run_draws(opt), error = function(e) fail("%s", conditionMessage(e)))
+if (!is.na(rdraw)) {
+  if (!is.na(fseed)) fail("Growth Curve Options: FIA draws in the run (%d) and a resampling seed (%d) are both set. The seed gives the whole Build one draw; draws in the run give each iteration its own. Leave one blank", rdraw, fseed)
+  if (!identical(src_choice, "Copy from another library")) fail("Growth Curve Options: FIA draws in the run (%d) needs curves copied from a library that holds the draws (Copy from another library, a national growth library fitted with FIA Draws)", rdraw) }
 if (identical(src_choice, "Copy from another library")) {
   got <- copy_curves(opt, plan, fseed)
+  if (!is.na(rdraw)) { study <- tryCatch(study_ecodivisions(), error = function(e) NULL)
+    dcv <- copy_run_draws(opt, plan$sid, rdraw, study); write_ds(dcv, "DrawCarbonCurve")
+    cells_d <- dcv[, .(n = uniqueN(paste(StratumId, StateClassId))), by = Draw]
+    check(STAGE, "every draw in the run has a carbon curve for every cell of the study area", uniqueN(cells_d$n) == 1 && nrow(cells_d) == rdraw, sprintf("%d draws x %d cells", nrow(cells_d), cells_d$n[1]))
+    say("FIA draws in the run: draws 1 to %d of the source result's carbon curves copied (%d cells%s, %d rows); iteration k of a run uses draw k", rdraw, cells_d$n[1],
+        if (is.null(study)) "" else sprintf(" of the study area's %d ecodivisions", length(study)), nrow(dcv)) }
   if (site_on) {   # the multipliers against the copied curves, from this library's FIA data
     scl <- stsim_list("StateClass"); stl <- stsim_list("Stratum"); cw <- read_growth_inputs(scl)$cw
     ef <- read_data_sources("EcodivisionFile")$EcodivisionFile; eco <- st_drop_geometry(read_sf(ef))

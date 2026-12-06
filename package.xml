@@ -903,6 +903,9 @@
 		<column name="FiaResampleSeed" displayName="FIA Plot Resampling Seed (blank = the plots as sampled)" dataType="Integer" isOptional="True" validationType="WholeNumber" validationCondition="Between" formula1="1" formula2="1000000"/>
 		<!-- src/growth-draws.R: a national growth library fits the curves of draws 1 to N of the plots beside its own, in one run -->
 		<column name="FiaDraws" displayName="FIA Draws to Fit (a national growth library; blank = none)" dataType="Integer" isOptional="True" validationType="WholeNumber" validationCondition="Between" formula1="1" formula2="100"/>
+		<!-- draws inside one Build (uncertainty plan, work package 4): iteration k of a run uses draw k of the source library's curves, with
+		     decay rates calibrated, a spin-up and starting stock maps of that draw (stages 2, 3, 4, 8) -->
+		<column name="RunDraws" displayName="FIA Draws in the Run (iteration k uses draw k; blank = none)" dataType="Integer" isOptional="True" validationType="WholeNumber" validationCondition="Between" formula1="1" formula2="100"/>
 	</dataSheet>
 
 	<!-- The curves of each draw of the FIA plots (Growth Curve Options: FIA Draws; src/growth-draws.R): the four sheets below with a Draw
@@ -1070,6 +1073,31 @@
 	</dataSheet>
 
 	<dataSheet name="InitialStockCurve" displayName="Initial Stock Curves (spin-up)">
+		<column name="StratumId" displayName="Ecodivision" dataType="Integer" validationType="Datasheet" formula1="stsim_Stratum" allowDbNull="False"/>
+		<column name="StateClassId" displayName="State Class" dataType="Integer" validationType="Datasheet" formula1="stsim_StateClass" allowDbNull="False"/>
+		<column name="TransitionGroupId" displayName="Last Disturbance" dataType="Integer" validationType="Datasheet" formula1="stsim_TransitionGroup" allowDbNull="False"/>
+		<column name="Age" dataType="Integer"/>
+		<column name="Merchantable" displayName="Merchantable (Mg C/ha)" dataType="Double" format="0.00"/>
+		<column name="Other" displayName="Other Wood (Mg C/ha)" dataType="Double" format="0.00"/>
+		<column name="Foliage" displayName="Foliage (Mg C/ha)" dataType="Double" format="0.00"/>
+		<column name="FineRoots" displayName="Fine Roots (Mg C/ha)" dataType="Double" format="0.00"/>
+		<column name="CoarseRoots" displayName="Coarse Roots (Mg C/ha)" dataType="Double" format="0.00"/>
+		<column name="AGVF" displayName="DOM AG Very Fast (Mg C/ha)" dataType="Double" format="0.00"/>
+		<column name="BGVF" displayName="DOM BG Very Fast (Mg C/ha)" dataType="Double" format="0.00"/>
+		<column name="AGF" displayName="DOM AG Fast (Mg C/ha)" dataType="Double" format="0.00"/>
+		<column name="BGF" displayName="DOM BG Fast (Mg C/ha)" dataType="Double" format="0.00"/>
+		<column name="AGM" displayName="DOM AG Medium (Mg C/ha)" dataType="Double" format="0.00"/>
+		<column name="AGS" displayName="DOM AG Slow (Mg C/ha)" dataType="Double" format="0.00"/>
+		<column name="BGS" displayName="DOM BG Slow (Mg C/ha)" dataType="Double" format="0.00"/>
+		<column name="SnagStem" displayName="Snag Stem (Mg C/ha)" dataType="Double" format="0.00"/>
+		<column name="SnagBranch" displayName="Snag Branch (Mg C/ha)" dataType="Double" format="0.00"/>
+		<column name="TotalLive" displayName="Total Live (Mg C/ha)" dataType="Double" format="0.00"/>
+		<column name="TotalDOM" displayName="Total DOM (Mg C/ha)" dataType="Double" format="0.00"/>
+	</dataSheet>
+
+	<!-- the spin-up of each draw in the run (Growth Curve Options: FIA Draws in the Run): Initial Stock Curves with a Draw column -->
+	<dataSheet name="DrawInitialStockCurve" displayName="FIA Draws: Initial Stock Curves (spin-up)">
+		<column name="Draw" dataType="Integer"/>
 		<column name="StratumId" displayName="Ecodivision" dataType="Integer" validationType="Datasheet" formula1="stsim_Stratum" allowDbNull="False"/>
 		<column name="StateClassId" displayName="State Class" dataType="Integer" validationType="Datasheet" formula1="stsim_StateClass" allowDbNull="False"/>
 		<column name="TransitionGroupId" displayName="Last Disturbance" dataType="Integer" validationType="Datasheet" formula1="stsim_TransitionGroup" allowDbNull="False"/>
@@ -1881,6 +1909,7 @@
 		<dataSheet name="GrowthInput" type="Input"/>
 		<dataSheet name="BuildOptions" type="Input"/>
 		<dataSheet name="ClimateOptions" type="Input"/>
+		<dataSheet name="stsim_InitialConditionsSpatial" type="Input"/>
 		<dataSheet name="MerchantableVolumeCurve" type="Output"/>
 		<dataSheet name="CarbonCurve" type="Output"/>
 		<dataSheet name="OutputGrowthParameter" type="Output"/>
@@ -1915,6 +1944,7 @@
 		<dataSheet name="GrowthInput" type="Input"/>
 		<dataSheet name="DomParameter" type="Input"/>
 		<dataSheet name="CarbonCurve" type="Input"/>
+		<dataSheet name="DrawCarbonCurve" type="Input"/>
 		<dataSheet name="CarbonOptions" type="Input"/>
 		<dataSheet name="GrowthOptions" type="Input"/>
 		<dataSheet name="CbmCrosswalk" type="Input"/>
@@ -1938,7 +1968,10 @@
 		<dataSheet name="CarbonCurve" type="Input"/>
 		<dataSheet name="OutputDecayCalibration" type="Input"/>
 		<dataSheet name="stsim_FlowMultiplier" type="Input"/>
+		<dataSheet name="DrawCarbonCurve" type="Input"/>
+		<dataSheet name="GrowthOptions" type="Input"/>
 		<dataSheet name="InitialStockCurve" type="Output"/>
+		<dataSheet name="DrawInitialStockCurve" type="Output"/>
 		<dataSheet name="OutputValidation" type="Output"/>
 		<dataSheet name="OutputDataSources" type="Output"/>
 		<dataSheet name="BuildReuse" type="Input"/>
@@ -2027,6 +2060,8 @@
 		<dataSheet name="BuildOptions" type="Input"/>
 		<dataSheet name="Spinup" type="Input"/>
 		<dataSheet name="InitialStockCurve" type="Input"/>
+		<dataSheet name="DrawInitialStockCurve" type="Input"/>
+		<dataSheet name="GrowthOptions" type="Input"/>
 		<dataSheet name="stsim_InitialConditionsSpatial" type="Input"/>
 		<dataSheet name="stsim_InitialStockSpatial" type="Both"/>
 		<dataSheet name="OutputSiteClassMap" type="Input"/>
@@ -2356,6 +2391,7 @@
 					<item name="DrawCarbonParameter"/>
 					<item name="DrawVolumeCurve"/>
 					<item name="DrawCarbonCurve"/>
+					<item name="DrawInitialStockCurve"/>
 					<item name="OutputSiteProductivity"/>
 					<item name="OutputNonForestProductivity"/>
 					<item name="OutputCarbonCapacity"/>

@@ -193,7 +193,31 @@ if (any(cells$burial_rate > 0)) say("Burial (BG Slow -> Deep Soil): %s", paste(c
 fx <- fia_tables(gopt, src$EcodivisionFile)   # Growth Curve Options: FIA Data (src/fia.R)
 source(pkg_file("src", "resample.R")); fseed <- tryCatch(fia_seed(gopt), error = function(e) fail("%s", conditionMessage(e)))   # Growth Curve Options: FIA Plot Resampling Seed
 if (!is.na(fseed)) say("FIA plots: resampled with seed %d (each plot repeated by its own draw, the same in every fit of this Build)", fseed)
-dat <- fia_dom_data(fx$cond, fx$dist, gopt, cw, fseed); rm(fx)
+# Growth Curve Options: FIA Draws in the Run (uncertainty plan, work package 4). Everything from here to the forest rates below is
+# done once for each draw k (that draw's carbon curves, FIA plots resampled with seed k: the calibration, the net growth, the growth
+# split, turnover and decay), with its messages and checks left out, and last for the Build's own curves, whose values the rest of
+# the stage and its outputs use. A draw's rates are written by iteration further down.
+rdraw <- tryCatch(run_draws(gopt), error = function(e) fail("%s", conditionMessage(e)))
+dcc <- NULL
+if (!is.na(rdraw)) {
+  if (!is.na(fseed)) fail("Growth Curve Options: FIA draws in the run (%d) and a resampling seed (%d) are both set: leave one blank", rdraw, fseed)
+  dsh <- as.data.table(datasheet(scn, ds("DrawCarbonCurve"), optional = TRUE, lookupsAsFactors = FALSE))
+  if (!nrow(dsh) || !all(seq_len(rdraw) %in% dsh$Draw)) fail("FIA draws in the run is %d, but FIA Draws: Live-Tree Carbon Curves does not hold draws 1 to %d: run stage 2 first", rdraw, rdraw)
+  # stage 2 keeps the draws of the study area's cells; the calibration also pools a forest type over every ecodivision, so the curves of
+  # all cells are read from the source library here, and must agree with what stage 2 copied
+  source(pkg_file("src", "growth-copy.R")); pl <- copy_plan(gopt, NA)
+  if (is.na(pl$sid)) fail("FIA draws in the run: the source library of the growth curves (%s) cannot be read, or holds no result fitted to the plots as sampled", gopt$CurveLibrary)
+  dcc <- copy_run_draws(gopt, pl$sid, rdraw)
+  chk <- merge(dsh[, .(Draw, StratumId, StateClassId, Age, a = TotalLive)], dcc[, .(Draw, StratumId, StateClassId, Age, b = TotalLive)], by = c("Draw", "StratumId", "StateClassId", "Age"))
+  if (nrow(chk) != nrow(dsh) || max(abs(chk$a - chk$b)) > 1e-6) fail("FIA draws in the run: the draws stage 2 copied are not those the source library holds now (result scenario %d): run stage 2 again", pl$sid)
+  setnames(dcc, c("StratumId", "StateClassId"), c("Stratum", "StateClass")); rm(dsh, chk)
+  say("FIA draws in the run: the decay calibration and the forest rates are made %d times more, once for each draw (iterations 1 to %d of a run)", rdraw, rdraw) }
+cells_base <- copy(cells); cc_base <- cc; fseed_base <- fseed; say_base <- say; check_base <- check; draw_res <- list(); dw_base <- NULL; t_draws <- Sys.time()
+for (draw_k in c(if (!is.na(rdraw)) seq_len(rdraw), 0L)) {
+central <- draw_k == 0L; cells <- copy(cells_base)
+if (central) { cc <- cc_base; fseed <- fseed_base; say <- say_base; check <- check_base } else {
+  cc <- dcc[Draw == draw_k][, Draw := NULL]; fseed <- draw_k; say <- function(...) invisible(NULL); check <- function(...) invisible(NULL) }
+dat <- fia_dom_data(fx$cond, fx$dist, gopt, cw, fseed)
 cells[, plots := dat$obs[, .(n = sum(n)), by = .(sc, ecodiv)][cells, on = c("sc", "ecodiv"), n]][is.na(plots), plots := 0L]
 # the study area: calibrate and write flows only for its ecodivisions (every forest type in them, so a cell that changes type during a
 # run still has flows). Each ecodivision x type is calibrated on its own FIA plots, so these values are the same as a CONUS build's;
@@ -292,7 +316,8 @@ invisible(parallel::clusterEvalQ(cl, { library(data.table); for (f in c("flows.R
 dw <- NULL
 if (dom_mode == 4L) {
   dmf <- tryCatch(read_data_sources("FiaDataMartFolder")$FiaDataMartFolder, error = function(e) NA_character_)
-  if (length(dmf) && !is.na(dmf) && nzchar(dmf) && dir.exists(dmf)) { fbase <- fia_datamart(dmf, src$EcodivisionFile); dw <- fia_resample_dw(fia_dead_wood(dmf, fbase), fbase$cond, fseed); rm(fbase) }
+  if (is.null(dw_base) && length(dmf) && !is.na(dmf) && nzchar(dmf) && dir.exists(dmf)) { fbase <- fia_datamart(dmf, src$EcodivisionFile); dw_base <- list(dw = fia_dead_wood(dmf, fbase), cond = fbase$cond); rm(fbase) }   # read once, resampled for each draw
+  if (!is.null(dw_base)) dw <- fia_resample_dw(dw_base$dw, dw_base$cond, fseed)
   if (is.null(dw)) fail("Carbon Method: FIA measured dead wood needs the FIA DataMart Folder (Data Sources) with the <ST>_COND_DWM_CALC.csv tables - set it, or choose CBM defaults")
 }
 fc <- ft <- list(); red <- numeric()
@@ -423,12 +448,13 @@ if (dom_mode == 4L) check(STAGE, "measured snag fall rates are between 0.005 and
                           sprintf("range %.3f-%.3f", min(cells$snag_fall), max(cells$snag_fall)))
 if (length(red)) check(STAGE, "calibration reduces the FIA dead-carbon misfit in every fit", all(red > 0), sprintf("smallest reduction %.0f%%", 100 * min(red)))
 check(STAGE, "spin-up soil is finite and positive in every cell", all(is.finite(cells$eq_bg) & cells$eq_bg > 0), sprintf("range %.1f-%.1f Mg C/ha", min(cells$eq_bg), max(cells$eq_bg)))
-write_ds(cells[, .(StratumId = Stratum, StateClassId = StateClass, Level, Plots = plots, ReturnInterval = ri, SnagDecayMultiplier = round(m_snag, 4),
+if (!central && !(all(is.finite(cells$m_soil)) && all(is.finite(cells$eq_bg) & cells$eq_bg > 0))) fail("FIA draw %d: the decay calibration gave a soil multiplier or a spin-up soil that is not a positive number", draw_k)
+if (central) write_ds(cells[, .(StratumId = Stratum, StateClassId = StateClass, Level, Plots = plots, ReturnInterval = ri, SnagDecayMultiplier = round(m_snag, 4),
                    DownWoodDecayMultiplier = round(m_cwd, 4), FineWoodyDecayMultiplier = round(m_fwd, 4), LitterDecayMultiplier = round(m_litter, 4),
                    DuffDecayMultiplier = round(m_duff, 4), ForestFloorDecayMultiplier = round(m_floor, 4), SoilDecayMultiplier = round(m_soil, 4),
                    ClearcutShare = round(clearcut, 3), SnagFallRate = round(snag_fall, 4), SnagFallSource, FireSnagShare, MeasuredPlots = mplots,
                    SoilTarget = round(soil_target, 2), SoilSource, ReturnIntervalSource = ri_src, HistoricalClearcutShare = hist_cc, FixedMultipliers)], "OutputDecayCalibration")
-progressBar()
+if (central) progressBar()
 
 # ---- forest: net growth, growth split, turnover and decay per cell ----------------------------------------------------
 # live turnover per cell, from its CBM Crosswalk row (Carbon Assumptions)
@@ -481,10 +507,21 @@ if (length(ch4_cells)) { ch4_cells <- rbindlist(ch4_cells)
 ng <- rbindlist(ng); fm_g <- rbindlist(fm_g); fm_d <- rbindlist(fm_d)
 fm_d <- fm_d[!(FlowGroupId == paste(BURIAL_FLOW, "[Type]") & Value == 0)]   # burial only where a class has it
 rates <- rbindlist(rates)
+if (!central) {   # this draw's rates, kept for the rows by iteration; its curves must balance as the Build's own do (checked below for those)
+  if (err >= 1e-6 || !all(is.finite(ng$Value)) || any(ng$Value <= 0)) fail("FIA draw %d: its carbon curves do not give a positive net growth at every age that turnover then growth reproduces (largest error %.2e Mg C/ha)", draw_k, err)
+  draw_res[[as.character(draw_k)]] <- list(ng = ng, fm_g = fm_g, fm_d = fm_d, m = cells[, .(Stratum, StateClass, m_snag, m_cwd, m_soil, snag_fall, eq_bg)])
+  next }
 write_ds(rates[, .(StratumId, StateClassId, Process, FromStockTypeId, ToStockTypeId, Rate = signif(Rate, 6), BaseRate = signif(BaseRate, 6), TemperatureEffect = round(TemperatureEffect, 4),
                   Multiplier = round(Multiplier, 4), MeanTemperature = round(MeanTemperature, 2), Source)], "OutputCarbonRate")
 say("Carbon Rates: %d rows (%d cells x their turnover and dead organic matter flows)", nrow(rates), uniqueN(rates[, .(StratumId, StateClassId)]))
 say("Forest: %d net growth rows, %d growth-split rows (%d negative shares), %d turnover/decay rows", nrow(ng), nrow(fm_g), nneg, nrow(fm_d))
+}   # (the end of the pass over the draws: what follows uses the Build's own curves and rates)
+rm(fx)
+if (length(draw_res)) { md <- rbindlist(lapply(names(draw_res), function(k) draw_res[[k]]$m[, Draw := as.integer(k)]))
+  sp <- md[, .(snag = sd(m_snag) / mean(m_snag), cwd = sd(m_cwd) / mean(m_cwd), soil = sd(m_soil) / mean(m_soil), bg = sd(eq_bg) / mean(eq_bg)), by = .(Stratum, StateClass)]
+  g100 <- rbindlist(lapply(names(draw_res), function(k) draw_res[[k]]$ng[AgeMin <= 100, .(g = sum(Value)), by = .(StratumId, StateClassId)]))[, .(cv = sd(g) / mean(g)), by = .(StratumId, StateClassId)]
+  say("FIA draws in the run: %d draws calibrated in %.1f min. Spread between draws in the median cell (standard deviation as a percent of the mean): growth to age 100 %.1f%%, snag decay multiplier %.1f%%, down wood %.1f%%, soil %.1f%%, spin-up soil carbon %.1f%%",
+      length(draw_res), as.numeric(Sys.time() - t_draws, units = "mins"), 100 * median(g100$cv, na.rm = TRUE), 100 * median(sp$snag, na.rm = TRUE), 100 * median(sp$cwd, na.rm = TRUE), 100 * median(sp$soil, na.rm = TRUE), 100 * median(sp$bg, na.rm = TRUE)) }
 progressBar()
 
 # ---- checks ---------------------------------------------------------------------------------------------------------
@@ -635,6 +672,23 @@ if (has_ch4) {
     v <- x[match(fm[at, paste(StratumId, StateClassId)], paste(StratumId, StateClassId)), ch4 + co2]; set(fm, at, "Value", if (num) v else as.character(v)) }
   fm <- fm[!FlowGroupId %in% ty4(mp4$ch4)]; fp <- fp[!FlowTypeId %in% mp4$ch4]
   for (k in seq_len(nrow(mp4))) { fm[FlowGroupId == ty4(mp4$co2[k]), FlowGroupId := ty4(mp4$shared[k])]; fp[FlowTypeId == mp4$co2[k], FlowTypeId := mp4$shared[k]] } }
+# FIA draws in the run: each draw's forest rates as rows of iteration k - net growth by age (state attribute values), the growth split
+# by age, turnover and decay (flow multipliers), and the Disturbed forest classes' rows that follow their parents' decay. The rows
+# with no iteration stay the Build's own (the plots as sampled). ST-Sim carries an iteration's rows on to later iterations that have
+# none (as the Wetland Methane draws found), so iteration N + 1 gets the Build's own rates again: a run with more iterations than
+# draws runs the rest at the plots as sampled.
+if (length(draw_res)) {
+  if (!has_em || !has_ch4) fail("FIA draws in the run needs a library with the wetland methane and emergent wetland flow types (it predates them): update the library, or run tools/sync-library.R on it")
+  it_rows <- function(x, k) if (is.null(x) || !nrow(x)) NULL else copy(x)[, Iteration := as.integer(k)]
+  add_fm <- list(); add_sav <- list()
+  for (k in seq_len(rdraw + 1L)) { d <- if (k <= rdraw) draw_res[[as.character(k)]] else list(ng = ng, fm_g = fm_g, fm_d = fm_d)
+    dk <- if (nrow(dcl)) disturbed_carbon(dcl, read_default("transitions", "post-disturbance-regions.csv"), study, rd("nonforest-pathways.csv"), gs_m, nf_g, d$fm_d, FOREST_PATHWAYS,
+                                         cells[burial_rate > 0, unique(StateClass)], ev_all, BURIAL_FLOW)$fm else NULL
+    dk <- if (is.null(dk)) NULL else dk[paste(StratumId, StateClassId, FlowGroupId) %in% dcb$fm[, paste(StratumId, StateClassId, FlowGroupId)]]
+    add_fm[[k]] <- rbind(it_rows(d$fm_g, k), it_rows(d$fm_d, k), it_rows(dk, k), fill = TRUE); add_sav[[k]] <- it_rows(d$ng, k) }
+  add_fm <- rbindlist(add_fm, fill = TRUE); add_sav <- rbindlist(add_sav, fill = TRUE)
+  fm <- rbind(fm, add_fm, fill = TRUE); sav <- rbind(sav, add_sav, fill = TRUE)
+  say("FIA draws in the run: %d flow multiplier and %d net growth rows by iteration (iterations 1 to %d = draws 1 to %d; iteration %d = the plots as sampled)", nrow(add_fm), nrow(add_sav), rdraw, rdraw, rdraw + 1L) }
 bad <- unique(c(setdiff(fp$FlowTypeId, ft), setdiff(unique(fm$FlowGroupId), fg), setdiff(c(fp$FromStockTypeId, fp$ToStockTypeId), stt),
                 setdiff(na.omit(c(fp$FromStateClassId, fm$StateClassId, sav$StateClassId)), scl$Name)))
 check(STAGE, "every flow type, flow group, stock type and state class used is defined", !length(bad),

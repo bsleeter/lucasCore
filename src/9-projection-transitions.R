@@ -98,6 +98,7 @@ if (!is.na(hid)) {
   if (!file.exists(scf) || !file.exists(agf)) fail("Projection Start: historical run %d has no state class and age maps for %d (make it with tools/new-historical.R --historical-only --bookend-maps)", hid, ys)
   sg <- as.data.table(datasheet(prj, "stsim_StockGroup", includeKey = TRUE))
   ist <- as.data.table(datasheet(scn, "stsim_InitialStockSpatial", optional = TRUE, lookupsAsFactors = FALSE))
+  if ("Iteration" %in% names(ist)) ist <- ist[is.na(Iteration)][, Iteration := NULL]   # (a Build with FIA draws in the run also holds each iteration's maps: the stock types are in the rows with no iteration)
   if (!nrow(ist)) fail("Projection Start: the build has no initial stocks (stage 8) to know the stock types")
   # plus every stock type the run mapped in the start year that the build started at zero (stage 8 maps only the pools with initial
   # carbon): Deep Soil fills during the run from BG Slow, and was reset to zero at the start of every projection before 29 October 2026

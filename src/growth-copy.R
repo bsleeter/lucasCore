@@ -43,6 +43,23 @@ copy_plan <- function(opt, seed) tryCatch({
   con <- DBI::dbConnect(RSQLite::SQLite(), lp, flags = RSQLite::SQLITE_RO); on.exit(DBI::dbDisconnect(con), add = TRUE)
   copy_choose(copy_results(con), seed, opt$CurveScenarioId) }, error = function(e) list(sid = NA_integer_, unread = TRUE))
 
+# Growth Curve Options: FIA Draws in the Run - the live-tree carbon curves of draws 1 to n of the source result sid (the one this Build's
+# own curves were copied from), as rows of this library's FIA Draws: Live-Tree Carbon Curves (names for ecodivision and state class).
+# strata: the ecodivision names to keep (the study area's; NULL = all). Stops in plain words when the result does not hold the draws.
+copy_run_draws <- function(opt, sid, n, strata = NULL) {
+  con <- DBI::dbConnect(RSQLite::SQLite(), normalizePath(opt$CurveLibrary, winslash = "/", mustWork = TRUE), flags = RSQLite::SQLITE_RO); on.exit(DBI::dbDisconnect(con), add = TRUE)
+  q <- function(sql) as.data.table(DBI::dbGetQuery(con, sql))
+  have <- if ("lucasCore_DrawCarbonCurve" %in% DBI::dbListTables(con)) q(sprintf("SELECT DISTINCT Draw FROM lucasCore_DrawCarbonCurve WHERE ScenarioId = %d", sid))$Draw else integer()
+  miss <- setdiff(seq_len(n), have)
+  if (length(miss)) fail("Growth Curve Options: FIA draws in the run is %d, but result scenario %d of the source library holds %s. Lower the number, or fit more draws there (Growth Curve Options: FIA Draws)",
+                         n, sid, if (length(have)) sprintf("draws %d to %d", min(have), max(have)) else "no draws")
+  str2 <- q("SELECT StratumId, Name FROM stsim_Stratum"); scl2 <- q("SELECT StateClassId, Name FROM stsim_StateClass")
+  x <- q(sprintf("SELECT * FROM lucasCore_DrawCarbonCurve WHERE ScenarioId = %d AND Draw <= %d", sid, n))
+  x[, StratumId := str2$Name[match(StratumId, str2$StratumId)]][, StateClassId := scl2$Name[match(StateClassId, scl2$StateClassId)]]
+  if (!is.null(strata)) x <- x[StratumId %in% strata]
+  keep <- names(as.data.table(datasheet(scn, ds("DrawCarbonCurve"), optional = TRUE, empty = TRUE)))
+  x[, intersect(keep, names(x)), with = FALSE][order(Draw, StratumId, StateClassId, Age)] }
+
 # plan: copy_plan()'s choice (sid, from); NULL = the newest result's own curves, or Source Result Scenario Id's
 copy_curves <- function(opt, plan = NULL, seed = NA) {
   lp <- opt$CurveLibrary

@@ -27,6 +27,7 @@ present_eco <- stl$Name[stl$Id %in% unique(values(prim, mat = FALSE))]
 present_cls <- scl$Name[as.numeric(scl$Id) %in% unique(values(scr, mat = FALSE))]
 in_study <- function(x) if (nrow(x) && all(c("StratumId", "StateClassId") %in% names(x))) x[StratumId %in% present_eco & StateClassId %in% present_cls] else x
 st <- as.data.table(datasheet(scn, "stsim_InitialStockSpatial", optional = TRUE, lookupsAsFactors = FALSE))
+if ("Iteration" %in% names(st)) st <- st[is.na(Iteration)]   # the Build's own maps (FIA draws in the run add each iteration's)
 st <- st[!is.na(RasterFileName) & file.exists(RasterFileName)]
 sa <- sheet("StudyArea")
 # site productivity (to-do 35): stage 8's multiplier map and stage 5's site class shares, when the Build has them. A file path that is

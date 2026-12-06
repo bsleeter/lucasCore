@@ -540,6 +540,7 @@ namespace lucasCoreUI
             AddColumn(store, "lucasCore_CarbonOptions", "SpinupFireInterval", "INTEGER");
             AddColumn(store, "lucasCore_OutputReturnInterval", "ReturnIntervalMixed", "INTEGER");
             AddColumn(store, "lucasCore_GrowthOptions", "FiaResampleSeed", "INTEGER");   // (src/resample.R: blank = the plots as sampled, as before)
+            AddColumn(store, "lucasCore_GrowthOptions", "RunDraws", "INTEGER");          // (FIA draws in the run: blank = none; FIA Draws: Initial Stock Curves is a new table)
             AddColumn(store, "lucasCore_GrowthOptions", "FiaDraws", "INTEGER");          // (src/growth-draws.R: blank = no draws; the four FIA Draws sheets are new tables)
         }
 

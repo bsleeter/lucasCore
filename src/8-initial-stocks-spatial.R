@@ -87,6 +87,7 @@ check(STAGE, "every forest cell finds its ecodivision x class x last disturbance
       sprintf("%d of %d forest cells unmatched (e.g. %s)", sum(is.na(m)), sum(isF), paste(head(unique(key[isF][is.na(m)]), 3), collapse = "; ")))
 cc <- which(!is.na(st$CurveColumn))   # Deep Soil has no curve column: forest starts with none
 out[which(isF)[!is.na(m)], cc] <- as.matrix(cv[m[!is.na(m)], st$CurveColumn[cc], with = FALSE]); src_of[isF] <- "stock curves (stage 4)"
+curve8 <- out[isF, , drop = FALSE]; cc8 <- cc; key8 <- key[isF]   # kept for the FIA draws in the run (the maps by iteration, below)
 source(pkg_file("src", "productivity-fill.R"))
 # the productivity multipliers' Flow Spatial Multiplier rows, saved once at the end of the stage (put_multipliers_save): each type's
 # row replaces the type's row the sheet already holds, every other row kept. When stage 8 is rerun on its own on a Build result
@@ -568,6 +569,7 @@ if (cp_on) {
 }
 progressBar()
 # ---- soil: gNATSGO where the class's belowground slow is 0 -----------------------------------------------------------------
+pre_soil8 <- out   # the pools before the soil steps (FIA draws in the run, below)
 So <- crop(rast(src$SoilCarbonFile), project(as.polygons(ext(P) + 3000, crs = crs(P)), crs(rast(src$SoilCarbonFile))))
 So <- classify(So, cbind(-Inf, 0, NA), include.lowest = TRUE)   # 0 and the undeclared -1920 no-data value are missing (as stage 5)
 vSo <- values(project(So, P, method = "average") * 0.01, mat = FALSE)
@@ -641,7 +643,46 @@ say("Initial carbon: %.2f Pg C (live %.2f, dead organic matter %.2f, soil %.2f);
     tot, sum(d$live) * cell_ha / 1e9, sum(d$dom) * cell_ha / 1e9, sum(d$soil) * cell_ha / 1e9,
     mean(d[!is.na(S) & S >= 100 & S <= 999, live]), mean(d[!is.na(S) & S >= 100 & S <= 999, dom]), mean(d[!is.na(S) & S >= 100 & S <= 999, soil]))
 files <- vapply(seq_len(nrow(st)), function(j) write_raster(setValues(rast(P), out[, j]), sprintf("%s.tif", gsub("[^A-Za-z0-9]+", "-", st$StockTypeId[j])), "FLT4S"), "")
-write_stsim(data.table(StockTypeId = st$StockTypeId, RasterFileName = files), "InitialStockSpatial")
+# ---- FIA draws in the run (Growth Curve Options; uncertainty plan, work package 4) ---------------------------------------------
+# Iteration k of a run starts from the stocks of draw k: the forest cells' pools from that draw's spin-up (stage 4, FIA Draws: Initial
+# Stock Curves) in place of the Build's own, scaled by the same site productivity and stocking multipliers, then the same soil and peat
+# steps. Every other pool is the Build's. ST-Sim starts an iteration that has rows of its own from those rows alone (a stock type it
+# leaves out starts at zero; checked 2026-12-05), so each iteration gets the full set of stock maps under its own file names. The
+# growth multiplier maps are the Build's in every iteration.
+source(pkg_file("src", "resample.R")); rdraw8 <- tryCatch(run_draws(as.list(read_ds("GrowthOptions", cols = "RunDraws"))), error = function(e) fail("%s", conditionMessage(e)))
+it_rows8 <- NULL
+if (!is.na(rdraw8)) {
+  dcv <- as.data.table(datasheet(scn, ds("DrawInitialStockCurve"), optional = TRUE, lookupsAsFactors = FALSE))
+  if (!nrow(dcv) || !all(seq_len(rdraw8) %in% dcv$Draw)) fail("FIA draws in the run is %d, but FIA Draws: Initial Stock Curves does not hold draws 1 to %d: run stage 4 first", rdraw8, rdraw8)
+  fi <- which(isF); Fm <- rep(1, ncell(P)); if (site_on) Fm <- Fm * mult; if (fo8$stocking == "canopy") Fm <- Fm * eff
+  FM <- matrix(Fm[fi], length(fi), nrow(st)); FM[, bgs] <- 1
+  # the forest cells' pools that do not come from the stock curves: stock types with no curve column, the forested wetland tables'
+  # pools, and the live carbon of forest that starts in a disturbed class (its shrub class's)
+  over <- matrix(FALSE, length(fi), nrow(st)); over[, -cc8] <- TRUE
+  wfa <- unique(c(lt("wetland-forested-fire.csv")$StateAttributeTypeId, lt("wetland-forested-harvest.csv")$StateAttributeTypeId))
+  over[isWF[fi], st$Attribute %in% wfa] <- TRUE
+  if (any(isD)) over[isD[fi], which(startsWith(st$StockTypeId, "Biomass: "))] <- TRUE
+  dev8 <- if (all(over)) 0 else max(abs((curve8 * FM - pre_soil8[fi, , drop = FALSE])[!over]))
+  if (!is.finite(dev8) || dev8 > 1e-6) fail("FIA draws in the run: a forest cell's starting pools are no longer its stock curve times its growth multipliers (largest difference %.3g Mg C/ha), so the maps by iteration cannot be made the same way: src/8-initial-stocks-spatial.R needs the new step added to the draws", dev8)
+  tag <- gsub("[^A-Za-z0-9]+", "-", st$StockTypeId); it_rows8 <- vector("list", rdraw8); dsum <- vector("list", rdraw8)
+  for (k in seq_len(rdraw8)) { cvk <- dcv[Draw == k]; mk <- match(key8, paste(cvk$StratumId, cvk$StateClassId, cvk$TransitionGroupId, cvk$Age))
+    if (anyNA(mk)) fail("FIA draw %d: %d forest cells do not find their ecodivision x class x last disturbance x age in that draw's stock curves", k, sum(is.na(mk)))
+    ck <- matrix(0, length(fi), nrow(st)); ck[, cc8] <- as.matrix(cvk[mk, st$CurveColumn[cc8], with = FALSE])
+    o <- pre_soil8; blk <- o[fi, , drop = FALSE]; nw <- ck * FM; blk[!over] <- nw[!over]; o[fi, ] <- blk
+    s_ <- land & o[, bgs] == 0 & !is.na(vSo); o[s_, bgs] <- vSo[s_]
+    o[, pj] <- 0; o[pt, pj] <- pmax(0, pmin(vSo[pt] - rowSums(o[pt, dsj, drop = FALSE]), os_v[pt] * vSo[pt])); o[!land, ] <- NA
+    if (anyNA(o[land, ]) || any(o[land, ] < 0)) fail("FIA draw %d: a land cell has a missing or negative starting pool", k)
+    fk_ <- vapply(seq_len(nrow(st)), function(j) write_raster(setValues(rast(P), o[, j]), sprintf("%s_it%03d.tif", tag[j], k), "FLT4S"), "")
+    it_rows8[[k]] <- data.table(Iteration = k, StockTypeId = st$StockTypeId, RasterFileName = fk_)
+    dsum[[k]] <- data.table(Draw = k, live = mean(rowSums(o[fi, live, drop = FALSE])), dom = mean(rowSums(o[fi, dom, drop = FALSE])), soil = mean(rowSums(o[fi, soil_j, drop = FALSE])), total = sum(o[land, ]) * cell_ha / 1e6) }
+  it_rows8 <- rbindlist(it_rows8); dsum <- rbindlist(dsum)
+  check(STAGE, "every draw in the run has a starting map of every stock type", nrow(it_rows8) == rdraw8 * nrow(st) && all(file.exists(it_rows8$RasterFileName)), sprintf("%d draws x %d stock types", rdraw8, nrow(st)))
+  say("FIA draws in the run: %d sets of starting stock maps, one for each of iterations 1 to %d. Forest mean across draws (Mg C/ha): live %.0f to %.0f, dead organic matter %.0f to %.0f, soil %.0f to %.0f; all carbon %.2f to %.2f Tg C (the Build's own %.2f)",
+      rdraw8, rdraw8, min(dsum$live), max(dsum$live), min(dsum$dom), max(dsum$dom), min(dsum$soil), max(dsum$soil), min(dsum$total), max(dsum$total), tot * 1e3) }
+# ST-Sim carries the last iteration's maps forward (it does not fall back to the rows with no iteration: a run of three iterations on
+# two draws started its third from draw 2), so the iteration past the last draw names the Build's own maps, as its rates do in stage 3
+if (!is.na(rdraw8)) it_rows8 <- rbind(it_rows8, data.table(Iteration = rdraw8 + 1L, StockTypeId = st$StockTypeId, RasterFileName = files))
+write_stsim(rbind(data.table(StockTypeId = st$StockTypeId, RasterFileName = files), it_rows8, fill = TRUE), "InitialStockSpatial")
 put_multipliers_save()
 keep_ic_properties(scn, ic, 8)
 write_ds(summ[, .(StateClassId, Cells, PostFire, Live, Dom, Soil, TotalTg, Source)], "OutputInitialStockSummary")

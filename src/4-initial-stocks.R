@@ -23,8 +23,17 @@ if (!nrow(dc)) fail("Decay Calibration is empty: run stage 3 first (same pipelin
 fm <- as.data.table(datasheet(scn, "stsim_FlowMultiplier", optional = TRUE, lookupsAsFactors = FALSE))
 # (the rates are the flow types' own "[Type]" groups; other multipliers on forest classes, such as the Wetland Methane uncertainty draws, are not rates)
 fm <- fm[is.na(AgeMin) & grepl("^(Biomass Turnover|Decay|Emission|Transfer|Stabilization):", FlowGroupId) & endsWith(FlowGroupId, " [Type]") & is_forest_class(StateClassId)]
+# Growth Curve Options: FIA Draws in the Run - stage 3 wrote each draw's rates as the rows of iteration k; the spin-up is run again for
+# each, on that draw's carbon curves (FIA Draws: Live-Tree Carbon Curves), into FIA Draws: Initial Stock Curves
+source(pkg_file("src", "resample.R")); rdraw <- tryCatch(run_draws(as.list(read_ds("GrowthOptions", cols = "RunDraws"))), error = function(e) fail("%s", conditionMessage(e)))
+fm_it <- if ("Iteration" %in% names(fm)) fm[!is.na(Iteration)] else fm[0]
 if ("Iteration" %in% names(fm)) fm <- fm[is.na(Iteration)]
 if (!nrow(fm)) fail("no forest turnover and decay flow multipliers: run stage 3 first")
+dcc <- NULL
+if (!is.na(rdraw)) { dcc <- as.data.table(datasheet(scn, ds("DrawCarbonCurve"), optional = TRUE, lookupsAsFactors = FALSE))
+  if (!nrow(dcc) || !all(seq_len(rdraw) %in% dcc$Draw)) fail("FIA draws in the run is %d, but FIA Draws: Live-Tree Carbon Curves does not hold draws 1 to %d: run stage 2 first", rdraw, rdraw)
+  if (!all(seq_len(rdraw) %in% fm_it$Iteration)) fail("FIA draws in the run is %d, but the flow multipliers hold no rates for iterations 1 to %d: run stage 3 first", rdraw, rdraw)
+  setnames(dcc, c("StratumId", "StateClassId"), c("Stratum", "StateClass")) }
 setnames(cc, c("StratumId", "StateClassId"), c("Stratum", "StateClass"))
 fo <- fread(pkg_file("defaults", "stockflow", "stsim_FlowOrder.csv"))
 # the event flows stage 3 wrote (the LUCAS defaults plus its per-forest-type fire rows), so the spin-up disturbs as the model will
@@ -45,7 +54,9 @@ progressBar()
 
 # ---- spin-up per cell -----------------------------------------------------------------------------------------------
 POOL_COLS <- c(names(LIVE_POOLS), names(DOM_POOLS))
-res <- vector("list", nrow(cells)); bal <- 0
+bal <- 0
+# the spin-up of every cell on carbon curves cc and rates fm (bal: the largest error of the one-year check, kept across calls)
+spin_all <- function(cc, fm) { res <- vector("list", nrow(cells))
 for (i in seq_len(nrow(cells))) { s <- cells$Stratum[i]; c0 <- cells$StateClass[i]; ri <- cells$ri[i]
   x <- fm[StratumId == s & StateClassId == c0]
   vals <- ch4_unsplit(setNames(as.numeric(x$Value), sub(" \\[Type\\]$", "", x$FlowGroupId)))   # a wetland class's CO2 and CH4 emissions back as one (src/flows.R)
@@ -61,6 +72,9 @@ for (i in seq_len(nrow(cells))) { s <- cells$Stratum[i]; c0 <- cells$StateClass[
     data.table(StratumId = s, StateClassId = c0, TransitionGroupId = LAST[[d]], Age = ages, live, dom) })) }
 out <- rbindlist(res)
 out[, `:=`(TotalLive = rowSums(.SD[, names(LIVE_POOLS), with = FALSE]), TotalDOM = rowSums(.SD[, names(DOM_POOLS), with = FALSE]))]
+out }
+out <- spin_all(cc, fm)
+dout <- if (is.na(rdraw)) NULL else rbindlist(lapply(seq_len(rdraw), function(k) cbind(Draw = k, spin_all(dcc[Draw == k], fm_it[Iteration == k]))))
 progressBar()
 
 # ---- checks ---------------------------------------------------------------------------------------------------------
@@ -78,6 +92,13 @@ progressBar()
 r4 <- function(v) round(v, 4)
 write_ds(out[, c(list(StratumId = StratumId, StateClassId = StateClassId, TransitionGroupId = TransitionGroupId, Age = Age),
                  lapply(.SD, r4)), .SDcols = c(POOL_COLS, "TotalLive", "TotalDOM")], "InitialStockCurve")
+if (!is.null(dout)) {
+  check(STAGE, "every draw in the run has stocks for every cell, last disturbance and age, finite and not negative", nrow(dout) == rdraw * nrow(out) && all(sapply(dout[, ..POOL_COLS], function(v) all(is.finite(v) & v >= -1e-9))), sprintf("%d draws x %d rows", rdraw, nrow(out)))
+  d100 <- dout[Age == 100, .(live = mean(TotalLive), dom = mean(TotalDOM), soil = mean(BGS)), by = Draw]
+  say("FIA draws in the run: %d spin-ups. Mean stocks at age 100 across draws (Mg C/ha): live %.1f to %.1f (as sampled %.1f), DOM %.1f to %.1f (%.1f), BG slow %.1f to %.1f (%.1f)", rdraw,
+      min(d100$live), max(d100$live), s100$TotalLive, min(d100$dom), max(d100$dom), s100$TotalDOM, min(d100$soil), max(d100$soil), s100$BGS)
+  write_ds(dout[, c(list(Draw = Draw, StratumId = StratumId, StateClassId = StateClassId, TransitionGroupId = TransitionGroupId, Age = Age),
+                    lapply(.SD, r4)), .SDcols = c(POOL_COLS, "TotalLive", "TotalDOM")], "DrawInitialStockCurve") }
 progressBar()
 finish_checks()
 stage_done()

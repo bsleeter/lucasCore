@@ -25,6 +25,13 @@ fia_draws <- function(opt) { v <- if (is.null(opt) || is.null(opt[["FiaDraws"]])
   if (v < 1L || v > 100L) stop(sprintf("Growth Curve Options: FIA draws is %d; give a whole number from 1 to 100, or leave it blank", v), call. = FALSE)
   v }
 
+# Growth Curve Options: FIA Draws in the Run - a Build whose run iteration k uses draw k of the source library's curves, with decay
+# rates, a spin-up and starting stock maps of that draw (stages 2, 3, 4, 8); NA = none
+run_draws <- function(opt) { v <- if (is.null(opt) || is.null(opt[["RunDraws"]]) || !length(opt[["RunDraws"]])) NA else opt[["RunDraws"]][1]
+  v <- suppressWarnings(as.integer(v)); if (is.na(v)) return(NA_integer_)
+  if (v < 1L || v > 100L) stop(sprintf("Growth Curve Options: FIA draws in the run is %d; give a whole number from 1 to 100, or leave it blank", v), call. = FALSE)
+  v }
+
 # a plot id -> a whole number below 2^31 - 1 (doubles hold every step exactly)
 .fia_key <- function(pid) { p <- data.table::tstrsplit(pid, "-", fixed = TRUE); M <- 2147483647
   n <- lapply(p, function(v) { v <- suppressWarnings(as.numeric(v)); v[is.na(v)] <- 0; v }); h <- rep(7, length(pid))

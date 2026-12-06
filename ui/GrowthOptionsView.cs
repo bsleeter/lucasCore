@@ -23,7 +23,7 @@ namespace lucasCoreUI
         private readonly Button m_browse = new Button { Text = "Browse...", AutoSize = true, Margin = new Padding(3, 2, 12, 3) };
         private readonly TextBox m_scenario = Box(70);
         private readonly Label m_libState = new Label { AutoSize = true, ForeColor = SystemColors.GrayText, Margin = new Padding(3, 4, 3, 3) };
-        private readonly TextBox m_lag = Box(70), m_minPlotsLag = Box(70), m_maxLag = Box(70), m_penalty = Box(70), m_minPlotsEco = Box(70), m_maxAge = Box(70), m_minYear = Box(70), m_cap = Box(70), m_seed = Box(70), m_draws = Box(70);
+        private readonly TextBox m_lag = Box(70), m_minPlotsLag = Box(70), m_maxLag = Box(70), m_penalty = Box(70), m_minPlotsEco = Box(70), m_maxAge = Box(70), m_minYear = Box(70), m_cap = Box(70), m_seed = Box(70), m_draws = Box(70), m_runDraws = Box(70);
         private GroupBox m_gCopy, m_gFit, m_gFia, m_gDraws;
 
         public GrowthOptionsView()
@@ -45,6 +45,11 @@ namespace lucasCoreUI
             var sr = Row();
             sr.Controls.Add(Caption("Result scenario Id:")); sr.Controls.Add(m_scenario); sr.Controls.Add(Note("Blank = the newest result in that library that has curves."));
             copy.Controls.Add(sr);
+            // src/resample.R run_draws: iteration k of a run uses draw k of the source's curves (uncertainty plan, work package 4)
+            var dr = Row();
+            dr.Controls.Add(Caption("FIA draws in the run:")); dr.Controls.Add(m_runDraws); dr.Controls.Add(Note("Blank = none (the package default). A whole number from 1 to 100; leave the seed below blank."));
+            copy.Controls.Add(dr);
+            copy.Controls.Add(Wrapped("For a source that is a national growth library holding draws. With a number here, iteration 1 of a run uses draw 1 of the source's curves, iteration 2 draw 2, and so on. For each draw the Build calibrates the dead wood and soil decay again, runs the spin-up again and writes its own starting carbon maps, so an iteration's starting carbon and its growth and decay rates come from the same draw. The Build's own curves stay the plots as sampled: reports show them, and an iteration past the last draw runs with them. Give the run as many iterations as there are draws. Each draw adds a few minutes to the Build. The age map and the site productivity multipliers are the same in every iteration.", 640));
             m_gCopy = Group("Copy from", copy);
             AddGroup(m_gCopy);
 
@@ -112,6 +117,7 @@ namespace lucasCoreUI
             this.SetTextBoxBinding(m_cap, "VolumeCapQuantile");
             this.SetTextBoxBinding(m_seed, "FiaResampleSeed");
             this.SetTextBoxBinding(m_draws, "FiaDraws");
+            this.SetTextBoxBinding(m_runDraws, "RunDraws");
             RefreshControls();
         }
 

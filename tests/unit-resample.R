@@ -66,7 +66,8 @@ expect("stand age plots: no seed is every plot once; with a seed each plot's sta
 
 # ---- a national growth library: FIA Draws, and which result a Build copies (src/growth-draws.R, src/growth-copy.R) ------------------
 source(file.path(pkg, "src", "growth-copy.R")); source(file.path(pkg, "src", "growth-draws.R"))
-expect("draws: blank is none; a number is read; 0 and over 100 are refused", is.na(fia_draws(list())) && is.na(fia_draws(list(FiaDraws = NA))) && fia_draws(list(FiaDraws = 20)) == 20L && err(fia_draws(list(FiaDraws = 0))) && err(fia_draws(list(FiaDraws = 101))))
+expect("draws in the run: blank is none; a number is read; 0 and over 100 are refused", is.na(run_draws(list())) && is.na(run_draws(list(RunDraws = NA))) && run_draws(list(RunDraws = 2)) == 2L && err(run_draws(list(RunDraws = 0))) && err(run_draws(list(RunDraws = 101))))
+expect("draws: blank is none; a number is read; 0 and over 100 are refused",is.na(fia_draws(list())) && is.na(fia_draws(list(FiaDraws = NA))) && fia_draws(list(FiaDraws = 20)) == 20L && err(fia_draws(list(FiaDraws = 0))) && err(fia_draws(list(FiaDraws = 101))))
 res <- data.table(ScenarioId = c(40L, 30L, 20L, 10L), Seed = c(NA, 7L, NA, 3L), Draws = list(1:20, integer(), integer(), integer()))   # newest first: a national result, a seeded Build, a plain Build
 p <- copy_choose(res, NA); expect("choose: no seed takes the newest result fitted to the plots as sampled, its own curves", p$sid == 40L && p$from == "own")
 p <- copy_choose(res, 5L); expect("choose: a seed takes that draw of the national result", p$sid == 40L && p$from == "draw")

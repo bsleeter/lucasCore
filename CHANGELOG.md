@@ -32,6 +32,17 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   so, and `tools/reuse-curves.R` matches on the seed too. The seed is a setting an ensemble member can change (Ensemble page).
   A Build reruns Initial Conditions for a seed only when its stand ages are matched to FIA plots. User Guide sections 3.5 and
   3.11.
+- **FIA draws in the run: each iteration of a run uses its own draw of the FIA plots.** Growth Curve Options has a new
+  *FIA draws in the run* (1 to 100; blank = none), for a Build that copies its curves from a national growth library. With
+  it, iteration k of a run uses draw k: that draw's growth curves from the source library, and decay rates, a spin-up and
+  starting carbon maps made for it in the Build, so an iteration's starting carbon and its rates come from the same draw.
+  The growth curve stage copies the draws' carbon curves (new sheet rows in *FIA Draws: Live-Tree Carbon Curves*), Carbon
+  Flows calibrates decay once more for each draw and writes its net growth, growth split, turnover and decay as rows of
+  that iteration, the spin-up writes *FIA Draws: Initial Stock Curves* (a new sheet), and Initial Stock Maps writes a
+  full set of stock maps for each iteration. The Build's own curves, rates and maps stay the plots as sampled; an
+  iteration past the last draw runs with them. The age map and the site productivity multipliers are the same in every
+  iteration. It is also a member setting of an ensemble. Not yet covered: a projection started from a historical run
+  still takes that run's stocks averaged over iterations. User Guide section 3.5.
 - **A national growth library: the curves of many draws of the FIA plots, fitted in one run and copied by draw number.**
   Growth Curve Options has a new *Draws to fit* (1 to 100; blank = none), for a library whose job is to supply curves to
   other libraries. With it, the growth curve stage fits its own curves to the plots as sampled and then the curves of draws 1
