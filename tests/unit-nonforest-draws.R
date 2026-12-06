@@ -34,6 +34,13 @@ base <- data.table(StratumId = c("Prairie", "Prairie", "Prairie"), StateClassId 
 y <- nf_replace(base, r, c("Grass", "Shrub"))
 expect("replace: the drawn classes' rows are the draw's, another class's row is kept", nrow(y) == 3 && y[StateClassId == "Marsh", Value] == "7" && setequal(y[StateClassId != "Marsh", Value], c("0.5", "0.6")))
 
+# ---- an emergent wetland's methane share on a rate table ----
+g <- data.table(StratumId = "Marine", StateClassId = rep(c("Marsh", "Fen"), each = 4), FlowGroupId = rep(c("soil co2", "soil ch4", "root co2", "root ch4"), 2), Value = c("0.49", "0.01", "0.38", "0.02", "0.5", "0.1", "0.3", "0.1"))
+nf_ch4_share(g, data.table(StratumId = "Marine", StateClassId = "Marsh", f = 0.1), c("soil co2", "root co2"), c("soil ch4", "root ch4")); v <- as.numeric(g$Value)
+expect("methane share: each pool's methane is the share of its emission, and CO2 the rest", isTRUE(all.equal(v[1:4], c(0.45, 0.05, 0.36, 0.04))))
+expect("methane share: a class without a share of its own is left alone", all(g[StateClassId == "Fen", Value] == c("0.5", "0.1", "0.3", "0.1")))
+expect("methane share: no budgets changes nothing", identical(copy(g), nf_ch4_share(copy(g), g[0, .(StratumId, StateClassId, f = numeric())], "soil co2", "soil ch4")))
+
 # ---- a draw's pools ----
 tab <- matrix(c(2, 0, 10, 4), 2); pre <- matrix(c(3, 0, 10, 6), 2); drawn <- matrix(c(4, 1, 12, 2), 2)
 s <- nf_scale_pools(tab, pre, drawn)

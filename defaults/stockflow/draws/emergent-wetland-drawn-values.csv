@@ -1,0 +1,1601 @@
+Draw,StateClassId,Region,Parameter,Central,Factor,Value,Attempt
+1,Wetland: Estuarine Emergent,Pacific Northwest,NPP,5,0.80151,4.00755,1
+1,Wetland: Estuarine Emergent,California,NPP,6,1.02222,6.13332,1
+1,Wetland: Estuarine Emergent,Gulf and South Atlantic,NPP,8,0.95123,7.60984,1
+1,Wetland: Estuarine Emergent,Mid-Atlantic,NPP,8,0.93659,7.49272,1
+1,Wetland: Estuarine Emergent,Northeast,NPP,7,1.14551,8.01857,1
+1,Wetland: Estuarine Emergent,CONUS,NPP,7,1.09147,7.64029,1
+1,Wetland: Palustrine Emergent,West,NPP,4,0.89609,3.58436,1
+1,Wetland: Palustrine Emergent,Interior Plains,NPP,5,1.1929,5.9645,1
+1,Wetland: Palustrine Emergent,Coastal Plains,NPP,7,1.13747,7.96229,1
+1,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,NPP,6,1.0868,6.5208,1
+1,Wetland: Estuarine Emergent,Pacific Northwest,AgShare,0.3,1.04231,0.312693,1
+1,Wetland: Estuarine Emergent,California,AgShare,0.3,1.00498,0.301494,1
+1,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgShare,0.25,0.831,0.20775,1
+1,Wetland: Estuarine Emergent,Mid-Atlantic,AgShare,0.3,1.05702,0.317106,1
+1,Wetland: Estuarine Emergent,Northeast,AgShare,0.3,1.12315,0.336945,1
+1,Wetland: Estuarine Emergent,CONUS,AgShare,0.3,0.79796,0.239388,1
+1,Wetland: Palustrine Emergent,West,AgShare,0.3,0.98188,0.294564,1
+1,Wetland: Palustrine Emergent,Interior Plains,AgShare,0.3,0.98364,0.295092,1
+1,Wetland: Palustrine Emergent,Coastal Plains,AgShare,0.3,1.03228,0.309684,1
+1,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgShare,0.3,1.02112,0.306336,1
+1,Wetland: Estuarine Emergent,Pacific Northwest,PeakFoliage,2.7,0.83868,2.26444,1
+1,Wetland: Estuarine Emergent,California,PeakFoliage,2.7,0.91468,2.46964,1
+1,Wetland: Estuarine Emergent,Gulf and South Atlantic,PeakFoliage,2.7,1.05604,2.85131,1
+1,Wetland: Estuarine Emergent,Mid-Atlantic,PeakFoliage,2.7,1.03415,2.7922,1
+1,Wetland: Estuarine Emergent,Northeast,PeakFoliage,2.7,1.02194,2.75924,1
+1,Wetland: Estuarine Emergent,CONUS,PeakFoliage,2.7,0.97,2.619,1
+1,Wetland: Palustrine Emergent,West,PeakFoliage,1.5,0.90939,1.36408,1
+1,Wetland: Palustrine Emergent,Interior Plains,PeakFoliage,1.8,0.93819,1.68874,1
+1,Wetland: Palustrine Emergent,Coastal Plains,PeakFoliage,2.7,0.96354,2.60156,1
+1,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,PeakFoliage,2.2,1.11551,2.45412,1
+1,Wetland: Estuarine Emergent,Pacific Northwest,RootShoot,2.11,0.7792,1.64411,1
+1,Wetland: Estuarine Emergent,California,RootShoot,2.11,1.14292,2.41156,1
+1,Wetland: Estuarine Emergent,Gulf and South Atlantic,RootShoot,2.6,0.81175,2.11055,1
+1,Wetland: Estuarine Emergent,Mid-Atlantic,RootShoot,3,1.02904,3.08712,1
+1,Wetland: Estuarine Emergent,Northeast,RootShoot,4.5,1.04919,4.72136,1
+1,Wetland: Estuarine Emergent,CONUS,RootShoot,2.11,1.16219,2.45222,1
+1,Wetland: Palustrine Emergent,West,RootShoot,2.5,1.1904,2.976,1
+1,Wetland: Palustrine Emergent,Interior Plains,RootShoot,2.5,1.04118,2.60295,1
+1,Wetland: Palustrine Emergent,Coastal Plains,RootShoot,2.6,0.76074,1.97792,1
+1,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,RootShoot,2.5,1.04917,2.62292,1
+1,Wetland: Estuarine Emergent,Pacific Northwest,AgLitter,1,0.85046,0.85046,1
+1,Wetland: Estuarine Emergent,California,AgLitter,1,0.77455,0.77455,1
+1,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgLitter,1,1.10491,1.10491,1
+1,Wetland: Estuarine Emergent,Mid-Atlantic,AgLitter,1,1.15271,1.15271,1
+1,Wetland: Estuarine Emergent,Northeast,AgLitter,1,0.89365,0.89365,1
+1,Wetland: Estuarine Emergent,CONUS,AgLitter,1,1.18129,1.18129,1
+1,Wetland: Palustrine Emergent,West,AgLitter,1,0.75398,0.75398,1
+1,Wetland: Palustrine Emergent,Interior Plains,AgLitter,1,0.78756,0.78756,1
+1,Wetland: Palustrine Emergent,Coastal Plains,AgLitter,1,1.12994,1.12994,1
+1,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgLitter,1,0.99717,0.99717,1
+1,Wetland: Estuarine Emergent,Pacific Northwest,BgLitter,2,0.97177,1.94354,1
+1,Wetland: Estuarine Emergent,California,BgLitter,2,0.83428,1.66856,1
+1,Wetland: Estuarine Emergent,Gulf and South Atlantic,BgLitter,2,0.92468,1.84936,1
+1,Wetland: Estuarine Emergent,Mid-Atlantic,BgLitter,2,1.23858,2.47716,1
+1,Wetland: Estuarine Emergent,Northeast,BgLitter,2,1.00253,2.00506,1
+1,Wetland: Estuarine Emergent,CONUS,BgLitter,2,1.14534,2.29068,1
+1,Wetland: Palustrine Emergent,West,BgLitter,2,0.98221,1.96442,1
+1,Wetland: Palustrine Emergent,Interior Plains,BgLitter,2,1.00531,2.01062,1
+1,Wetland: Palustrine Emergent,Coastal Plains,BgLitter,2,1.21755,2.4351,1
+1,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,BgLitter,2,1.14582,2.29164,1
+1,Wetland: Estuarine Emergent,Pacific Northwest,Soil0to100,263,0.90609,238.302,1
+1,Wetland: Estuarine Emergent,California,Soil0to100,227,1.11043,252.068,1
+1,Wetland: Estuarine Emergent,Gulf and South Atlantic,Soil0to100,270,1.12759,304.449,1
+1,Wetland: Estuarine Emergent,Mid-Atlantic,Soil0to100,320,0.89523,286.474,1
+1,Wetland: Estuarine Emergent,Northeast,Soil0to100,270,0.82726,223.36,1
+1,Wetland: Estuarine Emergent,CONUS,Soil0to100,270,1.16991,315.876,1
+1,Wetland: Palustrine Emergent,West,Soil0to100,194,0.90948,176.439,1
+1,Wetland: Palustrine Emergent,Interior Plains,Soil0to100,176,0.85941,151.256,1
+1,Wetland: Palustrine Emergent,Coastal Plains,Soil0to100,178,1.05964,188.616,1
+1,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Soil0to100,430,0.97876,420.867,1
+1,Wetland: Estuarine Emergent,Pacific Northwest,Burial,1.1,1.03909,1.143,1
+1,Wetland: Estuarine Emergent,California,Burial,1.04,1.0059,1.04614,1
+1,Wetland: Estuarine Emergent,Gulf and South Atlantic,Burial,1.62,0.80225,1.29965,1
+1,Wetland: Estuarine Emergent,Mid-Atlantic,Burial,1.62,0.90356,1.46377,1
+1,Wetland: Estuarine Emergent,Northeast,Burial,1.62,0.84887,1.37517,1
+1,Wetland: Estuarine Emergent,CONUS,Burial,1.62,0.83251,1.34867,1
+1,Wetland: Palustrine Emergent,West,Burial,0.5,1.07928,0.53964,1
+1,Wetland: Palustrine Emergent,Interior Plains,Burial,0.5,0.8844,0.4422,1
+1,Wetland: Palustrine Emergent,Coastal Plains,Burial,1,0.79374,0.79374,1
+1,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Burial,1,1.04461,1.04461,1
+2,Wetland: Estuarine Emergent,Pacific Northwest,NPP,5,1.1811,5.9055,1
+2,Wetland: Estuarine Emergent,California,NPP,6,0.99165,5.9499,1
+2,Wetland: Estuarine Emergent,Gulf and South Atlantic,NPP,8,1.14211,9.13688,1
+2,Wetland: Estuarine Emergent,Mid-Atlantic,NPP,8,1.10299,8.82392,1
+2,Wetland: Estuarine Emergent,Northeast,NPP,7,0.92438,6.47066,1
+2,Wetland: Estuarine Emergent,CONUS,NPP,7,1.00787,7.05509,1
+2,Wetland: Palustrine Emergent,West,NPP,4,0.79862,3.19448,1
+2,Wetland: Palustrine Emergent,Interior Plains,NPP,5,1.00128,5.0064,1
+2,Wetland: Palustrine Emergent,Coastal Plains,NPP,7,1.18189,8.27323,1
+2,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,NPP,6,0.91786,5.50716,1
+2,Wetland: Estuarine Emergent,Pacific Northwest,AgShare,0.3,0.99025,0.297075,1
+2,Wetland: Estuarine Emergent,California,AgShare,0.3,1.14363,0.343089,1
+2,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgShare,0.25,0.88766,0.221915,1
+2,Wetland: Estuarine Emergent,Mid-Atlantic,AgShare,0.3,0.83482,0.250446,1
+2,Wetland: Estuarine Emergent,Northeast,AgShare,0.3,0.83631,0.250893,1
+2,Wetland: Estuarine Emergent,CONUS,AgShare,0.3,0.82318,0.246954,1
+2,Wetland: Palustrine Emergent,West,AgShare,0.3,0.91085,0.273255,1
+2,Wetland: Palustrine Emergent,Interior Plains,AgShare,0.3,0.90159,0.270477,1
+2,Wetland: Palustrine Emergent,Coastal Plains,AgShare,0.3,0.98778,0.296334,1
+2,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgShare,0.3,0.91132,0.273396,1
+2,Wetland: Estuarine Emergent,Pacific Northwest,PeakFoliage,2.7,0.87459,2.36139,1
+2,Wetland: Estuarine Emergent,California,PeakFoliage,2.7,0.91571,2.47242,1
+2,Wetland: Estuarine Emergent,Gulf and South Atlantic,PeakFoliage,2.7,0.78332,2.11496,1
+2,Wetland: Estuarine Emergent,Mid-Atlantic,PeakFoliage,2.7,1.14096,3.08059,1
+2,Wetland: Estuarine Emergent,Northeast,PeakFoliage,2.7,1.03933,2.80619,1
+2,Wetland: Estuarine Emergent,CONUS,PeakFoliage,2.7,0.88767,2.39671,1
+2,Wetland: Palustrine Emergent,West,PeakFoliage,1.5,1.24048,1.86072,1
+2,Wetland: Palustrine Emergent,Interior Plains,PeakFoliage,1.8,1.03649,1.86568,1
+2,Wetland: Palustrine Emergent,Coastal Plains,PeakFoliage,2.7,1.05936,2.86027,1
+2,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,PeakFoliage,2.2,1.0142,2.23124,1
+2,Wetland: Estuarine Emergent,Pacific Northwest,RootShoot,2.11,0.96554,2.03729,1
+2,Wetland: Estuarine Emergent,California,RootShoot,2.11,1.12821,2.38052,1
+2,Wetland: Estuarine Emergent,Gulf and South Atlantic,RootShoot,2.6,0.81049,2.10727,1
+2,Wetland: Estuarine Emergent,Mid-Atlantic,RootShoot,3,0.93385,2.80155,1
+2,Wetland: Estuarine Emergent,Northeast,RootShoot,4.5,0.91851,4.1333,1
+2,Wetland: Estuarine Emergent,CONUS,RootShoot,2.11,1.09276,2.30572,1
+2,Wetland: Palustrine Emergent,West,RootShoot,2.5,0.98192,2.4548,1
+2,Wetland: Palustrine Emergent,Interior Plains,RootShoot,2.5,1.10977,2.77442,1
+2,Wetland: Palustrine Emergent,Coastal Plains,RootShoot,2.6,0.90733,2.35906,1
+2,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,RootShoot,2.5,0.94857,2.37142,1
+2,Wetland: Estuarine Emergent,Pacific Northwest,AgLitter,1,0.97128,0.97128,1
+2,Wetland: Estuarine Emergent,California,AgLitter,1,0.95213,0.95213,1
+2,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgLitter,1,0.92265,0.92265,1
+2,Wetland: Estuarine Emergent,Mid-Atlantic,AgLitter,1,0.93194,0.93194,1
+2,Wetland: Estuarine Emergent,Northeast,AgLitter,1,0.99132,0.99132,1
+2,Wetland: Estuarine Emergent,CONUS,AgLitter,1,1.0428,1.0428,1
+2,Wetland: Palustrine Emergent,West,AgLitter,1,0.9941,0.9941,1
+2,Wetland: Palustrine Emergent,Interior Plains,AgLitter,1,1.04181,1.04181,1
+2,Wetland: Palustrine Emergent,Coastal Plains,AgLitter,1,0.95512,0.95512,1
+2,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgLitter,1,0.95742,0.95742,1
+2,Wetland: Estuarine Emergent,Pacific Northwest,BgLitter,2,0.80185,1.6037,1
+2,Wetland: Estuarine Emergent,California,BgLitter,2,1.06161,2.12322,1
+2,Wetland: Estuarine Emergent,Gulf and South Atlantic,BgLitter,2,0.97191,1.94382,1
+2,Wetland: Estuarine Emergent,Mid-Atlantic,BgLitter,2,0.78887,1.57774,1
+2,Wetland: Estuarine Emergent,Northeast,BgLitter,2,1.2725,2.545,1
+2,Wetland: Estuarine Emergent,CONUS,BgLitter,2,1.05776,2.11552,1
+2,Wetland: Palustrine Emergent,West,BgLitter,2,0.92577,1.85154,1
+2,Wetland: Palustrine Emergent,Interior Plains,BgLitter,2,1.11914,2.23828,1
+2,Wetland: Palustrine Emergent,Coastal Plains,BgLitter,2,0.98377,1.96754,1
+2,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,BgLitter,2,1.03222,2.06444,1
+2,Wetland: Estuarine Emergent,Pacific Northwest,Soil0to100,263,0.96629,254.134,1
+2,Wetland: Estuarine Emergent,California,Soil0to100,227,1.0905,247.544,1
+2,Wetland: Estuarine Emergent,Gulf and South Atlantic,Soil0to100,270,0.89691,242.166,1
+2,Wetland: Estuarine Emergent,Mid-Atlantic,Soil0to100,320,0.94604,302.733,1
+2,Wetland: Estuarine Emergent,Northeast,Soil0to100,270,0.85853,231.803,1
+2,Wetland: Estuarine Emergent,CONUS,Soil0to100,270,0.80877,218.368,1
+2,Wetland: Palustrine Emergent,West,Soil0to100,194,0.80981,157.103,1
+2,Wetland: Palustrine Emergent,Interior Plains,Soil0to100,176,1.21273,213.44,1
+2,Wetland: Palustrine Emergent,Coastal Plains,Soil0to100,178,1.02838,183.052,1
+2,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Soil0to100,430,0.99903,429.583,1
+2,Wetland: Estuarine Emergent,Pacific Northwest,Burial,1.1,0.98076,1.07884,1
+2,Wetland: Estuarine Emergent,California,Burial,1.04,0.89034,0.925954,1
+2,Wetland: Estuarine Emergent,Gulf and South Atlantic,Burial,1.62,0.9438,1.52896,1
+2,Wetland: Estuarine Emergent,Mid-Atlantic,Burial,1.62,1.02743,1.66444,1
+2,Wetland: Estuarine Emergent,Northeast,Burial,1.62,0.94445,1.53001,1
+2,Wetland: Estuarine Emergent,CONUS,Burial,1.62,1.07829,1.74683,1
+2,Wetland: Palustrine Emergent,West,Burial,0.5,0.95151,0.475755,1
+2,Wetland: Palustrine Emergent,Interior Plains,Burial,0.5,0.84045,0.420225,1
+2,Wetland: Palustrine Emergent,Coastal Plains,Burial,1,1.10547,1.10547,1
+2,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Burial,1,1.09668,1.09668,1
+3,Wetland: Estuarine Emergent,Pacific Northwest,NPP,5,0.88545,4.42725,1
+3,Wetland: Estuarine Emergent,California,NPP,6,0.78123,4.68738,1
+3,Wetland: Estuarine Emergent,Gulf and South Atlantic,NPP,8,0.82993,6.63944,1
+3,Wetland: Estuarine Emergent,Mid-Atlantic,NPP,8,0.95214,7.61712,1
+3,Wetland: Estuarine Emergent,Northeast,NPP,7,0.95297,6.67079,1
+3,Wetland: Estuarine Emergent,CONUS,NPP,7,0.84125,5.88875,1
+3,Wetland: Palustrine Emergent,West,NPP,4,0.99668,3.98672,1
+3,Wetland: Palustrine Emergent,Interior Plains,NPP,5,1.02192,5.1096,1
+3,Wetland: Palustrine Emergent,Coastal Plains,NPP,7,0.78865,5.52055,1
+3,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,NPP,6,0.93312,5.59872,1
+3,Wetland: Estuarine Emergent,Pacific Northwest,AgShare,0.3,0.99866,0.299598,1
+3,Wetland: Estuarine Emergent,California,AgShare,0.3,1.06314,0.318942,1
+3,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgShare,0.25,0.80325,0.200812,1
+3,Wetland: Estuarine Emergent,Mid-Atlantic,AgShare,0.3,0.88215,0.264645,1
+3,Wetland: Estuarine Emergent,Northeast,AgShare,0.3,1.23685,0.371055,1
+3,Wetland: Estuarine Emergent,CONUS,AgShare,0.3,0.89361,0.268083,1
+3,Wetland: Palustrine Emergent,West,AgShare,0.3,0.8003,0.24009,1
+3,Wetland: Palustrine Emergent,Interior Plains,AgShare,0.3,0.82365,0.247095,1
+3,Wetland: Palustrine Emergent,Coastal Plains,AgShare,0.3,1.22101,0.366303,1
+3,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgShare,0.3,1.15938,0.347814,1
+3,Wetland: Estuarine Emergent,Pacific Northwest,PeakFoliage,2.7,0.92386,2.49442,1
+3,Wetland: Estuarine Emergent,California,PeakFoliage,2.7,1.12495,3.03736,1
+3,Wetland: Estuarine Emergent,Gulf and South Atlantic,PeakFoliage,2.7,1.02905,2.77844,1
+3,Wetland: Estuarine Emergent,Mid-Atlantic,PeakFoliage,2.7,1.06959,2.88789,1
+3,Wetland: Estuarine Emergent,Northeast,PeakFoliage,2.7,1.02627,2.77093,1
+3,Wetland: Estuarine Emergent,CONUS,PeakFoliage,2.7,1.01418,2.73829,1
+3,Wetland: Palustrine Emergent,West,PeakFoliage,1.5,1.1661,1.74915,1
+3,Wetland: Palustrine Emergent,Interior Plains,PeakFoliage,1.8,1.02351,1.84232,1
+3,Wetland: Palustrine Emergent,Coastal Plains,PeakFoliage,2.7,0.83235,2.24735,1
+3,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,PeakFoliage,2.2,0.97305,2.14071,1
+3,Wetland: Estuarine Emergent,Pacific Northwest,RootShoot,2.11,1.14967,2.4258,1
+3,Wetland: Estuarine Emergent,California,RootShoot,2.11,0.94071,1.9849,1
+3,Wetland: Estuarine Emergent,Gulf and South Atlantic,RootShoot,2.6,0.92783,2.41236,1
+3,Wetland: Estuarine Emergent,Mid-Atlantic,RootShoot,3,0.97087,2.91261,1
+3,Wetland: Estuarine Emergent,Northeast,RootShoot,4.5,0.9791,4.40595,1
+3,Wetland: Estuarine Emergent,CONUS,RootShoot,2.11,1.18628,2.50305,1
+3,Wetland: Palustrine Emergent,West,RootShoot,2.5,0.97024,2.4256,1
+3,Wetland: Palustrine Emergent,Interior Plains,RootShoot,2.5,0.93792,2.3448,1
+3,Wetland: Palustrine Emergent,Coastal Plains,RootShoot,2.6,0.75735,1.96911,1
+3,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,RootShoot,2.5,1.03086,2.57715,1
+3,Wetland: Estuarine Emergent,Pacific Northwest,AgLitter,1,1.06903,1.06903,1
+3,Wetland: Estuarine Emergent,California,AgLitter,1,0.9235,0.9235,1
+3,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgLitter,1,1.08333,1.08333,1
+3,Wetland: Estuarine Emergent,Mid-Atlantic,AgLitter,1,1.1028,1.1028,1
+3,Wetland: Estuarine Emergent,Northeast,AgLitter,1,1.08912,1.08912,1
+3,Wetland: Estuarine Emergent,CONUS,AgLitter,1,1.01632,1.01632,1
+3,Wetland: Palustrine Emergent,West,AgLitter,1,0.97179,0.97179,1
+3,Wetland: Palustrine Emergent,Interior Plains,AgLitter,1,0.98825,0.98825,1
+3,Wetland: Palustrine Emergent,Coastal Plains,AgLitter,1,0.92217,0.92217,1
+3,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgLitter,1,1.10639,1.10639,1
+3,Wetland: Estuarine Emergent,Pacific Northwest,BgLitter,2,0.84025,1.6805,1
+3,Wetland: Estuarine Emergent,California,BgLitter,2,0.95702,1.91404,1
+3,Wetland: Estuarine Emergent,Gulf and South Atlantic,BgLitter,2,1.01056,2.02112,1
+3,Wetland: Estuarine Emergent,Mid-Atlantic,BgLitter,2,1.19362,2.38724,1
+3,Wetland: Estuarine Emergent,Northeast,BgLitter,2,0.9333,1.8666,1
+3,Wetland: Estuarine Emergent,CONUS,BgLitter,2,0.93159,1.86318,1
+3,Wetland: Palustrine Emergent,West,BgLitter,2,0.74086,1.48172,1
+3,Wetland: Palustrine Emergent,Interior Plains,BgLitter,2,1.07463,2.14926,1
+3,Wetland: Palustrine Emergent,Coastal Plains,BgLitter,2,0.92995,1.8599,1
+3,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,BgLitter,2,1.1736,2.3472,1
+3,Wetland: Estuarine Emergent,Pacific Northwest,Soil0to100,263,0.78198,205.661,1
+3,Wetland: Estuarine Emergent,California,Soil0to100,227,0.94297,214.054,1
+3,Wetland: Estuarine Emergent,Gulf and South Atlantic,Soil0to100,270,0.9034,243.918,1
+3,Wetland: Estuarine Emergent,Mid-Atlantic,Soil0to100,320,0.94087,301.078,1
+3,Wetland: Estuarine Emergent,Northeast,Soil0to100,270,0.90934,245.522,1
+3,Wetland: Estuarine Emergent,CONUS,Soil0to100,270,0.9198,248.346,1
+3,Wetland: Palustrine Emergent,West,Soil0to100,194,0.92026,178.53,1
+3,Wetland: Palustrine Emergent,Interior Plains,Soil0to100,176,1.23134,216.716,1
+3,Wetland: Palustrine Emergent,Coastal Plains,Soil0to100,178,0.8906,158.527,1
+3,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Soil0to100,430,1.00601,432.584,1
+3,Wetland: Estuarine Emergent,Pacific Northwest,Burial,1.1,1.05548,1.16103,1
+3,Wetland: Estuarine Emergent,California,Burial,1.04,1.00019,1.0402,1
+3,Wetland: Estuarine Emergent,Gulf and South Atlantic,Burial,1.62,0.94695,1.53406,1
+3,Wetland: Estuarine Emergent,Mid-Atlantic,Burial,1.62,1.23243,1.99654,1
+3,Wetland: Estuarine Emergent,Northeast,Burial,1.62,1.01254,1.64031,1
+3,Wetland: Estuarine Emergent,CONUS,Burial,1.62,0.88855,1.43945,1
+3,Wetland: Palustrine Emergent,West,Burial,0.5,0.93717,0.468585,1
+3,Wetland: Palustrine Emergent,Interior Plains,Burial,0.5,0.96839,0.484195,1
+3,Wetland: Palustrine Emergent,Coastal Plains,Burial,1,1.18525,1.18525,1
+3,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Burial,1,1.00551,1.00551,1
+4,Wetland: Estuarine Emergent,Pacific Northwest,NPP,5,1.21097,6.05485,1
+4,Wetland: Estuarine Emergent,California,NPP,6,1.03416,6.20496,1
+4,Wetland: Estuarine Emergent,Gulf and South Atlantic,NPP,8,0.98832,7.90656,1
+4,Wetland: Estuarine Emergent,Mid-Atlantic,NPP,8,1.17036,9.36288,1
+4,Wetland: Estuarine Emergent,Northeast,NPP,7,0.86291,6.04037,1
+4,Wetland: Estuarine Emergent,CONUS,NPP,7,0.81486,5.70402,1
+4,Wetland: Palustrine Emergent,West,NPP,4,1.13132,4.52528,1
+4,Wetland: Palustrine Emergent,Interior Plains,NPP,5,0.8124,4.062,1
+4,Wetland: Palustrine Emergent,Coastal Plains,NPP,7,1.1311,7.9177,1
+4,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,NPP,6,1.09507,6.57042,1
+4,Wetland: Estuarine Emergent,Pacific Northwest,AgShare,0.3,1.05453,0.316359,1
+4,Wetland: Estuarine Emergent,California,AgShare,0.3,1.15267,0.345801,1
+4,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgShare,0.25,0.79203,0.198008,1
+4,Wetland: Estuarine Emergent,Mid-Atlantic,AgShare,0.3,1.16196,0.348588,1
+4,Wetland: Estuarine Emergent,Northeast,AgShare,0.3,0.92807,0.278421,1
+4,Wetland: Estuarine Emergent,CONUS,AgShare,0.3,1.17854,0.353562,1
+4,Wetland: Palustrine Emergent,West,AgShare,0.3,1.00231,0.300693,1
+4,Wetland: Palustrine Emergent,Interior Plains,AgShare,0.3,1.10389,0.331167,1
+4,Wetland: Palustrine Emergent,Coastal Plains,AgShare,0.3,1.19971,0.359913,1
+4,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgShare,0.3,0.92248,0.276744,1
+4,Wetland: Estuarine Emergent,Pacific Northwest,PeakFoliage,2.7,0.82611,2.2305,1
+4,Wetland: Estuarine Emergent,California,PeakFoliage,2.7,1.16187,3.13705,1
+4,Wetland: Estuarine Emergent,Gulf and South Atlantic,PeakFoliage,2.7,1.10622,2.98679,1
+4,Wetland: Estuarine Emergent,Mid-Atlantic,PeakFoliage,2.7,0.95347,2.57437,1
+4,Wetland: Estuarine Emergent,Northeast,PeakFoliage,2.7,0.96913,2.61665,1
+4,Wetland: Estuarine Emergent,CONUS,PeakFoliage,2.7,1.00053,2.70143,1
+4,Wetland: Palustrine Emergent,West,PeakFoliage,1.5,1.04138,1.56207,1
+4,Wetland: Palustrine Emergent,Interior Plains,PeakFoliage,1.8,1.00558,1.81004,1
+4,Wetland: Palustrine Emergent,Coastal Plains,PeakFoliage,2.7,1.01594,2.74304,1
+4,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,PeakFoliage,2.2,1.0386,2.28492,1
+4,Wetland: Estuarine Emergent,Pacific Northwest,RootShoot,2.11,0.87739,1.85129,1
+4,Wetland: Estuarine Emergent,California,RootShoot,2.11,0.85789,1.81015,1
+4,Wetland: Estuarine Emergent,Gulf and South Atlantic,RootShoot,2.6,0.92859,2.41433,1
+4,Wetland: Estuarine Emergent,Mid-Atlantic,RootShoot,3,1.11638,3.34914,1
+4,Wetland: Estuarine Emergent,Northeast,RootShoot,4.5,0.98501,4.43254,1
+4,Wetland: Estuarine Emergent,CONUS,RootShoot,2.11,1.16861,2.46577,1
+4,Wetland: Palustrine Emergent,West,RootShoot,2.5,1.09545,2.73862,1
+4,Wetland: Palustrine Emergent,Interior Plains,RootShoot,2.5,0.86634,2.16585,1
+4,Wetland: Palustrine Emergent,Coastal Plains,RootShoot,2.6,1.02916,2.67582,1
+4,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,RootShoot,2.5,1.14415,2.86038,1
+4,Wetland: Estuarine Emergent,Pacific Northwest,AgLitter,1,1.13599,1.13599,1
+4,Wetland: Estuarine Emergent,California,AgLitter,1,1.14166,1.14166,1
+4,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgLitter,1,0.78443,0.78443,1
+4,Wetland: Estuarine Emergent,Mid-Atlantic,AgLitter,1,1.04072,1.04072,1
+4,Wetland: Estuarine Emergent,Northeast,AgLitter,1,0.84996,0.84996,1
+4,Wetland: Estuarine Emergent,CONUS,AgLitter,1,1.10222,1.10222,1
+4,Wetland: Palustrine Emergent,West,AgLitter,1,0.98994,0.98994,1
+4,Wetland: Palustrine Emergent,Interior Plains,AgLitter,1,1.06701,1.06701,1
+4,Wetland: Palustrine Emergent,Coastal Plains,AgLitter,1,0.96059,0.96059,1
+4,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgLitter,1,0.95586,0.95586,1
+4,Wetland: Estuarine Emergent,Pacific Northwest,BgLitter,2,1.05691,2.11382,1
+4,Wetland: Estuarine Emergent,California,BgLitter,2,1.21584,2.43168,1
+4,Wetland: Estuarine Emergent,Gulf and South Atlantic,BgLitter,2,0.8309,1.6618,1
+4,Wetland: Estuarine Emergent,Mid-Atlantic,BgLitter,2,1.03136,2.06272,1
+4,Wetland: Estuarine Emergent,Northeast,BgLitter,2,1.00696,2.01392,1
+4,Wetland: Estuarine Emergent,CONUS,BgLitter,2,0.79122,1.58244,1
+4,Wetland: Palustrine Emergent,West,BgLitter,2,1.00324,2.00648,1
+4,Wetland: Palustrine Emergent,Interior Plains,BgLitter,2,0.90831,1.81662,1
+4,Wetland: Palustrine Emergent,Coastal Plains,BgLitter,2,1.19972,2.39944,1
+4,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,BgLitter,2,1.1327,2.2654,1
+4,Wetland: Estuarine Emergent,Pacific Northwest,Soil0to100,263,1.23119,323.803,1
+4,Wetland: Estuarine Emergent,California,Soil0to100,227,1.03238,234.35,1
+4,Wetland: Estuarine Emergent,Gulf and South Atlantic,Soil0to100,270,1.02544,276.869,1
+4,Wetland: Estuarine Emergent,Mid-Atlantic,Soil0to100,320,0.74543,238.538,1
+4,Wetland: Estuarine Emergent,Northeast,Soil0to100,270,0.977,263.79,1
+4,Wetland: Estuarine Emergent,CONUS,Soil0to100,270,0.84767,228.871,1
+4,Wetland: Palustrine Emergent,West,Soil0to100,194,0.91984,178.449,1
+4,Wetland: Palustrine Emergent,Interior Plains,Soil0to100,176,0.76288,134.267,1
+4,Wetland: Palustrine Emergent,Coastal Plains,Soil0to100,178,1.2216,217.445,1
+4,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Soil0to100,430,0.99843,429.325,1
+4,Wetland: Estuarine Emergent,Pacific Northwest,Burial,1.1,1.16893,1.28582,1
+4,Wetland: Estuarine Emergent,California,Burial,1.04,1.03189,1.07317,1
+4,Wetland: Estuarine Emergent,Gulf and South Atlantic,Burial,1.62,1.14303,1.85171,1
+4,Wetland: Estuarine Emergent,Mid-Atlantic,Burial,1.62,1.05803,1.71401,1
+4,Wetland: Estuarine Emergent,Northeast,Burial,1.62,1.00813,1.63317,1
+4,Wetland: Estuarine Emergent,CONUS,Burial,1.62,0.7814,1.26587,1
+4,Wetland: Palustrine Emergent,West,Burial,0.5,1.18905,0.594525,1
+4,Wetland: Palustrine Emergent,Interior Plains,Burial,0.5,1.19301,0.596505,1
+4,Wetland: Palustrine Emergent,Coastal Plains,Burial,1,0.75124,0.75124,1
+4,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Burial,1,1.26858,1.26858,1
+5,Wetland: Estuarine Emergent,Pacific Northwest,NPP,5,1.14058,5.7029,1
+5,Wetland: Estuarine Emergent,California,NPP,6,1.11028,6.66168,1
+5,Wetland: Estuarine Emergent,Gulf and South Atlantic,NPP,8,0.96207,7.69656,1
+5,Wetland: Estuarine Emergent,Mid-Atlantic,NPP,8,0.82297,6.58376,1
+5,Wetland: Estuarine Emergent,Northeast,NPP,7,1.15927,8.11489,1
+5,Wetland: Estuarine Emergent,CONUS,NPP,7,0.87946,6.15622,1
+5,Wetland: Palustrine Emergent,West,NPP,4,1.0359,4.1436,1
+5,Wetland: Palustrine Emergent,Interior Plains,NPP,5,0.91771,4.58855,1
+5,Wetland: Palustrine Emergent,Coastal Plains,NPP,7,0.96525,6.75675,1
+5,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,NPP,6,0.98655,5.9193,1
+5,Wetland: Estuarine Emergent,Pacific Northwest,AgShare,0.3,0.92939,0.278817,1
+5,Wetland: Estuarine Emergent,California,AgShare,0.3,0.95208,0.285624,1
+5,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgShare,0.25,0.93583,0.233958,1
+5,Wetland: Estuarine Emergent,Mid-Atlantic,AgShare,0.3,0.98863,0.296589,1
+5,Wetland: Estuarine Emergent,Northeast,AgShare,0.3,0.85378,0.256134,1
+5,Wetland: Estuarine Emergent,CONUS,AgShare,0.3,1.0337,0.31011,1
+5,Wetland: Palustrine Emergent,West,AgShare,0.3,0.99702,0.299106,1
+5,Wetland: Palustrine Emergent,Interior Plains,AgShare,0.3,0.83206,0.249618,1
+5,Wetland: Palustrine Emergent,Coastal Plains,AgShare,0.3,0.94273,0.282819,1
+5,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgShare,0.3,1.20784,0.362352,1
+5,Wetland: Estuarine Emergent,Pacific Northwest,PeakFoliage,2.7,1.05589,2.8509,1
+5,Wetland: Estuarine Emergent,California,PeakFoliage,2.7,1.26732,3.42176,1
+5,Wetland: Estuarine Emergent,Gulf and South Atlantic,PeakFoliage,2.7,0.85299,2.30307,1
+5,Wetland: Estuarine Emergent,Mid-Atlantic,PeakFoliage,2.7,0.97172,2.62364,1
+5,Wetland: Estuarine Emergent,Northeast,PeakFoliage,2.7,1.01026,2.7277,1
+5,Wetland: Estuarine Emergent,CONUS,PeakFoliage,2.7,1.11328,3.00586,1
+5,Wetland: Palustrine Emergent,West,PeakFoliage,1.5,1.02969,1.54454,1
+5,Wetland: Palustrine Emergent,Interior Plains,PeakFoliage,1.8,0.94249,1.69648,1
+5,Wetland: Palustrine Emergent,Coastal Plains,PeakFoliage,2.7,0.87623,2.36582,1
+5,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,PeakFoliage,2.2,0.81767,1.79887,1
+5,Wetland: Estuarine Emergent,Pacific Northwest,RootShoot,2.11,1.00733,2.12547,1
+5,Wetland: Estuarine Emergent,California,RootShoot,2.11,0.95234,2.00944,1
+5,Wetland: Estuarine Emergent,Gulf and South Atlantic,RootShoot,2.6,1.1281,2.93306,1
+5,Wetland: Estuarine Emergent,Mid-Atlantic,RootShoot,3,1.07293,3.21879,1
+5,Wetland: Estuarine Emergent,Northeast,RootShoot,4.5,1.09387,4.92241,1
+5,Wetland: Estuarine Emergent,CONUS,RootShoot,2.11,1.18706,2.5047,1
+5,Wetland: Palustrine Emergent,West,RootShoot,2.5,0.9254,2.3135,1
+5,Wetland: Palustrine Emergent,Interior Plains,RootShoot,2.5,1.09189,2.72972,1
+5,Wetland: Palustrine Emergent,Coastal Plains,RootShoot,2.6,1.25347,3.25902,1
+5,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,RootShoot,2.5,0.88219,2.20547,1
+5,Wetland: Estuarine Emergent,Pacific Northwest,AgLitter,1,0.98283,0.98283,1
+5,Wetland: Estuarine Emergent,California,AgLitter,1,0.9168,0.9168,1
+5,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgLitter,1,1.1628,1.1628,1
+5,Wetland: Estuarine Emergent,Mid-Atlantic,AgLitter,1,1.07772,1.07772,1
+5,Wetland: Estuarine Emergent,Northeast,AgLitter,1,0.98183,0.98183,1
+5,Wetland: Estuarine Emergent,CONUS,AgLitter,1,0.97477,0.97477,1
+5,Wetland: Palustrine Emergent,West,AgLitter,1,0.96922,0.96922,1
+5,Wetland: Palustrine Emergent,Interior Plains,AgLitter,1,1.15926,1.15926,1
+5,Wetland: Palustrine Emergent,Coastal Plains,AgLitter,1,0.95001,0.95001,1
+5,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgLitter,1,1.02272,1.02272,1
+5,Wetland: Estuarine Emergent,Pacific Northwest,BgLitter,2,1.00988,2.01976,1
+5,Wetland: Estuarine Emergent,California,BgLitter,2,1.26399,2.52798,1
+5,Wetland: Estuarine Emergent,Gulf and South Atlantic,BgLitter,2,0.83697,1.67394,1
+5,Wetland: Estuarine Emergent,Mid-Atlantic,BgLitter,2,1.1616,2.3232,1
+5,Wetland: Estuarine Emergent,Northeast,BgLitter,2,1.01291,2.02582,1
+5,Wetland: Estuarine Emergent,CONUS,BgLitter,2,0.91333,1.82666,1
+5,Wetland: Palustrine Emergent,West,BgLitter,2,0.96481,1.92962,1
+5,Wetland: Palustrine Emergent,Interior Plains,BgLitter,2,0.89793,1.79586,1
+5,Wetland: Palustrine Emergent,Coastal Plains,BgLitter,2,1.06201,2.12402,1
+5,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,BgLitter,2,0.8292,1.6584,1
+5,Wetland: Estuarine Emergent,Pacific Northwest,Soil0to100,263,1.07614,283.025,1
+5,Wetland: Estuarine Emergent,California,Soil0to100,227,0.8601,195.243,1
+5,Wetland: Estuarine Emergent,Gulf and South Atlantic,Soil0to100,270,1.05774,285.59,1
+5,Wetland: Estuarine Emergent,Mid-Atlantic,Soil0to100,320,0.90684,290.189,1
+5,Wetland: Estuarine Emergent,Northeast,Soil0to100,270,1.09734,296.282,1
+5,Wetland: Estuarine Emergent,CONUS,Soil0to100,270,0.84205,227.354,1
+5,Wetland: Palustrine Emergent,West,Soil0to100,194,1.08741,210.958,1
+5,Wetland: Palustrine Emergent,Interior Plains,Soil0to100,176,1.18662,208.845,1
+5,Wetland: Palustrine Emergent,Coastal Plains,Soil0to100,178,1.118,199.004,1
+5,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Soil0to100,430,0.91356,392.831,1
+5,Wetland: Estuarine Emergent,Pacific Northwest,Burial,1.1,0.97314,1.07045,1
+5,Wetland: Estuarine Emergent,California,Burial,1.04,1.01586,1.05649,1
+5,Wetland: Estuarine Emergent,Gulf and South Atlantic,Burial,1.62,0.93879,1.52084,1
+5,Wetland: Estuarine Emergent,Mid-Atlantic,Burial,1.62,1.15767,1.87543,1
+5,Wetland: Estuarine Emergent,Northeast,Burial,1.62,0.91273,1.47862,1
+5,Wetland: Estuarine Emergent,CONUS,Burial,1.62,1.01213,1.63965,1
+5,Wetland: Palustrine Emergent,West,Burial,0.5,0.84206,0.42103,1
+5,Wetland: Palustrine Emergent,Interior Plains,Burial,0.5,1.22051,0.610255,1
+5,Wetland: Palustrine Emergent,Coastal Plains,Burial,1,1.2034,1.2034,1
+5,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Burial,1,1.1058,1.1058,1
+6,Wetland: Estuarine Emergent,Pacific Northwest,NPP,5,0.87765,4.38825,1
+6,Wetland: Estuarine Emergent,California,NPP,6,1.04114,6.24684,1
+6,Wetland: Estuarine Emergent,Gulf and South Atlantic,NPP,8,1.20826,9.66608,1
+6,Wetland: Estuarine Emergent,Mid-Atlantic,NPP,8,1.07074,8.56592,1
+6,Wetland: Estuarine Emergent,Northeast,NPP,7,0.92979,6.50853,1
+6,Wetland: Estuarine Emergent,CONUS,NPP,7,1.09923,7.69461,1
+6,Wetland: Palustrine Emergent,West,NPP,4,1.05246,4.20984,1
+6,Wetland: Palustrine Emergent,Interior Plains,NPP,5,0.93086,4.6543,1
+6,Wetland: Palustrine Emergent,Coastal Plains,NPP,7,0.86053,6.02371,1
+6,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,NPP,6,1.02372,6.14232,1
+6,Wetland: Estuarine Emergent,Pacific Northwest,AgShare,0.3,0.98986,0.296958,1
+6,Wetland: Estuarine Emergent,California,AgShare,0.3,0.95418,0.286254,1
+6,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgShare,0.25,0.99735,0.249338,1
+6,Wetland: Estuarine Emergent,Mid-Atlantic,AgShare,0.3,0.92363,0.277089,1
+6,Wetland: Estuarine Emergent,Northeast,AgShare,0.3,1.11726,0.335178,1
+6,Wetland: Estuarine Emergent,CONUS,AgShare,0.3,0.98617,0.295851,1
+6,Wetland: Palustrine Emergent,West,AgShare,0.3,0.98956,0.296868,1
+6,Wetland: Palustrine Emergent,Interior Plains,AgShare,0.3,1.12447,0.337341,1
+6,Wetland: Palustrine Emergent,Coastal Plains,AgShare,0.3,1.17337,0.352011,1
+6,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgShare,0.3,1.15646,0.346938,1
+6,Wetland: Estuarine Emergent,Pacific Northwest,PeakFoliage,2.7,0.95719,2.58441,1
+6,Wetland: Estuarine Emergent,California,PeakFoliage,2.7,0.95541,2.57961,1
+6,Wetland: Estuarine Emergent,Gulf and South Atlantic,PeakFoliage,2.7,0.97326,2.6278,1
+6,Wetland: Estuarine Emergent,Mid-Atlantic,PeakFoliage,2.7,0.81389,2.1975,1
+6,Wetland: Estuarine Emergent,Northeast,PeakFoliage,2.7,0.97426,2.6305,1
+6,Wetland: Estuarine Emergent,CONUS,PeakFoliage,2.7,0.82662,2.23187,1
+6,Wetland: Palustrine Emergent,West,PeakFoliage,1.5,0.78404,1.17606,1
+6,Wetland: Palustrine Emergent,Interior Plains,PeakFoliage,1.8,1.05356,1.89641,1
+6,Wetland: Palustrine Emergent,Coastal Plains,PeakFoliage,2.7,0.9145,2.46915,1
+6,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,PeakFoliage,2.2,1.07033,2.35473,1
+6,Wetland: Estuarine Emergent,Pacific Northwest,RootShoot,2.11,1.18662,2.50377,1
+6,Wetland: Estuarine Emergent,California,RootShoot,2.11,0.87696,1.85039,1
+6,Wetland: Estuarine Emergent,Gulf and South Atlantic,RootShoot,2.6,0.74916,1.94782,1
+6,Wetland: Estuarine Emergent,Mid-Atlantic,RootShoot,3,1.04654,3.13962,1
+6,Wetland: Estuarine Emergent,Northeast,RootShoot,4.5,0.81588,3.67146,1
+6,Wetland: Estuarine Emergent,CONUS,RootShoot,2.11,0.89271,1.88362,1
+6,Wetland: Palustrine Emergent,West,RootShoot,2.5,1.07001,2.67502,1
+6,Wetland: Palustrine Emergent,Interior Plains,RootShoot,2.5,1.05262,2.63155,1
+6,Wetland: Palustrine Emergent,Coastal Plains,RootShoot,2.6,0.99227,2.5799,1
+6,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,RootShoot,2.5,1.26044,3.1511,1
+6,Wetland: Estuarine Emergent,Pacific Northwest,AgLitter,1,0.90468,0.90468,1
+6,Wetland: Estuarine Emergent,California,AgLitter,1,1.13535,1.13535,1
+6,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgLitter,1,0.96134,0.96134,1
+6,Wetland: Estuarine Emergent,Mid-Atlantic,AgLitter,1,0.99145,0.99145,1
+6,Wetland: Estuarine Emergent,Northeast,AgLitter,1,1.2167,1.2167,1
+6,Wetland: Estuarine Emergent,CONUS,AgLitter,1,1.08423,1.08423,1
+6,Wetland: Palustrine Emergent,West,AgLitter,1,0.95228,0.95228,1
+6,Wetland: Palustrine Emergent,Interior Plains,AgLitter,1,1.06507,1.06507,1
+6,Wetland: Palustrine Emergent,Coastal Plains,AgLitter,1,0.90823,0.90823,1
+6,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgLitter,1,1.14904,1.14904,1
+6,Wetland: Estuarine Emergent,Pacific Northwest,BgLitter,2,1.03454,2.06908,1
+6,Wetland: Estuarine Emergent,California,BgLitter,2,0.75113,1.50226,1
+6,Wetland: Estuarine Emergent,Gulf and South Atlantic,BgLitter,2,1.1833,2.3666,1
+6,Wetland: Estuarine Emergent,Mid-Atlantic,BgLitter,2,0.82605,1.6521,1
+6,Wetland: Estuarine Emergent,Northeast,BgLitter,2,1.05145,2.1029,1
+6,Wetland: Estuarine Emergent,CONUS,BgLitter,2,0.91023,1.82046,1
+6,Wetland: Palustrine Emergent,West,BgLitter,2,1.21108,2.42216,1
+6,Wetland: Palustrine Emergent,Interior Plains,BgLitter,2,0.93932,1.87864,1
+6,Wetland: Palustrine Emergent,Coastal Plains,BgLitter,2,0.97872,1.95744,1
+6,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,BgLitter,2,0.91451,1.82902,1
+6,Wetland: Estuarine Emergent,Pacific Northwest,Soil0to100,263,1.08348,284.955,1
+6,Wetland: Estuarine Emergent,California,Soil0to100,227,1.11959,254.147,1
+6,Wetland: Estuarine Emergent,Gulf and South Atlantic,Soil0to100,270,1.08999,294.297,1
+6,Wetland: Estuarine Emergent,Mid-Atlantic,Soil0to100,320,1.02247,327.19,1
+6,Wetland: Estuarine Emergent,Northeast,Soil0to100,270,1.00113,270.305,1
+6,Wetland: Estuarine Emergent,CONUS,Soil0to100,270,1.10014,297.038,1
+6,Wetland: Palustrine Emergent,West,Soil0to100,194,1.01835,197.56,1
+6,Wetland: Palustrine Emergent,Interior Plains,Soil0to100,176,1.0752,189.235,1
+6,Wetland: Palustrine Emergent,Coastal Plains,Soil0to100,178,0.88441,157.425,1
+6,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Soil0to100,430,1.13859,489.594,1
+6,Wetland: Estuarine Emergent,Pacific Northwest,Burial,1.1,1.13237,1.24561,1
+6,Wetland: Estuarine Emergent,California,Burial,1.04,0.92387,0.960825,1
+6,Wetland: Estuarine Emergent,Gulf and South Atlantic,Burial,1.62,1.1174,1.81019,1
+6,Wetland: Estuarine Emergent,Mid-Atlantic,Burial,1.62,1.19094,1.92932,1
+6,Wetland: Estuarine Emergent,Northeast,Burial,1.62,0.96512,1.56349,1
+6,Wetland: Estuarine Emergent,CONUS,Burial,1.62,0.99725,1.61554,1
+6,Wetland: Palustrine Emergent,West,Burial,0.5,1.05515,0.527575,1
+6,Wetland: Palustrine Emergent,Interior Plains,Burial,0.5,0.8345,0.41725,1
+6,Wetland: Palustrine Emergent,Coastal Plains,Burial,1,1.01629,1.01629,1
+6,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Burial,1,1.13201,1.13201,1
+7,Wetland: Estuarine Emergent,Pacific Northwest,NPP,5,1.02063,5.10315,1
+7,Wetland: Estuarine Emergent,California,NPP,6,1.0598,6.3588,1
+7,Wetland: Estuarine Emergent,Gulf and South Atlantic,NPP,8,1.16347,9.30776,1
+7,Wetland: Estuarine Emergent,Mid-Atlantic,NPP,8,1.0468,8.3744,1
+7,Wetland: Estuarine Emergent,Northeast,NPP,7,0.84406,5.90842,1
+7,Wetland: Estuarine Emergent,CONUS,NPP,7,0.99278,6.94946,1
+7,Wetland: Palustrine Emergent,West,NPP,4,1.08066,4.32264,1
+7,Wetland: Palustrine Emergent,Interior Plains,NPP,5,1.01802,5.0901,1
+7,Wetland: Palustrine Emergent,Coastal Plains,NPP,7,0.92892,6.50244,1
+7,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,NPP,6,0.99353,5.96118,1
+7,Wetland: Estuarine Emergent,Pacific Northwest,AgShare,0.3,1.0052,0.30156,1
+7,Wetland: Estuarine Emergent,California,AgShare,0.3,0.89679,0.269037,1
+7,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgShare,0.25,1.01502,0.253755,1
+7,Wetland: Estuarine Emergent,Mid-Atlantic,AgShare,0.3,0.84627,0.253881,1
+7,Wetland: Estuarine Emergent,Northeast,AgShare,0.3,1.03507,0.310521,1
+7,Wetland: Estuarine Emergent,CONUS,AgShare,0.3,0.99036,0.297108,1
+7,Wetland: Palustrine Emergent,West,AgShare,0.3,0.78021,0.234063,1
+7,Wetland: Palustrine Emergent,Interior Plains,AgShare,0.3,1.18486,0.355458,1
+7,Wetland: Palustrine Emergent,Coastal Plains,AgShare,0.3,0.97574,0.292722,1
+7,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgShare,0.3,1.12384,0.337152,1
+7,Wetland: Estuarine Emergent,Pacific Northwest,PeakFoliage,2.7,0.93335,2.52004,1
+7,Wetland: Estuarine Emergent,California,PeakFoliage,2.7,1.18287,3.19375,1
+7,Wetland: Estuarine Emergent,Gulf and South Atlantic,PeakFoliage,2.7,0.88036,2.37697,1
+7,Wetland: Estuarine Emergent,Mid-Atlantic,PeakFoliage,2.7,1.12029,3.02478,1
+7,Wetland: Estuarine Emergent,Northeast,PeakFoliage,2.7,1.05129,2.83848,1
+7,Wetland: Estuarine Emergent,CONUS,PeakFoliage,2.7,0.94091,2.54046,1
+7,Wetland: Palustrine Emergent,West,PeakFoliage,1.5,1.10019,1.65028,1
+7,Wetland: Palustrine Emergent,Interior Plains,PeakFoliage,1.8,1.01588,1.82858,1
+7,Wetland: Palustrine Emergent,Coastal Plains,PeakFoliage,2.7,1.03758,2.80147,1
+7,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,PeakFoliage,2.2,1.18332,2.6033,1
+7,Wetland: Estuarine Emergent,Pacific Northwest,RootShoot,2.11,0.87608,1.84853,1
+7,Wetland: Estuarine Emergent,California,RootShoot,2.11,1.20809,2.54907,1
+7,Wetland: Estuarine Emergent,Gulf and South Atlantic,RootShoot,2.6,0.87592,2.27739,1
+7,Wetland: Estuarine Emergent,Mid-Atlantic,RootShoot,3,1.01511,3.04533,1
+7,Wetland: Estuarine Emergent,Northeast,RootShoot,4.5,0.82465,3.71092,1
+7,Wetland: Estuarine Emergent,CONUS,RootShoot,2.11,0.96373,2.03347,1
+7,Wetland: Palustrine Emergent,West,RootShoot,2.5,1.2646,3.1615,1
+7,Wetland: Palustrine Emergent,Interior Plains,RootShoot,2.5,0.79048,1.9762,1
+7,Wetland: Palustrine Emergent,Coastal Plains,RootShoot,2.6,0.99999,2.59997,1
+7,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,RootShoot,2.5,0.98431,2.46078,1
+7,Wetland: Estuarine Emergent,Pacific Northwest,AgLitter,1,0.88083,0.88083,1
+7,Wetland: Estuarine Emergent,California,AgLitter,1,0.8007,0.8007,1
+7,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgLitter,1,1.06944,1.06944,1
+7,Wetland: Estuarine Emergent,Mid-Atlantic,AgLitter,1,1.20799,1.20799,1
+7,Wetland: Estuarine Emergent,Northeast,AgLitter,1,1.12818,1.12818,1
+7,Wetland: Estuarine Emergent,CONUS,AgLitter,1,1.27472,1.27472,1
+7,Wetland: Palustrine Emergent,West,AgLitter,1,0.80067,0.80067,1
+7,Wetland: Palustrine Emergent,Interior Plains,AgLitter,1,0.99941,0.99941,1
+7,Wetland: Palustrine Emergent,Coastal Plains,AgLitter,1,0.99424,0.99424,1
+7,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgLitter,1,0.96485,0.96485,1
+7,Wetland: Estuarine Emergent,Pacific Northwest,BgLitter,2,0.84331,1.68662,1
+7,Wetland: Estuarine Emergent,California,BgLitter,2,1.21059,2.42118,1
+7,Wetland: Estuarine Emergent,Gulf and South Atlantic,BgLitter,2,1.02385,2.0477,1
+7,Wetland: Estuarine Emergent,Mid-Atlantic,BgLitter,2,1.12619,2.25238,1
+7,Wetland: Estuarine Emergent,Northeast,BgLitter,2,1.02367,2.04734,1
+7,Wetland: Estuarine Emergent,CONUS,BgLitter,2,0.99576,1.99152,1
+7,Wetland: Palustrine Emergent,West,BgLitter,2,0.96663,1.93326,1
+7,Wetland: Palustrine Emergent,Interior Plains,BgLitter,2,1.04087,2.08174,1
+7,Wetland: Palustrine Emergent,Coastal Plains,BgLitter,2,1.02277,2.04554,1
+7,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,BgLitter,2,1.07562,2.15124,1
+7,Wetland: Estuarine Emergent,Pacific Northwest,Soil0to100,263,0.81259,213.711,1
+7,Wetland: Estuarine Emergent,California,Soil0to100,227,1.18146,268.191,1
+7,Wetland: Estuarine Emergent,Gulf and South Atlantic,Soil0to100,270,0.72387,195.445,1
+7,Wetland: Estuarine Emergent,Mid-Atlantic,Soil0to100,320,0.76737,245.558,1
+7,Wetland: Estuarine Emergent,Northeast,Soil0to100,270,1.02492,276.728,1
+7,Wetland: Estuarine Emergent,CONUS,Soil0to100,270,0.98278,265.351,1
+7,Wetland: Palustrine Emergent,West,Soil0to100,194,1.10186,213.761,1
+7,Wetland: Palustrine Emergent,Interior Plains,Soil0to100,176,1.0236,180.154,1
+7,Wetland: Palustrine Emergent,Coastal Plains,Soil0to100,178,0.96481,171.736,1
+7,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Soil0to100,430,1.05265,452.64,1
+7,Wetland: Estuarine Emergent,Pacific Northwest,Burial,1.1,0.93858,1.03244,1
+7,Wetland: Estuarine Emergent,California,Burial,1.04,1.01096,1.0514,1
+7,Wetland: Estuarine Emergent,Gulf and South Atlantic,Burial,1.62,0.97709,1.58289,1
+7,Wetland: Estuarine Emergent,Mid-Atlantic,Burial,1.62,1.04739,1.69677,1
+7,Wetland: Estuarine Emergent,Northeast,Burial,1.62,1.22373,1.98244,1
+7,Wetland: Estuarine Emergent,CONUS,Burial,1.62,0.87485,1.41726,1
+7,Wetland: Palustrine Emergent,West,Burial,0.5,1.20777,0.603885,1
+7,Wetland: Palustrine Emergent,Interior Plains,Burial,0.5,1.2074,0.6037,1
+7,Wetland: Palustrine Emergent,Coastal Plains,Burial,1,0.79611,0.79611,1
+7,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Burial,1,0.97891,0.97891,1
+8,Wetland: Estuarine Emergent,Pacific Northwest,NPP,5,1.15246,5.7623,1
+8,Wetland: Estuarine Emergent,California,NPP,6,1.08551,6.51306,1
+8,Wetland: Estuarine Emergent,Gulf and South Atlantic,NPP,8,0.92685,7.4148,1
+8,Wetland: Estuarine Emergent,Mid-Atlantic,NPP,8,0.74664,5.97312,1
+8,Wetland: Estuarine Emergent,Northeast,NPP,7,0.86469,6.05283,1
+8,Wetland: Estuarine Emergent,CONUS,NPP,7,0.78014,5.46098,1
+8,Wetland: Palustrine Emergent,West,NPP,4,0.79129,3.16516,1
+8,Wetland: Palustrine Emergent,Interior Plains,NPP,5,0.93307,4.66535,1
+8,Wetland: Palustrine Emergent,Coastal Plains,NPP,7,0.80422,5.62954,1
+8,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,NPP,6,1.21162,7.26972,1
+8,Wetland: Estuarine Emergent,Pacific Northwest,AgShare,0.3,1.09813,0.329439,1
+8,Wetland: Estuarine Emergent,California,AgShare,0.3,0.85005,0.255015,1
+8,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgShare,0.25,0.93703,0.234258,1
+8,Wetland: Estuarine Emergent,Mid-Atlantic,AgShare,0.3,1.06118,0.318354,1
+8,Wetland: Estuarine Emergent,Northeast,AgShare,0.3,0.79799,0.239397,1
+8,Wetland: Estuarine Emergent,CONUS,AgShare,0.3,0.95874,0.287622,1
+8,Wetland: Palustrine Emergent,West,AgShare,0.3,0.91954,0.275862,1
+8,Wetland: Palustrine Emergent,Interior Plains,AgShare,0.3,0.80848,0.242544,1
+8,Wetland: Palustrine Emergent,Coastal Plains,AgShare,0.3,0.7676,0.23028,1
+8,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgShare,0.3,0.87168,0.261504,1
+8,Wetland: Estuarine Emergent,Pacific Northwest,PeakFoliage,2.7,0.97004,2.61911,1
+8,Wetland: Estuarine Emergent,California,PeakFoliage,2.7,1.12081,3.02619,1
+8,Wetland: Estuarine Emergent,Gulf and South Atlantic,PeakFoliage,2.7,1.124,3.0348,1
+8,Wetland: Estuarine Emergent,Mid-Atlantic,PeakFoliage,2.7,0.9701,2.61927,1
+8,Wetland: Estuarine Emergent,Northeast,PeakFoliage,2.7,0.92147,2.48797,1
+8,Wetland: Estuarine Emergent,CONUS,PeakFoliage,2.7,0.80601,2.17623,1
+8,Wetland: Palustrine Emergent,West,PeakFoliage,1.5,0.85438,1.28157,1
+8,Wetland: Palustrine Emergent,Interior Plains,PeakFoliage,1.8,1.12093,2.01767,1
+8,Wetland: Palustrine Emergent,Coastal Plains,PeakFoliage,2.7,1.24586,3.36382,1
+8,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,PeakFoliage,2.2,0.97408,2.14298,1
+8,Wetland: Estuarine Emergent,Pacific Northwest,RootShoot,2.11,0.81387,1.71727,1
+8,Wetland: Estuarine Emergent,California,RootShoot,2.11,1.00972,2.13051,1
+8,Wetland: Estuarine Emergent,Gulf and South Atlantic,RootShoot,2.6,0.92795,2.41267,1
+8,Wetland: Estuarine Emergent,Mid-Atlantic,RootShoot,3,1.15864,3.47592,1
+8,Wetland: Estuarine Emergent,Northeast,RootShoot,4.5,1.08124,4.86558,1
+8,Wetland: Estuarine Emergent,CONUS,RootShoot,2.11,0.84063,1.77373,1
+8,Wetland: Palustrine Emergent,West,RootShoot,2.5,1.0066,2.5165,1
+8,Wetland: Palustrine Emergent,Interior Plains,RootShoot,2.5,0.73648,1.8412,1
+8,Wetland: Palustrine Emergent,Coastal Plains,RootShoot,2.6,0.90873,2.3627,1
+8,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,RootShoot,2.5,0.74419,1.86048,1
+8,Wetland: Estuarine Emergent,Pacific Northwest,AgLitter,1,0.97127,0.97127,1
+8,Wetland: Estuarine Emergent,California,AgLitter,1,0.98284,0.98284,1
+8,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgLitter,1,1.06992,1.06992,1
+8,Wetland: Estuarine Emergent,Mid-Atlantic,AgLitter,1,0.9718,0.9718,1
+8,Wetland: Estuarine Emergent,Northeast,AgLitter,1,0.86464,0.86464,1
+8,Wetland: Estuarine Emergent,CONUS,AgLitter,1,0.97376,0.97376,1
+8,Wetland: Palustrine Emergent,West,AgLitter,1,0.85296,0.85296,1
+8,Wetland: Palustrine Emergent,Interior Plains,AgLitter,1,0.99093,0.99093,1
+8,Wetland: Palustrine Emergent,Coastal Plains,AgLitter,1,1.07509,1.07509,1
+8,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgLitter,1,0.82525,0.82525,1
+8,Wetland: Estuarine Emergent,Pacific Northwest,BgLitter,2,1.0983,2.1966,1
+8,Wetland: Estuarine Emergent,California,BgLitter,2,1.18396,2.36792,1
+8,Wetland: Estuarine Emergent,Gulf and South Atlantic,BgLitter,2,1.01135,2.0227,1
+8,Wetland: Estuarine Emergent,Mid-Atlantic,BgLitter,2,1.20451,2.40902,1
+8,Wetland: Estuarine Emergent,Northeast,BgLitter,2,0.94305,1.8861,1
+8,Wetland: Estuarine Emergent,CONUS,BgLitter,2,1.13341,2.26682,1
+8,Wetland: Palustrine Emergent,West,BgLitter,2,1.00775,2.0155,1
+8,Wetland: Palustrine Emergent,Interior Plains,BgLitter,2,0.88007,1.76014,1
+8,Wetland: Palustrine Emergent,Coastal Plains,BgLitter,2,0.89998,1.79996,1
+8,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,BgLitter,2,1.12158,2.24316,1
+8,Wetland: Estuarine Emergent,Pacific Northwest,Soil0to100,263,0.89856,236.321,1
+8,Wetland: Estuarine Emergent,California,Soil0to100,227,1.01291,229.931,1
+8,Wetland: Estuarine Emergent,Gulf and South Atlantic,Soil0to100,270,1.01917,275.176,1
+8,Wetland: Estuarine Emergent,Mid-Atlantic,Soil0to100,320,1.09031,348.899,1
+8,Wetland: Estuarine Emergent,Northeast,Soil0to100,270,0.9833,265.491,1
+8,Wetland: Estuarine Emergent,CONUS,Soil0to100,270,0.97484,263.207,1
+8,Wetland: Palustrine Emergent,West,Soil0to100,194,1.10307,213.996,1
+8,Wetland: Palustrine Emergent,Interior Plains,Soil0to100,176,1.0736,188.954,1
+8,Wetland: Palustrine Emergent,Coastal Plains,Soil0to100,178,1.08279,192.737,1
+8,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Soil0to100,430,1.05948,455.576,1
+8,Wetland: Estuarine Emergent,Pacific Northwest,Burial,1.1,1.26615,1.39277,1
+8,Wetland: Estuarine Emergent,California,Burial,1.04,0.87055,0.905372,1
+8,Wetland: Estuarine Emergent,Gulf and South Atlantic,Burial,1.62,0.85698,1.38831,1
+8,Wetland: Estuarine Emergent,Mid-Atlantic,Burial,1.62,0.87048,1.41018,1
+8,Wetland: Estuarine Emergent,Northeast,Burial,1.62,1.10429,1.78895,1
+8,Wetland: Estuarine Emergent,CONUS,Burial,1.62,1.10033,1.78253,1
+8,Wetland: Palustrine Emergent,West,Burial,0.5,0.95212,0.47606,1
+8,Wetland: Palustrine Emergent,Interior Plains,Burial,0.5,0.89587,0.447935,1
+8,Wetland: Palustrine Emergent,Coastal Plains,Burial,1,0.94545,0.94545,1
+8,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Burial,1,1.09937,1.09937,1
+9,Wetland: Estuarine Emergent,Pacific Northwest,NPP,5,1.20338,6.0169,1
+9,Wetland: Estuarine Emergent,California,NPP,6,0.87771,5.26626,1
+9,Wetland: Estuarine Emergent,Gulf and South Atlantic,NPP,8,0.91162,7.29296,1
+9,Wetland: Estuarine Emergent,Mid-Atlantic,NPP,8,1.00993,8.07944,1
+9,Wetland: Estuarine Emergent,Northeast,NPP,7,0.99502,6.96514,1
+9,Wetland: Estuarine Emergent,CONUS,NPP,7,0.98268,6.87876,1
+9,Wetland: Palustrine Emergent,West,NPP,4,0.89573,3.58292,1
+9,Wetland: Palustrine Emergent,Interior Plains,NPP,5,1.00218,5.0109,1
+9,Wetland: Palustrine Emergent,Coastal Plains,NPP,7,1.18339,8.28373,1
+9,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,NPP,6,0.92124,5.52744,1
+9,Wetland: Estuarine Emergent,Pacific Northwest,AgShare,0.3,1.13485,0.340455,1
+9,Wetland: Estuarine Emergent,California,AgShare,0.3,0.79358,0.238074,1
+9,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgShare,0.25,0.87836,0.21959,1
+9,Wetland: Estuarine Emergent,Mid-Atlantic,AgShare,0.3,0.78381,0.235143,1
+9,Wetland: Estuarine Emergent,Northeast,AgShare,0.3,0.99318,0.297954,1
+9,Wetland: Estuarine Emergent,CONUS,AgShare,0.3,1.25769,0.377307,1
+9,Wetland: Palustrine Emergent,West,AgShare,0.3,0.89361,0.268083,1
+9,Wetland: Palustrine Emergent,Interior Plains,AgShare,0.3,0.87389,0.262167,1
+9,Wetland: Palustrine Emergent,Coastal Plains,AgShare,0.3,0.89203,0.267609,1
+9,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgShare,0.3,0.97096,0.291288,1
+9,Wetland: Estuarine Emergent,Pacific Northwest,PeakFoliage,2.7,1.21652,3.2846,1
+9,Wetland: Estuarine Emergent,California,PeakFoliage,2.7,1.24638,3.36523,1
+9,Wetland: Estuarine Emergent,Gulf and South Atlantic,PeakFoliage,2.7,1.066,2.8782,1
+9,Wetland: Estuarine Emergent,Mid-Atlantic,PeakFoliage,2.7,0.71158,1.92127,1
+9,Wetland: Estuarine Emergent,Northeast,PeakFoliage,2.7,0.96739,2.61195,1
+9,Wetland: Estuarine Emergent,CONUS,PeakFoliage,2.7,1.22211,3.2997,1
+9,Wetland: Palustrine Emergent,West,PeakFoliage,1.5,1.22372,1.83558,1
+9,Wetland: Palustrine Emergent,Interior Plains,PeakFoliage,1.8,1.04617,1.88311,1
+9,Wetland: Palustrine Emergent,Coastal Plains,PeakFoliage,2.7,0.90846,2.45284,1
+9,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,PeakFoliage,2.2,1.05969,2.33132,1
+9,Wetland: Estuarine Emergent,Pacific Northwest,RootShoot,2.11,0.83374,1.75919,1
+9,Wetland: Estuarine Emergent,California,RootShoot,2.11,0.89357,1.88543,1
+9,Wetland: Estuarine Emergent,Gulf and South Atlantic,RootShoot,2.6,0.92225,2.39785,1
+9,Wetland: Estuarine Emergent,Mid-Atlantic,RootShoot,3,0.72235,2.16705,1
+9,Wetland: Estuarine Emergent,Northeast,RootShoot,4.5,0.78406,3.52827,1
+9,Wetland: Estuarine Emergent,CONUS,RootShoot,2.11,0.96737,2.04115,1
+9,Wetland: Palustrine Emergent,West,RootShoot,2.5,0.89988,2.2497,1
+9,Wetland: Palustrine Emergent,Interior Plains,RootShoot,2.5,1.00609,2.51522,1
+9,Wetland: Palustrine Emergent,Coastal Plains,RootShoot,2.6,0.86617,2.25204,1
+9,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,RootShoot,2.5,1.09483,2.73708,1
+9,Wetland: Estuarine Emergent,Pacific Northwest,AgLitter,1,1.10146,1.10146,1
+9,Wetland: Estuarine Emergent,California,AgLitter,1,0.94404,0.94404,1
+9,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgLitter,1,0.94179,0.94179,1
+9,Wetland: Estuarine Emergent,Mid-Atlantic,AgLitter,1,0.84191,0.84191,1
+9,Wetland: Estuarine Emergent,Northeast,AgLitter,1,0.86853,0.86853,1
+9,Wetland: Estuarine Emergent,CONUS,AgLitter,1,1.10694,1.10694,1
+9,Wetland: Palustrine Emergent,West,AgLitter,1,0.75517,0.75517,1
+9,Wetland: Palustrine Emergent,Interior Plains,AgLitter,1,1.05819,1.05819,1
+9,Wetland: Palustrine Emergent,Coastal Plains,AgLitter,1,1.11745,1.11745,1
+9,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgLitter,1,1.02497,1.02497,1
+9,Wetland: Estuarine Emergent,Pacific Northwest,BgLitter,2,0.80061,1.60122,1
+9,Wetland: Estuarine Emergent,California,BgLitter,2,1.22256,2.44512,1
+9,Wetland: Estuarine Emergent,Gulf and South Atlantic,BgLitter,2,1.14572,2.29144,1
+9,Wetland: Estuarine Emergent,Mid-Atlantic,BgLitter,2,1.00784,2.01568,1
+9,Wetland: Estuarine Emergent,Northeast,BgLitter,2,0.78894,1.57788,1
+9,Wetland: Estuarine Emergent,CONUS,BgLitter,2,0.75839,1.51678,1
+9,Wetland: Palustrine Emergent,West,BgLitter,2,1.17188,2.34376,1
+9,Wetland: Palustrine Emergent,Interior Plains,BgLitter,2,0.95301,1.90602,1
+9,Wetland: Palustrine Emergent,Coastal Plains,BgLitter,2,1.10175,2.2035,1
+9,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,BgLitter,2,1.04526,2.09052,1
+9,Wetland: Estuarine Emergent,Pacific Northwest,Soil0to100,263,0.98762,259.744,1
+9,Wetland: Estuarine Emergent,California,Soil0to100,227,0.93258,211.696,1
+9,Wetland: Estuarine Emergent,Gulf and South Atlantic,Soil0to100,270,1.08187,292.105,1
+9,Wetland: Estuarine Emergent,Mid-Atlantic,Soil0to100,320,0.92993,297.578,1
+9,Wetland: Estuarine Emergent,Northeast,Soil0to100,270,0.74592,201.398,1
+9,Wetland: Estuarine Emergent,CONUS,Soil0to100,270,0.85907,231.949,1
+9,Wetland: Palustrine Emergent,West,Soil0to100,194,0.92206,178.88,1
+9,Wetland: Palustrine Emergent,Interior Plains,Soil0to100,176,1.03332,181.864,1
+9,Wetland: Palustrine Emergent,Coastal Plains,Soil0to100,178,1.09752,195.359,1
+9,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Soil0to100,430,1.22437,526.479,1
+9,Wetland: Estuarine Emergent,Pacific Northwest,Burial,1.1,1.09106,1.20017,1
+9,Wetland: Estuarine Emergent,California,Burial,1.04,1.00064,1.04067,1
+9,Wetland: Estuarine Emergent,Gulf and South Atlantic,Burial,1.62,1.19695,1.93906,1
+9,Wetland: Estuarine Emergent,Mid-Atlantic,Burial,1.62,0.84968,1.37648,1
+9,Wetland: Estuarine Emergent,Northeast,Burial,1.62,0.89594,1.45142,1
+9,Wetland: Estuarine Emergent,CONUS,Burial,1.62,0.95698,1.55031,1
+9,Wetland: Palustrine Emergent,West,Burial,0.5,0.90593,0.452965,1
+9,Wetland: Palustrine Emergent,Interior Plains,Burial,0.5,1.04492,0.52246,1
+9,Wetland: Palustrine Emergent,Coastal Plains,Burial,1,0.94228,0.94228,1
+9,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Burial,1,0.97948,0.97948,1
+10,Wetland: Estuarine Emergent,Pacific Northwest,NPP,5,1.16172,5.8086,1
+10,Wetland: Estuarine Emergent,California,NPP,6,1.1115,6.669,1
+10,Wetland: Estuarine Emergent,Gulf and South Atlantic,NPP,8,1.02811,8.22488,1
+10,Wetland: Estuarine Emergent,Mid-Atlantic,NPP,8,1.11912,8.95296,1
+10,Wetland: Estuarine Emergent,Northeast,NPP,7,0.91782,6.42474,1
+10,Wetland: Estuarine Emergent,CONUS,NPP,7,1.1343,7.9401,1
+10,Wetland: Palustrine Emergent,West,NPP,4,1.0142,4.0568,1
+10,Wetland: Palustrine Emergent,Interior Plains,NPP,5,0.83064,4.1532,1
+10,Wetland: Palustrine Emergent,Coastal Plains,NPP,7,0.93665,6.55655,1
+10,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,NPP,6,1.09125,6.5475,1
+10,Wetland: Estuarine Emergent,Pacific Northwest,AgShare,0.3,0.89769,0.269307,1
+10,Wetland: Estuarine Emergent,California,AgShare,0.3,1.16608,0.349824,1
+10,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgShare,0.25,0.98548,0.24637,1
+10,Wetland: Estuarine Emergent,Mid-Atlantic,AgShare,0.3,0.97826,0.293478,1
+10,Wetland: Estuarine Emergent,Northeast,AgShare,0.3,0.97854,0.293562,1
+10,Wetland: Estuarine Emergent,CONUS,AgShare,0.3,1.18758,0.356274,1
+10,Wetland: Palustrine Emergent,West,AgShare,0.3,0.86918,0.260754,1
+10,Wetland: Palustrine Emergent,Interior Plains,AgShare,0.3,1.16266,0.348798,1
+10,Wetland: Palustrine Emergent,Coastal Plains,AgShare,0.3,1.132,0.3396,1
+10,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgShare,0.3,1.07189,0.321567,1
+10,Wetland: Estuarine Emergent,Pacific Northwest,PeakFoliage,2.7,1.1474,3.09798,1
+10,Wetland: Estuarine Emergent,California,PeakFoliage,2.7,1.01602,2.74325,1
+10,Wetland: Estuarine Emergent,Gulf and South Atlantic,PeakFoliage,2.7,1.00453,2.71223,1
+10,Wetland: Estuarine Emergent,Mid-Atlantic,PeakFoliage,2.7,1.0766,2.90682,1
+10,Wetland: Estuarine Emergent,Northeast,PeakFoliage,2.7,0.79941,2.15841,1
+10,Wetland: Estuarine Emergent,CONUS,PeakFoliage,2.7,1.05029,2.83578,1
+10,Wetland: Palustrine Emergent,West,PeakFoliage,1.5,1.0205,1.53075,1
+10,Wetland: Palustrine Emergent,Interior Plains,PeakFoliage,1.8,0.96501,1.73702,1
+10,Wetland: Palustrine Emergent,Coastal Plains,PeakFoliage,2.7,1.15181,3.10989,1
+10,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,PeakFoliage,2.2,0.94532,2.0797,1
+10,Wetland: Estuarine Emergent,Pacific Northwest,RootShoot,2.11,0.9548,2.01463,1
+10,Wetland: Estuarine Emergent,California,RootShoot,2.11,1.10984,2.34176,1
+10,Wetland: Estuarine Emergent,Gulf and South Atlantic,RootShoot,2.6,1.18148,3.07185,1
+10,Wetland: Estuarine Emergent,Mid-Atlantic,RootShoot,3,1.01888,3.05664,1
+10,Wetland: Estuarine Emergent,Northeast,RootShoot,4.5,1.11779,5.03006,1
+10,Wetland: Estuarine Emergent,CONUS,RootShoot,2.11,1.07223,2.26241,1
+10,Wetland: Palustrine Emergent,West,RootShoot,2.5,1.14331,2.85828,1
+10,Wetland: Palustrine Emergent,Interior Plains,RootShoot,2.5,0.97995,2.44988,1
+10,Wetland: Palustrine Emergent,Coastal Plains,RootShoot,2.6,1.22002,3.17205,1
+10,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,RootShoot,2.5,0.86074,2.15185,1
+10,Wetland: Estuarine Emergent,Pacific Northwest,AgLitter,1,1.07291,1.07291,1
+10,Wetland: Estuarine Emergent,California,AgLitter,1,0.94708,0.94708,1
+10,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgLitter,1,0.76386,0.76386,1
+10,Wetland: Estuarine Emergent,Mid-Atlantic,AgLitter,1,1.22514,1.22514,1
+10,Wetland: Estuarine Emergent,Northeast,AgLitter,1,0.95265,0.95265,1
+10,Wetland: Estuarine Emergent,CONUS,AgLitter,1,1.16037,1.16037,1
+10,Wetland: Palustrine Emergent,West,AgLitter,1,1.19293,1.19293,1
+10,Wetland: Palustrine Emergent,Interior Plains,AgLitter,1,0.86598,0.86598,1
+10,Wetland: Palustrine Emergent,Coastal Plains,AgLitter,1,1.00815,1.00815,1
+10,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgLitter,1,0.83548,0.83548,1
+10,Wetland: Estuarine Emergent,Pacific Northwest,BgLitter,2,1.1389,2.2778,1
+10,Wetland: Estuarine Emergent,California,BgLitter,2,1.06881,2.13762,1
+10,Wetland: Estuarine Emergent,Gulf and South Atlantic,BgLitter,2,1.17607,2.35214,1
+10,Wetland: Estuarine Emergent,Mid-Atlantic,BgLitter,2,1.03158,2.06316,1
+10,Wetland: Estuarine Emergent,Northeast,BgLitter,2,0.95476,1.90952,1
+10,Wetland: Estuarine Emergent,CONUS,BgLitter,2,0.79002,1.58004,1
+10,Wetland: Palustrine Emergent,West,BgLitter,2,0.83273,1.66546,1
+10,Wetland: Palustrine Emergent,Interior Plains,BgLitter,2,0.90948,1.81896,1
+10,Wetland: Palustrine Emergent,Coastal Plains,BgLitter,2,0.88147,1.76294,1
+10,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,BgLitter,2,1.2344,2.4688,1
+10,Wetland: Estuarine Emergent,Pacific Northwest,Soil0to100,263,0.88097,231.695,1
+10,Wetland: Estuarine Emergent,California,Soil0to100,227,1.05867,240.318,1
+10,Wetland: Estuarine Emergent,Gulf and South Atlantic,Soil0to100,270,0.97455,263.129,1
+10,Wetland: Estuarine Emergent,Mid-Atlantic,Soil0to100,320,1.06785,341.712,1
+10,Wetland: Estuarine Emergent,Northeast,Soil0to100,270,0.99636,269.017,1
+10,Wetland: Estuarine Emergent,CONUS,Soil0to100,270,1.04307,281.629,1
+10,Wetland: Palustrine Emergent,West,Soil0to100,194,0.98243,190.591,1
+10,Wetland: Palustrine Emergent,Interior Plains,Soil0to100,176,0.97677,171.912,1
+10,Wetland: Palustrine Emergent,Coastal Plains,Soil0to100,178,1.17332,208.851,1
+10,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Soil0to100,430,0.98426,423.232,1
+10,Wetland: Estuarine Emergent,Pacific Northwest,Burial,1.1,1.26409,1.3905,1
+10,Wetland: Estuarine Emergent,California,Burial,1.04,1.04649,1.08835,1
+10,Wetland: Estuarine Emergent,Gulf and South Atlantic,Burial,1.62,0.99887,1.61817,1
+10,Wetland: Estuarine Emergent,Mid-Atlantic,Burial,1.62,0.99025,1.6042,1
+10,Wetland: Estuarine Emergent,Northeast,Burial,1.62,1.17878,1.90962,1
+10,Wetland: Estuarine Emergent,CONUS,Burial,1.62,1.20794,1.95686,1
+10,Wetland: Palustrine Emergent,West,Burial,0.5,1.10352,0.55176,1
+10,Wetland: Palustrine Emergent,Interior Plains,Burial,0.5,1.06406,0.53203,1
+10,Wetland: Palustrine Emergent,Coastal Plains,Burial,1,0.97548,0.97548,1
+10,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Burial,1,1.06391,1.06391,1
+11,Wetland: Estuarine Emergent,Pacific Northwest,NPP,5,0.84828,4.2414,1
+11,Wetland: Estuarine Emergent,California,NPP,6,1.0024,6.0144,1
+11,Wetland: Estuarine Emergent,Gulf and South Atlantic,NPP,8,1.05194,8.41552,1
+11,Wetland: Estuarine Emergent,Mid-Atlantic,NPP,8,0.87656,7.01248,1
+11,Wetland: Estuarine Emergent,Northeast,NPP,7,0.88612,6.20284,1
+11,Wetland: Estuarine Emergent,CONUS,NPP,7,0.9348,6.5436,1
+11,Wetland: Palustrine Emergent,West,NPP,4,1.18758,4.75032,1
+11,Wetland: Palustrine Emergent,Interior Plains,NPP,5,0.84064,4.2032,1
+11,Wetland: Palustrine Emergent,Coastal Plains,NPP,7,1.03305,7.23135,1
+11,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,NPP,6,1.0119,6.0714,1
+11,Wetland: Estuarine Emergent,Pacific Northwest,AgShare,0.3,1.05567,0.316701,1
+11,Wetland: Estuarine Emergent,California,AgShare,0.3,0.98019,0.294057,1
+11,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgShare,0.25,1.00364,0.25091,1
+11,Wetland: Estuarine Emergent,Mid-Atlantic,AgShare,0.3,0.85713,0.257139,1
+11,Wetland: Estuarine Emergent,Northeast,AgShare,0.3,1.19408,0.358224,1
+11,Wetland: Estuarine Emergent,CONUS,AgShare,0.3,1.09819,0.329457,1
+11,Wetland: Palustrine Emergent,West,AgShare,0.3,0.94693,0.284079,1
+11,Wetland: Palustrine Emergent,Interior Plains,AgShare,0.3,1.02632,0.307896,1
+11,Wetland: Palustrine Emergent,Coastal Plains,AgShare,0.3,1.02076,0.306228,1
+11,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgShare,0.3,1.12116,0.336348,1
+11,Wetland: Estuarine Emergent,Pacific Northwest,PeakFoliage,2.7,1.02841,2.77671,1
+11,Wetland: Estuarine Emergent,California,PeakFoliage,2.7,0.99824,2.69525,1
+11,Wetland: Estuarine Emergent,Gulf and South Atlantic,PeakFoliage,2.7,0.94073,2.53997,1
+11,Wetland: Estuarine Emergent,Mid-Atlantic,PeakFoliage,2.7,0.87365,2.35886,1
+11,Wetland: Estuarine Emergent,Northeast,PeakFoliage,2.7,0.95869,2.58846,1
+11,Wetland: Estuarine Emergent,CONUS,PeakFoliage,2.7,0.96582,2.60771,1
+11,Wetland: Palustrine Emergent,West,PeakFoliage,1.5,1.06564,1.59846,1
+11,Wetland: Palustrine Emergent,Interior Plains,PeakFoliage,1.8,1.25266,2.25479,1
+11,Wetland: Palustrine Emergent,Coastal Plains,PeakFoliage,2.7,1.07669,2.90706,1
+11,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,PeakFoliage,2.2,0.89557,1.97025,1
+11,Wetland: Estuarine Emergent,Pacific Northwest,RootShoot,2.11,0.99366,2.09662,1
+11,Wetland: Estuarine Emergent,California,RootShoot,2.11,0.79683,1.68131,1
+11,Wetland: Estuarine Emergent,Gulf and South Atlantic,RootShoot,2.6,0.87727,2.2809,1
+11,Wetland: Estuarine Emergent,Mid-Atlantic,RootShoot,3,1.17338,3.52014,1
+11,Wetland: Estuarine Emergent,Northeast,RootShoot,4.5,0.97035,4.36658,1
+11,Wetland: Estuarine Emergent,CONUS,RootShoot,2.11,0.82181,1.73402,1
+11,Wetland: Palustrine Emergent,West,RootShoot,2.5,0.92724,2.3181,1
+11,Wetland: Palustrine Emergent,Interior Plains,RootShoot,2.5,0.9959,2.48975,1
+11,Wetland: Palustrine Emergent,Coastal Plains,RootShoot,2.6,0.9045,2.3517,1
+11,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,RootShoot,2.5,1.10487,2.76218,1
+11,Wetland: Estuarine Emergent,Pacific Northwest,AgLitter,1,0.97672,0.97672,1
+11,Wetland: Estuarine Emergent,California,AgLitter,1,1.01042,1.01042,1
+11,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgLitter,1,0.99814,0.99814,1
+11,Wetland: Estuarine Emergent,Mid-Atlantic,AgLitter,1,1.01107,1.01107,1
+11,Wetland: Estuarine Emergent,Northeast,AgLitter,1,1.0002,1.0002,1
+11,Wetland: Estuarine Emergent,CONUS,AgLitter,1,1.19239,1.19239,1
+11,Wetland: Palustrine Emergent,West,AgLitter,1,0.97236,0.97236,1
+11,Wetland: Palustrine Emergent,Interior Plains,AgLitter,1,0.98346,0.98346,1
+11,Wetland: Palustrine Emergent,Coastal Plains,AgLitter,1,0.99969,0.99969,1
+11,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgLitter,1,0.95347,0.95347,1
+11,Wetland: Estuarine Emergent,Pacific Northwest,BgLitter,2,1.01782,2.03564,1
+11,Wetland: Estuarine Emergent,California,BgLitter,2,0.98397,1.96794,1
+11,Wetland: Estuarine Emergent,Gulf and South Atlantic,BgLitter,2,0.71178,1.42356,1
+11,Wetland: Estuarine Emergent,Mid-Atlantic,BgLitter,2,1.20084,2.40168,1
+11,Wetland: Estuarine Emergent,Northeast,BgLitter,2,1.08581,2.17162,1
+11,Wetland: Estuarine Emergent,CONUS,BgLitter,2,0.93267,1.86534,1
+11,Wetland: Palustrine Emergent,West,BgLitter,2,0.83667,1.67334,1
+11,Wetland: Palustrine Emergent,Interior Plains,BgLitter,2,1.14492,2.28984,1
+11,Wetland: Palustrine Emergent,Coastal Plains,BgLitter,2,1.10559,2.21118,1
+11,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,BgLitter,2,1.20889,2.41778,1
+11,Wetland: Estuarine Emergent,Pacific Northwest,Soil0to100,263,1.18431,311.474,1
+11,Wetland: Estuarine Emergent,California,Soil0to100,227,0.92235,209.373,1
+11,Wetland: Estuarine Emergent,Gulf and South Atlantic,Soil0to100,270,0.86246,232.864,1
+11,Wetland: Estuarine Emergent,Mid-Atlantic,Soil0to100,320,1.14474,366.317,1
+11,Wetland: Estuarine Emergent,Northeast,Soil0to100,270,1.00117,270.316,1
+11,Wetland: Estuarine Emergent,CONUS,Soil0to100,270,1.09876,296.665,1
+11,Wetland: Palustrine Emergent,West,Soil0to100,194,1.06132,205.896,1
+11,Wetland: Palustrine Emergent,Interior Plains,Soil0to100,176,1.13134,199.116,1
+11,Wetland: Palustrine Emergent,Coastal Plains,Soil0to100,178,1.17332,208.851,1
+11,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Soil0to100,430,0.73216,314.829,1
+11,Wetland: Estuarine Emergent,Pacific Northwest,Burial,1.1,1.05003,1.15503,1
+11,Wetland: Estuarine Emergent,California,Burial,1.04,1.17044,1.21726,1
+11,Wetland: Estuarine Emergent,Gulf and South Atlantic,Burial,1.62,1.01671,1.64707,1
+11,Wetland: Estuarine Emergent,Mid-Atlantic,Burial,1.62,0.95377,1.54511,1
+11,Wetland: Estuarine Emergent,Northeast,Burial,1.62,1.08659,1.76028,1
+11,Wetland: Estuarine Emergent,CONUS,Burial,1.62,1.04301,1.68968,1
+11,Wetland: Palustrine Emergent,West,Burial,0.5,0.99208,0.49604,1
+11,Wetland: Palustrine Emergent,Interior Plains,Burial,0.5,1.17453,0.587265,1
+11,Wetland: Palustrine Emergent,Coastal Plains,Burial,1,0.79637,0.79637,1
+11,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Burial,1,0.93117,0.93117,1
+12,Wetland: Estuarine Emergent,Pacific Northwest,NPP,5,1.10673,5.53365,1
+12,Wetland: Estuarine Emergent,California,NPP,6,1.17134,7.02804,1
+12,Wetland: Estuarine Emergent,Gulf and South Atlantic,NPP,8,1.16613,9.32904,1
+12,Wetland: Estuarine Emergent,Mid-Atlantic,NPP,8,1.21854,9.74832,1
+12,Wetland: Estuarine Emergent,Northeast,NPP,7,0.93492,6.54444,1
+12,Wetland: Estuarine Emergent,CONUS,NPP,7,1.09363,7.65541,1
+12,Wetland: Palustrine Emergent,West,NPP,4,1.05314,4.21256,1
+12,Wetland: Palustrine Emergent,Interior Plains,NPP,5,1.21942,6.0971,1
+12,Wetland: Palustrine Emergent,Coastal Plains,NPP,7,1.12378,7.86646,1
+12,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,NPP,6,1.13889,6.83334,1
+12,Wetland: Estuarine Emergent,Pacific Northwest,AgShare,0.3,1.00174,0.300522,1
+12,Wetland: Estuarine Emergent,California,AgShare,0.3,0.80774,0.242322,1
+12,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgShare,0.25,1.04386,0.260965,1
+12,Wetland: Estuarine Emergent,Mid-Atlantic,AgShare,0.3,0.84076,0.252228,1
+12,Wetland: Estuarine Emergent,Northeast,AgShare,0.3,1.06769,0.320307,1
+12,Wetland: Estuarine Emergent,CONUS,AgShare,0.3,0.76071,0.228213,1
+12,Wetland: Palustrine Emergent,West,AgShare,0.3,0.96071,0.288213,1
+12,Wetland: Palustrine Emergent,Interior Plains,AgShare,0.3,0.95041,0.285123,1
+12,Wetland: Palustrine Emergent,Coastal Plains,AgShare,0.3,0.91344,0.274032,1
+12,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgShare,0.3,0.82982,0.248946,1
+12,Wetland: Estuarine Emergent,Pacific Northwest,PeakFoliage,2.7,1.211,3.2697,1
+12,Wetland: Estuarine Emergent,California,PeakFoliage,2.7,1.18118,3.18919,1
+12,Wetland: Estuarine Emergent,Gulf and South Atlantic,PeakFoliage,2.7,1.19521,3.22707,1
+12,Wetland: Estuarine Emergent,Mid-Atlantic,PeakFoliage,2.7,0.85123,2.29832,1
+12,Wetland: Estuarine Emergent,Northeast,PeakFoliage,2.7,1.2482,3.37014,1
+12,Wetland: Estuarine Emergent,CONUS,PeakFoliage,2.7,1.01555,2.74198,1
+12,Wetland: Palustrine Emergent,West,PeakFoliage,1.5,1.14568,1.71852,1
+12,Wetland: Palustrine Emergent,Interior Plains,PeakFoliage,1.8,0.81184,1.46131,1
+12,Wetland: Palustrine Emergent,Coastal Plains,PeakFoliage,2.7,1.13307,3.05929,1
+12,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,PeakFoliage,2.2,1.04952,2.30894,1
+12,Wetland: Estuarine Emergent,Pacific Northwest,RootShoot,2.11,0.85229,1.79833,1
+12,Wetland: Estuarine Emergent,California,RootShoot,2.11,0.96792,2.04231,1
+12,Wetland: Estuarine Emergent,Gulf and South Atlantic,RootShoot,2.6,0.89876,2.33678,1
+12,Wetland: Estuarine Emergent,Mid-Atlantic,RootShoot,3,0.78556,2.35668,1
+12,Wetland: Estuarine Emergent,Northeast,RootShoot,4.5,1.0892,4.9014,1
+12,Wetland: Estuarine Emergent,CONUS,RootShoot,2.11,0.76434,1.61276,1
+12,Wetland: Palustrine Emergent,West,RootShoot,2.5,1.15158,2.87895,1
+12,Wetland: Palustrine Emergent,Interior Plains,RootShoot,2.5,1.06478,2.66195,1
+12,Wetland: Palustrine Emergent,Coastal Plains,RootShoot,2.6,0.99685,2.59181,1
+12,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,RootShoot,2.5,0.75199,1.87998,1
+12,Wetland: Estuarine Emergent,Pacific Northwest,AgLitter,1,1.07727,1.07727,1
+12,Wetland: Estuarine Emergent,California,AgLitter,1,1.23035,1.23035,1
+12,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgLitter,1,1.16568,1.16568,1
+12,Wetland: Estuarine Emergent,Mid-Atlantic,AgLitter,1,1.0507,1.0507,1
+12,Wetland: Estuarine Emergent,Northeast,AgLitter,1,1.07453,1.07453,1
+12,Wetland: Estuarine Emergent,CONUS,AgLitter,1,0.94717,0.94717,1
+12,Wetland: Palustrine Emergent,West,AgLitter,1,1.05799,1.05799,1
+12,Wetland: Palustrine Emergent,Interior Plains,AgLitter,1,1.05159,1.05159,1
+12,Wetland: Palustrine Emergent,Coastal Plains,AgLitter,1,1.07851,1.07851,1
+12,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgLitter,1,0.92304,0.92304,1
+12,Wetland: Estuarine Emergent,Pacific Northwest,BgLitter,2,0.94625,1.8925,1
+12,Wetland: Estuarine Emergent,California,BgLitter,2,0.85943,1.71886,1
+12,Wetland: Estuarine Emergent,Gulf and South Atlantic,BgLitter,2,1.08856,2.17712,1
+12,Wetland: Estuarine Emergent,Mid-Atlantic,BgLitter,2,1.19796,2.39592,1
+12,Wetland: Estuarine Emergent,Northeast,BgLitter,2,0.88582,1.77164,1
+12,Wetland: Estuarine Emergent,CONUS,BgLitter,2,0.76904,1.53808,1
+12,Wetland: Palustrine Emergent,West,BgLitter,2,0.95686,1.91372,1
+12,Wetland: Palustrine Emergent,Interior Plains,BgLitter,2,1.1631,2.3262,1
+12,Wetland: Palustrine Emergent,Coastal Plains,BgLitter,2,1.0864,2.1728,1
+12,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,BgLitter,2,0.89626,1.79252,1
+12,Wetland: Estuarine Emergent,Pacific Northwest,Soil0to100,263,1.13607,298.786,1
+12,Wetland: Estuarine Emergent,California,Soil0to100,227,0.82588,187.475,1
+12,Wetland: Estuarine Emergent,Gulf and South Atlantic,Soil0to100,270,0.8373,226.071,1
+12,Wetland: Estuarine Emergent,Mid-Atlantic,Soil0to100,320,0.89013,284.842,1
+12,Wetland: Estuarine Emergent,Northeast,Soil0to100,270,1.03284,278.867,1
+12,Wetland: Estuarine Emergent,CONUS,Soil0to100,270,0.86317,233.056,1
+12,Wetland: Palustrine Emergent,West,Soil0to100,194,1.0245,198.753,1
+12,Wetland: Palustrine Emergent,Interior Plains,Soil0to100,176,0.91831,161.623,1
+12,Wetland: Palustrine Emergent,Coastal Plains,Soil0to100,178,1.05915,188.529,1
+12,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Soil0to100,430,0.96683,415.737,1
+12,Wetland: Estuarine Emergent,Pacific Northwest,Burial,1.1,0.83084,0.913924,1
+12,Wetland: Estuarine Emergent,California,Burial,1.04,0.94683,0.984703,1
+12,Wetland: Estuarine Emergent,Gulf and South Atlantic,Burial,1.62,0.7516,1.21759,1
+12,Wetland: Estuarine Emergent,Mid-Atlantic,Burial,1.62,0.90487,1.46589,1
+12,Wetland: Estuarine Emergent,Northeast,Burial,1.62,1.08004,1.74966,1
+12,Wetland: Estuarine Emergent,CONUS,Burial,1.62,0.83098,1.34619,1
+12,Wetland: Palustrine Emergent,West,Burial,0.5,1.00396,0.50198,1
+12,Wetland: Palustrine Emergent,Interior Plains,Burial,0.5,1.11412,0.55706,1
+12,Wetland: Palustrine Emergent,Coastal Plains,Burial,1,0.84816,0.84816,1
+12,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Burial,1,0.8252,0.8252,1
+13,Wetland: Estuarine Emergent,Pacific Northwest,NPP,5,0.73346,3.6673,1
+13,Wetland: Estuarine Emergent,California,NPP,6,0.8405,5.043,1
+13,Wetland: Estuarine Emergent,Gulf and South Atlantic,NPP,8,0.97433,7.79464,1
+13,Wetland: Estuarine Emergent,Mid-Atlantic,NPP,8,1.0751,8.6008,1
+13,Wetland: Estuarine Emergent,Northeast,NPP,7,1.05409,7.37863,1
+13,Wetland: Estuarine Emergent,CONUS,NPP,7,0.99362,6.95534,1
+13,Wetland: Palustrine Emergent,West,NPP,4,0.9134,3.6536,1
+13,Wetland: Palustrine Emergent,Interior Plains,NPP,5,0.90138,4.5069,1
+13,Wetland: Palustrine Emergent,Coastal Plains,NPP,7,1.02575,7.18025,1
+13,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,NPP,6,1.1736,7.0416,1
+13,Wetland: Estuarine Emergent,Pacific Northwest,AgShare,0.3,0.83683,0.251049,1
+13,Wetland: Estuarine Emergent,California,AgShare,0.3,1.02432,0.307296,1
+13,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgShare,0.25,1.06349,0.265872,1
+13,Wetland: Estuarine Emergent,Mid-Atlantic,AgShare,0.3,1.00752,0.302256,1
+13,Wetland: Estuarine Emergent,Northeast,AgShare,0.3,1.07137,0.321411,1
+13,Wetland: Estuarine Emergent,CONUS,AgShare,0.3,1.28004,0.384012,1
+13,Wetland: Palustrine Emergent,West,AgShare,0.3,0.74307,0.222921,1
+13,Wetland: Palustrine Emergent,Interior Plains,AgShare,0.3,0.99153,0.297459,1
+13,Wetland: Palustrine Emergent,Coastal Plains,AgShare,0.3,1.15257,0.345771,1
+13,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgShare,0.3,0.8973,0.26919,1
+13,Wetland: Estuarine Emergent,Pacific Northwest,PeakFoliage,2.7,0.83832,2.26346,1
+13,Wetland: Estuarine Emergent,California,PeakFoliage,2.7,1.09543,2.95766,1
+13,Wetland: Estuarine Emergent,Gulf and South Atlantic,PeakFoliage,2.7,0.94518,2.55199,1
+13,Wetland: Estuarine Emergent,Mid-Atlantic,PeakFoliage,2.7,0.87038,2.35003,1
+13,Wetland: Estuarine Emergent,Northeast,PeakFoliage,2.7,0.99445,2.68502,1
+13,Wetland: Estuarine Emergent,CONUS,PeakFoliage,2.7,1.0416,2.81232,1
+13,Wetland: Palustrine Emergent,West,PeakFoliage,1.5,1.01116,1.51674,1
+13,Wetland: Palustrine Emergent,Interior Plains,PeakFoliage,1.8,1.08978,1.9616,1
+13,Wetland: Palustrine Emergent,Coastal Plains,PeakFoliage,2.7,1.01441,2.73891,1
+13,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,PeakFoliage,2.2,0.91034,2.00275,1
+13,Wetland: Estuarine Emergent,Pacific Northwest,RootShoot,2.11,1.12022,2.36366,1
+13,Wetland: Estuarine Emergent,California,RootShoot,2.11,0.87329,1.84264,1
+13,Wetland: Estuarine Emergent,Gulf and South Atlantic,RootShoot,2.6,0.93178,2.42263,1
+13,Wetland: Estuarine Emergent,Mid-Atlantic,RootShoot,3,0.95489,2.86467,1
+13,Wetland: Estuarine Emergent,Northeast,RootShoot,4.5,0.94468,4.25106,1
+13,Wetland: Estuarine Emergent,CONUS,RootShoot,2.11,0.99026,2.08945,1
+13,Wetland: Palustrine Emergent,West,RootShoot,2.5,0.98128,2.4532,1
+13,Wetland: Palustrine Emergent,Interior Plains,RootShoot,2.5,0.89169,2.22922,1
+13,Wetland: Palustrine Emergent,Coastal Plains,RootShoot,2.6,0.8482,2.20532,1
+13,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,RootShoot,2.5,0.89763,2.24408,1
+13,Wetland: Estuarine Emergent,Pacific Northwest,AgLitter,1,0.8964,0.8964,1
+13,Wetland: Estuarine Emergent,California,AgLitter,1,1.11634,1.11634,1
+13,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgLitter,1,1.02319,1.02319,1
+13,Wetland: Estuarine Emergent,Mid-Atlantic,AgLitter,1,0.90681,0.90681,1
+13,Wetland: Estuarine Emergent,Northeast,AgLitter,1,0.79244,0.79244,1
+13,Wetland: Estuarine Emergent,CONUS,AgLitter,1,0.99283,0.99283,1
+13,Wetland: Palustrine Emergent,West,AgLitter,1,0.87734,0.87734,1
+13,Wetland: Palustrine Emergent,Interior Plains,AgLitter,1,1.01409,1.01409,1
+13,Wetland: Palustrine Emergent,Coastal Plains,AgLitter,1,1.22177,1.22177,1
+13,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgLitter,1,0.87016,0.87016,1
+13,Wetland: Estuarine Emergent,Pacific Northwest,BgLitter,2,1.14561,2.29122,1
+13,Wetland: Estuarine Emergent,California,BgLitter,2,1.06842,2.13684,1
+13,Wetland: Estuarine Emergent,Gulf and South Atlantic,BgLitter,2,1.11971,2.23942,1
+13,Wetland: Estuarine Emergent,Mid-Atlantic,BgLitter,2,0.76173,1.52346,1
+13,Wetland: Estuarine Emergent,Northeast,BgLitter,2,0.96983,1.93966,1
+13,Wetland: Estuarine Emergent,CONUS,BgLitter,2,0.88062,1.76124,1
+13,Wetland: Palustrine Emergent,West,BgLitter,2,0.96527,1.93054,1
+13,Wetland: Palustrine Emergent,Interior Plains,BgLitter,2,1.09416,2.18832,1
+13,Wetland: Palustrine Emergent,Coastal Plains,BgLitter,2,0.80629,1.61258,1
+13,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,BgLitter,2,1.26767,2.53534,1
+13,Wetland: Estuarine Emergent,Pacific Northwest,Soil0to100,263,1.01587,267.174,1
+13,Wetland: Estuarine Emergent,California,Soil0to100,227,0.98678,223.999,1
+13,Wetland: Estuarine Emergent,Gulf and South Atlantic,Soil0to100,270,1.08826,293.83,1
+13,Wetland: Estuarine Emergent,Mid-Atlantic,Soil0to100,320,1.09788,351.322,1
+13,Wetland: Estuarine Emergent,Northeast,Soil0to100,270,1.1012,297.324,1
+13,Wetland: Estuarine Emergent,CONUS,Soil0to100,270,1.05046,283.624,1
+13,Wetland: Palustrine Emergent,West,Soil0to100,194,1.13824,220.819,1
+13,Wetland: Palustrine Emergent,Interior Plains,Soil0to100,176,0.95277,167.688,1
+13,Wetland: Palustrine Emergent,Coastal Plains,Soil0to100,178,1.0878,193.628,1
+13,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Soil0to100,430,0.85351,367.009,1
+13,Wetland: Estuarine Emergent,Pacific Northwest,Burial,1.1,0.87156,0.958716,1
+13,Wetland: Estuarine Emergent,California,Burial,1.04,1.16709,1.21377,1
+13,Wetland: Estuarine Emergent,Gulf and South Atlantic,Burial,1.62,1.09691,1.77699,1
+13,Wetland: Estuarine Emergent,Mid-Atlantic,Burial,1.62,0.91691,1.48539,1
+13,Wetland: Estuarine Emergent,Northeast,Burial,1.62,1.11147,1.80058,1
+13,Wetland: Estuarine Emergent,CONUS,Burial,1.62,1.14961,1.86237,1
+13,Wetland: Palustrine Emergent,West,Burial,0.5,0.94622,0.47311,1
+13,Wetland: Palustrine Emergent,Interior Plains,Burial,0.5,1.07436,0.53718,1
+13,Wetland: Palustrine Emergent,Coastal Plains,Burial,1,1.0437,1.0437,1
+13,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Burial,1,1.12739,1.12739,1
+14,Wetland: Estuarine Emergent,Pacific Northwest,NPP,5,1.21707,6.08535,1
+14,Wetland: Estuarine Emergent,California,NPP,6,1.06304,6.37824,1
+14,Wetland: Estuarine Emergent,Gulf and South Atlantic,NPP,8,1.03856,8.30848,1
+14,Wetland: Estuarine Emergent,Mid-Atlantic,NPP,8,1.11189,8.89512,1
+14,Wetland: Estuarine Emergent,Northeast,NPP,7,0.86769,6.07383,1
+14,Wetland: Estuarine Emergent,CONUS,NPP,7,1.11308,7.79156,1
+14,Wetland: Palustrine Emergent,West,NPP,4,1.02137,4.08548,1
+14,Wetland: Palustrine Emergent,Interior Plains,NPP,5,0.87115,4.35575,1
+14,Wetland: Palustrine Emergent,Coastal Plains,NPP,7,0.93869,6.57083,1
+14,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,NPP,6,1.1492,6.8952,1
+14,Wetland: Estuarine Emergent,Pacific Northwest,AgShare,0.3,0.96652,0.289956,1
+14,Wetland: Estuarine Emergent,California,AgShare,0.3,0.97629,0.292887,1
+14,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgShare,0.25,0.91237,0.228092,1
+14,Wetland: Estuarine Emergent,Mid-Atlantic,AgShare,0.3,0.97624,0.292872,1
+14,Wetland: Estuarine Emergent,Northeast,AgShare,0.3,1.19118,0.357354,1
+14,Wetland: Estuarine Emergent,CONUS,AgShare,0.3,0.7778,0.23334,1
+14,Wetland: Palustrine Emergent,West,AgShare,0.3,1.15268,0.345804,1
+14,Wetland: Palustrine Emergent,Interior Plains,AgShare,0.3,0.93067,0.279201,1
+14,Wetland: Palustrine Emergent,Coastal Plains,AgShare,0.3,0.87285,0.261855,1
+14,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgShare,0.3,0.77784,0.233352,1
+14,Wetland: Estuarine Emergent,Pacific Northwest,PeakFoliage,2.7,1.11379,3.00723,1
+14,Wetland: Estuarine Emergent,California,PeakFoliage,2.7,1.13249,3.05772,1
+14,Wetland: Estuarine Emergent,Gulf and South Atlantic,PeakFoliage,2.7,1.14515,3.0919,1
+14,Wetland: Estuarine Emergent,Mid-Atlantic,PeakFoliage,2.7,0.88474,2.3888,1
+14,Wetland: Estuarine Emergent,Northeast,PeakFoliage,2.7,0.81805,2.20874,1
+14,Wetland: Estuarine Emergent,CONUS,PeakFoliage,2.7,0.96362,2.60177,1
+14,Wetland: Palustrine Emergent,West,PeakFoliage,1.5,0.98242,1.47363,1
+14,Wetland: Palustrine Emergent,Interior Plains,PeakFoliage,1.8,0.97468,1.75442,1
+14,Wetland: Palustrine Emergent,Coastal Plains,PeakFoliage,2.7,1.07545,2.90372,1
+14,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,PeakFoliage,2.2,1.15582,2.5428,1
+14,Wetland: Estuarine Emergent,Pacific Northwest,RootShoot,2.11,0.89638,1.89136,1
+14,Wetland: Estuarine Emergent,California,RootShoot,2.11,1.04223,2.19911,1
+14,Wetland: Estuarine Emergent,Gulf and South Atlantic,RootShoot,2.6,1.02205,2.65733,1
+14,Wetland: Estuarine Emergent,Mid-Atlantic,RootShoot,3,1.19969,3.59907,1
+14,Wetland: Estuarine Emergent,Northeast,RootShoot,4.5,0.87883,3.95474,1
+14,Wetland: Estuarine Emergent,CONUS,RootShoot,2.11,1.01823,2.14847,1
+14,Wetland: Palustrine Emergent,West,RootShoot,2.5,0.99934,2.49835,1
+14,Wetland: Palustrine Emergent,Interior Plains,RootShoot,2.5,0.99412,2.4853,1
+14,Wetland: Palustrine Emergent,Coastal Plains,RootShoot,2.6,0.78141,2.03167,1
+14,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,RootShoot,2.5,1.21212,3.0303,1
+14,Wetland: Estuarine Emergent,Pacific Northwest,AgLitter,1,0.95228,0.95228,1
+14,Wetland: Estuarine Emergent,California,AgLitter,1,1.28367,1.28367,1
+14,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgLitter,1,0.94873,0.94873,1
+14,Wetland: Estuarine Emergent,Mid-Atlantic,AgLitter,1,0.86802,0.86802,1
+14,Wetland: Estuarine Emergent,Northeast,AgLitter,1,1.03866,1.03866,1
+14,Wetland: Estuarine Emergent,CONUS,AgLitter,1,0.93448,0.93448,1
+14,Wetland: Palustrine Emergent,West,AgLitter,1,1.07169,1.07169,1
+14,Wetland: Palustrine Emergent,Interior Plains,AgLitter,1,0.96919,0.96919,1
+14,Wetland: Palustrine Emergent,Coastal Plains,AgLitter,1,0.99972,0.99972,1
+14,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgLitter,1,0.93449,0.93449,1
+14,Wetland: Estuarine Emergent,Pacific Northwest,BgLitter,2,0.85713,1.71426,1
+14,Wetland: Estuarine Emergent,California,BgLitter,2,0.77192,1.54384,1
+14,Wetland: Estuarine Emergent,Gulf and South Atlantic,BgLitter,2,1.02957,2.05914,1
+14,Wetland: Estuarine Emergent,Mid-Atlantic,BgLitter,2,0.91511,1.83022,1
+14,Wetland: Estuarine Emergent,Northeast,BgLitter,2,0.73313,1.46626,1
+14,Wetland: Estuarine Emergent,CONUS,BgLitter,2,1.02773,2.05546,1
+14,Wetland: Palustrine Emergent,West,BgLitter,2,1.10236,2.20472,1
+14,Wetland: Palustrine Emergent,Interior Plains,BgLitter,2,0.99395,1.9879,1
+14,Wetland: Palustrine Emergent,Coastal Plains,BgLitter,2,0.99806,1.99612,1
+14,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,BgLitter,2,0.86943,1.73886,1
+14,Wetland: Estuarine Emergent,Pacific Northwest,Soil0to100,263,1.10538,290.715,1
+14,Wetland: Estuarine Emergent,California,Soil0to100,227,0.82911,188.208,1
+14,Wetland: Estuarine Emergent,Gulf and South Atlantic,Soil0to100,270,0.77283,208.664,1
+14,Wetland: Estuarine Emergent,Mid-Atlantic,Soil0to100,320,0.87705,280.656,1
+14,Wetland: Estuarine Emergent,Northeast,Soil0to100,270,1.01308,273.532,1
+14,Wetland: Estuarine Emergent,CONUS,Soil0to100,270,0.8466,228.582,1
+14,Wetland: Palustrine Emergent,West,Soil0to100,194,0.90688,175.935,1
+14,Wetland: Palustrine Emergent,Interior Plains,Soil0to100,176,0.79138,139.283,1
+14,Wetland: Palustrine Emergent,Coastal Plains,Soil0to100,178,0.84398,150.228,1
+14,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Soil0to100,430,0.78588,337.928,1
+14,Wetland: Estuarine Emergent,Pacific Northwest,Burial,1.1,0.87667,0.964337,1
+14,Wetland: Estuarine Emergent,California,Burial,1.04,0.952,0.99008,1
+14,Wetland: Estuarine Emergent,Gulf and South Atlantic,Burial,1.62,0.96852,1.569,1
+14,Wetland: Estuarine Emergent,Mid-Atlantic,Burial,1.62,1.04803,1.69781,1
+14,Wetland: Estuarine Emergent,Northeast,Burial,1.62,1.04336,1.69024,1
+14,Wetland: Estuarine Emergent,CONUS,Burial,1.62,1.01187,1.63923,1
+14,Wetland: Palustrine Emergent,West,Burial,0.5,0.98887,0.494435,1
+14,Wetland: Palustrine Emergent,Interior Plains,Burial,0.5,0.8316,0.4158,1
+14,Wetland: Palustrine Emergent,Coastal Plains,Burial,1,0.95702,0.95702,1
+14,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Burial,1,1.0379,1.0379,1
+15,Wetland: Estuarine Emergent,Pacific Northwest,NPP,5,1.01865,5.09325,1
+15,Wetland: Estuarine Emergent,California,NPP,6,0.93785,5.6271,1
+15,Wetland: Estuarine Emergent,Gulf and South Atlantic,NPP,8,0.87578,7.00624,1
+15,Wetland: Estuarine Emergent,Mid-Atlantic,NPP,8,0.99977,7.99816,1
+15,Wetland: Estuarine Emergent,Northeast,NPP,7,0.90914,6.36398,1
+15,Wetland: Estuarine Emergent,CONUS,NPP,7,0.87509,6.12563,1
+15,Wetland: Palustrine Emergent,West,NPP,4,1.0114,4.0456,1
+15,Wetland: Palustrine Emergent,Interior Plains,NPP,5,0.9096,4.548,1
+15,Wetland: Palustrine Emergent,Coastal Plains,NPP,7,0.87412,6.11884,1
+15,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,NPP,6,0.95347,5.72082,1
+15,Wetland: Estuarine Emergent,Pacific Northwest,AgShare,0.3,1.09102,0.327306,1
+15,Wetland: Estuarine Emergent,California,AgShare,0.3,1.12265,0.336795,1
+15,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgShare,0.25,0.96471,0.241178,1
+15,Wetland: Estuarine Emergent,Mid-Atlantic,AgShare,0.3,0.89458,0.268374,1
+15,Wetland: Estuarine Emergent,Northeast,AgShare,0.3,1.20432,0.361296,1
+15,Wetland: Estuarine Emergent,CONUS,AgShare,0.3,1.00285,0.300855,1
+15,Wetland: Palustrine Emergent,West,AgShare,0.3,0.94925,0.284775,1
+15,Wetland: Palustrine Emergent,Interior Plains,AgShare,0.3,0.77305,0.231915,1
+15,Wetland: Palustrine Emergent,Coastal Plains,AgShare,0.3,1.05687,0.317061,1
+15,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgShare,0.3,0.93238,0.279714,1
+15,Wetland: Estuarine Emergent,Pacific Northwest,PeakFoliage,2.7,0.96494,2.60534,1
+15,Wetland: Estuarine Emergent,California,PeakFoliage,2.7,0.9077,2.45079,1
+15,Wetland: Estuarine Emergent,Gulf and South Atlantic,PeakFoliage,2.7,0.88306,2.38426,1
+15,Wetland: Estuarine Emergent,Mid-Atlantic,PeakFoliage,2.7,1.04027,2.80873,1
+15,Wetland: Estuarine Emergent,Northeast,PeakFoliage,2.7,1.06312,2.87042,1
+15,Wetland: Estuarine Emergent,CONUS,PeakFoliage,2.7,1.00592,2.71598,1
+15,Wetland: Palustrine Emergent,West,PeakFoliage,1.5,0.83205,1.24808,1
+15,Wetland: Palustrine Emergent,Interior Plains,PeakFoliage,1.8,0.98975,1.78155,1
+15,Wetland: Palustrine Emergent,Coastal Plains,PeakFoliage,2.7,0.92002,2.48405,1
+15,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,PeakFoliage,2.2,1.11183,2.44603,1
+15,Wetland: Estuarine Emergent,Pacific Northwest,RootShoot,2.11,1.08734,2.29429,1
+15,Wetland: Estuarine Emergent,California,RootShoot,2.11,0.92647,1.95485,1
+15,Wetland: Estuarine Emergent,Gulf and South Atlantic,RootShoot,2.6,1.21011,3.14629,1
+15,Wetland: Estuarine Emergent,Mid-Atlantic,RootShoot,3,1.15827,3.47481,1
+15,Wetland: Estuarine Emergent,Northeast,RootShoot,4.5,0.99009,4.4554,1
+15,Wetland: Estuarine Emergent,CONUS,RootShoot,2.11,0.85759,1.80951,1
+15,Wetland: Palustrine Emergent,West,RootShoot,2.5,0.78567,1.96418,1
+15,Wetland: Palustrine Emergent,Interior Plains,RootShoot,2.5,1.12502,2.81255,1
+15,Wetland: Palustrine Emergent,Coastal Plains,RootShoot,2.6,0.90946,2.3646,1
+15,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,RootShoot,2.5,0.94502,2.36255,1
+15,Wetland: Estuarine Emergent,Pacific Northwest,AgLitter,1,0.96897,0.96897,1
+15,Wetland: Estuarine Emergent,California,AgLitter,1,1.05303,1.05303,1
+15,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgLitter,1,0.82253,0.82253,1
+15,Wetland: Estuarine Emergent,Mid-Atlantic,AgLitter,1,0.99972,0.99972,1
+15,Wetland: Estuarine Emergent,Northeast,AgLitter,1,0.95146,0.95146,1
+15,Wetland: Estuarine Emergent,CONUS,AgLitter,1,1.04832,1.04832,1
+15,Wetland: Palustrine Emergent,West,AgLitter,1,0.96974,0.96974,1
+15,Wetland: Palustrine Emergent,Interior Plains,AgLitter,1,1.06844,1.06844,1
+15,Wetland: Palustrine Emergent,Coastal Plains,AgLitter,1,1.17383,1.17383,1
+15,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgLitter,1,1.0625,1.0625,1
+15,Wetland: Estuarine Emergent,Pacific Northwest,BgLitter,2,1.10925,2.2185,1
+15,Wetland: Estuarine Emergent,California,BgLitter,2,1.09369,2.18738,1
+15,Wetland: Estuarine Emergent,Gulf and South Atlantic,BgLitter,2,1.05136,2.10272,1
+15,Wetland: Estuarine Emergent,Mid-Atlantic,BgLitter,2,0.99427,1.98854,1
+15,Wetland: Estuarine Emergent,Northeast,BgLitter,2,1.00275,2.0055,1
+15,Wetland: Estuarine Emergent,CONUS,BgLitter,2,0.90906,1.81812,1
+15,Wetland: Palustrine Emergent,West,BgLitter,2,1.17458,2.34916,1
+15,Wetland: Palustrine Emergent,Interior Plains,BgLitter,2,0.97393,1.94786,1
+15,Wetland: Palustrine Emergent,Coastal Plains,BgLitter,2,0.95023,1.90046,1
+15,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,BgLitter,2,1.27117,2.54234,1
+15,Wetland: Estuarine Emergent,Pacific Northwest,Soil0to100,263,0.96461,253.692,1
+15,Wetland: Estuarine Emergent,California,Soil0to100,227,1.03117,234.076,1
+15,Wetland: Estuarine Emergent,Gulf and South Atlantic,Soil0to100,270,0.84305,227.623,1
+15,Wetland: Estuarine Emergent,Mid-Atlantic,Soil0to100,320,1.06149,339.677,1
+15,Wetland: Estuarine Emergent,Northeast,Soil0to100,270,0.9621,259.767,1
+15,Wetland: Estuarine Emergent,CONUS,Soil0to100,270,1.05633,285.209,1
+15,Wetland: Palustrine Emergent,West,Soil0to100,194,0.95379,185.035,1
+15,Wetland: Palustrine Emergent,Interior Plains,Soil0to100,176,0.78947,138.947,1
+15,Wetland: Palustrine Emergent,Coastal Plains,Soil0to100,178,1.06704,189.933,1
+15,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Soil0to100,430,1.02701,441.614,1
+15,Wetland: Estuarine Emergent,Pacific Northwest,Burial,1.1,0.80262,0.882882,1
+15,Wetland: Estuarine Emergent,California,Burial,1.04,0.8938,0.929552,1
+15,Wetland: Estuarine Emergent,Gulf and South Atlantic,Burial,1.62,1.07103,1.73507,1
+15,Wetland: Estuarine Emergent,Mid-Atlantic,Burial,1.62,1.02513,1.66071,1
+15,Wetland: Estuarine Emergent,Northeast,Burial,1.62,0.92389,1.4967,1
+15,Wetland: Estuarine Emergent,CONUS,Burial,1.62,0.90392,1.46435,1
+15,Wetland: Palustrine Emergent,West,Burial,0.5,1.1253,0.56265,1
+15,Wetland: Palustrine Emergent,Interior Plains,Burial,0.5,1.07408,0.53704,1
+15,Wetland: Palustrine Emergent,Coastal Plains,Burial,1,0.85728,0.85728,1
+15,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Burial,1,0.84523,0.84523,1
+16,Wetland: Estuarine Emergent,Pacific Northwest,NPP,5,0.99922,4.9961,1
+16,Wetland: Estuarine Emergent,California,NPP,6,1.00135,6.0081,1
+16,Wetland: Estuarine Emergent,Gulf and South Atlantic,NPP,8,0.98254,7.86032,1
+16,Wetland: Estuarine Emergent,Mid-Atlantic,NPP,8,0.80059,6.40472,1
+16,Wetland: Estuarine Emergent,Northeast,NPP,7,1.01084,7.07588,1
+16,Wetland: Estuarine Emergent,CONUS,NPP,7,1.164,8.148,1
+16,Wetland: Palustrine Emergent,West,NPP,4,0.72931,2.91724,1
+16,Wetland: Palustrine Emergent,Interior Plains,NPP,5,1.1284,5.642,1
+16,Wetland: Palustrine Emergent,Coastal Plains,NPP,7,0.84629,5.92403,1
+16,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,NPP,6,0.82636,4.95816,1
+16,Wetland: Estuarine Emergent,Pacific Northwest,AgShare,0.3,0.77687,0.233061,1
+16,Wetland: Estuarine Emergent,California,AgShare,0.3,0.96123,0.288369,1
+16,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgShare,0.25,1.04543,0.261358,1
+16,Wetland: Estuarine Emergent,Mid-Atlantic,AgShare,0.3,1.1621,0.34863,1
+16,Wetland: Estuarine Emergent,Northeast,AgShare,0.3,0.86569,0.259707,1
+16,Wetland: Estuarine Emergent,CONUS,AgShare,0.3,0.99346,0.298038,1
+16,Wetland: Palustrine Emergent,West,AgShare,0.3,1.19987,0.359961,1
+16,Wetland: Palustrine Emergent,Interior Plains,AgShare,0.3,0.96526,0.289578,1
+16,Wetland: Palustrine Emergent,Coastal Plains,AgShare,0.3,1.1475,0.34425,1
+16,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgShare,0.3,0.9896,0.29688,1
+16,Wetland: Estuarine Emergent,Pacific Northwest,PeakFoliage,2.7,0.93056,2.51251,1
+16,Wetland: Estuarine Emergent,California,PeakFoliage,2.7,0.82048,2.2153,1
+16,Wetland: Estuarine Emergent,Gulf and South Atlantic,PeakFoliage,2.7,1.08005,2.91614,1
+16,Wetland: Estuarine Emergent,Mid-Atlantic,PeakFoliage,2.7,0.8255,2.22885,1
+16,Wetland: Estuarine Emergent,Northeast,PeakFoliage,2.7,0.91227,2.46313,1
+16,Wetland: Estuarine Emergent,CONUS,PeakFoliage,2.7,0.98651,2.66358,1
+16,Wetland: Palustrine Emergent,West,PeakFoliage,1.5,0.95629,1.43444,1
+16,Wetland: Palustrine Emergent,Interior Plains,PeakFoliage,1.8,1.12166,2.01899,1
+16,Wetland: Palustrine Emergent,Coastal Plains,PeakFoliage,2.7,0.84546,2.28274,1
+16,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,PeakFoliage,2.2,1.05806,2.32773,1
+16,Wetland: Estuarine Emergent,Pacific Northwest,RootShoot,2.11,1.09811,2.31701,1
+16,Wetland: Estuarine Emergent,California,RootShoot,2.11,1.02058,2.15342,1
+16,Wetland: Estuarine Emergent,Gulf and South Atlantic,RootShoot,2.6,1.02121,2.65515,1
+16,Wetland: Estuarine Emergent,Mid-Atlantic,RootShoot,3,0.8373,2.5119,1
+16,Wetland: Estuarine Emergent,Northeast,RootShoot,4.5,1.20374,5.41683,1
+16,Wetland: Estuarine Emergent,CONUS,RootShoot,2.11,0.79848,1.68479,1
+16,Wetland: Palustrine Emergent,West,RootShoot,2.5,0.90609,2.26522,1
+16,Wetland: Palustrine Emergent,Interior Plains,RootShoot,2.5,1.01778,2.54445,1
+16,Wetland: Palustrine Emergent,Coastal Plains,RootShoot,2.6,1.09889,2.85711,1
+16,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,RootShoot,2.5,0.82565,2.06412,1
+16,Wetland: Estuarine Emergent,Pacific Northwest,AgLitter,1,0.79959,0.79959,1
+16,Wetland: Estuarine Emergent,California,AgLitter,1,0.97688,0.97688,1
+16,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgLitter,1,1.04252,1.04252,1
+16,Wetland: Estuarine Emergent,Mid-Atlantic,AgLitter,1,1.16035,1.16035,1
+16,Wetland: Estuarine Emergent,Northeast,AgLitter,1,0.92093,0.92093,1
+16,Wetland: Estuarine Emergent,CONUS,AgLitter,1,1.09899,1.09899,1
+16,Wetland: Palustrine Emergent,West,AgLitter,1,0.8287,0.8287,1
+16,Wetland: Palustrine Emergent,Interior Plains,AgLitter,1,0.94251,0.94251,1
+16,Wetland: Palustrine Emergent,Coastal Plains,AgLitter,1,1.1369,1.1369,1
+16,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgLitter,1,1.12247,1.12247,1
+16,Wetland: Estuarine Emergent,Pacific Northwest,BgLitter,2,0.93774,1.87548,1
+16,Wetland: Estuarine Emergent,California,BgLitter,2,1.1421,2.2842,1
+16,Wetland: Estuarine Emergent,Gulf and South Atlantic,BgLitter,2,0.88535,1.7707,1
+16,Wetland: Estuarine Emergent,Mid-Atlantic,BgLitter,2,1.03536,2.07072,1
+16,Wetland: Estuarine Emergent,Northeast,BgLitter,2,0.93192,1.86384,1
+16,Wetland: Estuarine Emergent,CONUS,BgLitter,2,1.03116,2.06232,1
+16,Wetland: Palustrine Emergent,West,BgLitter,2,1.17315,2.3463,1
+16,Wetland: Palustrine Emergent,Interior Plains,BgLitter,2,0.86067,1.72134,1
+16,Wetland: Palustrine Emergent,Coastal Plains,BgLitter,2,1.02373,2.04746,1
+16,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,BgLitter,2,0.97617,1.95234,1
+16,Wetland: Estuarine Emergent,Pacific Northwest,Soil0to100,263,1.077,283.251,1
+16,Wetland: Estuarine Emergent,California,Soil0to100,227,0.77133,175.092,1
+16,Wetland: Estuarine Emergent,Gulf and South Atlantic,Soil0to100,270,0.90599,244.617,1
+16,Wetland: Estuarine Emergent,Mid-Atlantic,Soil0to100,320,1.04814,335.405,1
+16,Wetland: Estuarine Emergent,Northeast,Soil0to100,270,0.81955,221.278,1
+16,Wetland: Estuarine Emergent,CONUS,Soil0to100,270,0.98637,266.32,1
+16,Wetland: Palustrine Emergent,West,Soil0to100,194,0.83105,161.224,1
+16,Wetland: Palustrine Emergent,Interior Plains,Soil0to100,176,0.85301,150.13,1
+16,Wetland: Palustrine Emergent,Coastal Plains,Soil0to100,178,1.0476,186.473,1
+16,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Soil0to100,430,1.01754,437.542,1
+16,Wetland: Estuarine Emergent,Pacific Northwest,Burial,1.1,0.81709,0.898799,1
+16,Wetland: Estuarine Emergent,California,Burial,1.04,1.01936,1.06013,1
+16,Wetland: Estuarine Emergent,Gulf and South Atlantic,Burial,1.62,0.91774,1.48674,1
+16,Wetland: Estuarine Emergent,Mid-Atlantic,Burial,1.62,1.16195,1.88236,1
+16,Wetland: Estuarine Emergent,Northeast,Burial,1.62,1.00289,1.62468,1
+16,Wetland: Estuarine Emergent,CONUS,Burial,1.62,1.15896,1.87752,1
+16,Wetland: Palustrine Emergent,West,Burial,0.5,0.8478,0.4239,1
+16,Wetland: Palustrine Emergent,Interior Plains,Burial,0.5,0.93641,0.468205,1
+16,Wetland: Palustrine Emergent,Coastal Plains,Burial,1,0.83957,0.83957,1
+16,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Burial,1,1.17226,1.17226,1
+17,Wetland: Estuarine Emergent,Pacific Northwest,NPP,5,1.0718,5.359,1
+17,Wetland: Estuarine Emergent,California,NPP,6,0.93312,5.59872,1
+17,Wetland: Estuarine Emergent,Gulf and South Atlantic,NPP,8,0.8999,7.1992,1
+17,Wetland: Estuarine Emergent,Mid-Atlantic,NPP,8,1.07565,8.6052,1
+17,Wetland: Estuarine Emergent,Northeast,NPP,7,1.05296,7.37072,1
+17,Wetland: Estuarine Emergent,CONUS,NPP,7,1.10102,7.70714,1
+17,Wetland: Palustrine Emergent,West,NPP,4,0.97327,3.89308,1
+17,Wetland: Palustrine Emergent,Interior Plains,NPP,5,0.91317,4.56585,1
+17,Wetland: Palustrine Emergent,Coastal Plains,NPP,7,0.94555,6.61885,1
+17,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,NPP,6,0.87562,5.25372,1
+17,Wetland: Estuarine Emergent,Pacific Northwest,AgShare,0.3,0.89335,0.268005,1
+17,Wetland: Estuarine Emergent,California,AgShare,0.3,1.0321,0.30963,1
+17,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgShare,0.25,0.77254,0.193135,1
+17,Wetland: Estuarine Emergent,Mid-Atlantic,AgShare,0.3,1.20926,0.362778,1
+17,Wetland: Estuarine Emergent,Northeast,AgShare,0.3,1.00471,0.301413,1
+17,Wetland: Estuarine Emergent,CONUS,AgShare,0.3,1.09162,0.327486,1
+17,Wetland: Palustrine Emergent,West,AgShare,0.3,0.86779,0.260337,1
+17,Wetland: Palustrine Emergent,Interior Plains,AgShare,0.3,0.84526,0.253578,1
+17,Wetland: Palustrine Emergent,Coastal Plains,AgShare,0.3,0.93251,0.279753,1
+17,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgShare,0.3,1.04427,0.313281,1
+17,Wetland: Estuarine Emergent,Pacific Northwest,PeakFoliage,2.7,0.94164,2.54243,1
+17,Wetland: Estuarine Emergent,California,PeakFoliage,2.7,0.83801,2.26263,1
+17,Wetland: Estuarine Emergent,Gulf and South Atlantic,PeakFoliage,2.7,1.05524,2.84915,1
+17,Wetland: Estuarine Emergent,Mid-Atlantic,PeakFoliage,2.7,1.21103,3.26978,1
+17,Wetland: Estuarine Emergent,Northeast,PeakFoliage,2.7,1.07041,2.89011,1
+17,Wetland: Estuarine Emergent,CONUS,PeakFoliage,2.7,1.10623,2.98682,1
+17,Wetland: Palustrine Emergent,West,PeakFoliage,1.5,1.05257,1.57886,1
+17,Wetland: Palustrine Emergent,Interior Plains,PeakFoliage,1.8,1.16633,2.09939,1
+17,Wetland: Palustrine Emergent,Coastal Plains,PeakFoliage,2.7,1.03044,2.78219,1
+17,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,PeakFoliage,2.2,1.07556,2.36623,1
+17,Wetland: Estuarine Emergent,Pacific Northwest,RootShoot,2.11,1.00842,2.12777,1
+17,Wetland: Estuarine Emergent,California,RootShoot,2.11,0.9585,2.02243,1
+17,Wetland: Estuarine Emergent,Gulf and South Atlantic,RootShoot,2.6,1.23829,3.21955,1
+17,Wetland: Estuarine Emergent,Mid-Atlantic,RootShoot,3,1.01899,3.05697,1
+17,Wetland: Estuarine Emergent,Northeast,RootShoot,4.5,1.06216,4.77972,1
+17,Wetland: Estuarine Emergent,CONUS,RootShoot,2.11,1.01726,2.14642,1
+17,Wetland: Palustrine Emergent,West,RootShoot,2.5,1.07621,2.69052,1
+17,Wetland: Palustrine Emergent,Interior Plains,RootShoot,2.5,1.16525,2.91312,1
+17,Wetland: Palustrine Emergent,Coastal Plains,RootShoot,2.6,1.14835,2.98571,1
+17,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,RootShoot,2.5,0.89311,2.23277,1
+17,Wetland: Estuarine Emergent,Pacific Northwest,AgLitter,1,0.99627,0.99627,1
+17,Wetland: Estuarine Emergent,California,AgLitter,1,1.04345,1.04345,1
+17,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgLitter,1,1.15356,1.15356,1
+17,Wetland: Estuarine Emergent,Mid-Atlantic,AgLitter,1,0.99497,0.99497,1
+17,Wetland: Estuarine Emergent,Northeast,AgLitter,1,1.13091,1.13091,1
+17,Wetland: Estuarine Emergent,CONUS,AgLitter,1,0.78506,0.78506,1
+17,Wetland: Palustrine Emergent,West,AgLitter,1,1.04808,1.04808,1
+17,Wetland: Palustrine Emergent,Interior Plains,AgLitter,1,0.92102,0.92102,1
+17,Wetland: Palustrine Emergent,Coastal Plains,AgLitter,1,1.14465,1.14465,1
+17,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgLitter,1,1.20361,1.20361,1
+17,Wetland: Estuarine Emergent,Pacific Northwest,BgLitter,2,0.94758,1.89516,1
+17,Wetland: Estuarine Emergent,California,BgLitter,2,0.83098,1.66196,1
+17,Wetland: Estuarine Emergent,Gulf and South Atlantic,BgLitter,2,0.99938,1.99876,1
+17,Wetland: Estuarine Emergent,Mid-Atlantic,BgLitter,2,0.81142,1.62284,1
+17,Wetland: Estuarine Emergent,Northeast,BgLitter,2,1.20705,2.4141,1
+17,Wetland: Estuarine Emergent,CONUS,BgLitter,2,1.11261,2.22522,1
+17,Wetland: Palustrine Emergent,West,BgLitter,2,1.19622,2.39244,1
+17,Wetland: Palustrine Emergent,Interior Plains,BgLitter,2,1.13898,2.27796,1
+17,Wetland: Palustrine Emergent,Coastal Plains,BgLitter,2,1.04813,2.09626,1
+17,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,BgLitter,2,0.90811,1.81622,1
+17,Wetland: Estuarine Emergent,Pacific Northwest,Soil0to100,263,0.86708,228.042,1
+17,Wetland: Estuarine Emergent,California,Soil0to100,227,1.00268,227.608,1
+17,Wetland: Estuarine Emergent,Gulf and South Atlantic,Soil0to100,270,0.99621,268.977,1
+17,Wetland: Estuarine Emergent,Mid-Atlantic,Soil0to100,320,0.82833,265.066,1
+17,Wetland: Estuarine Emergent,Northeast,Soil0to100,270,1.28061,345.765,1
+17,Wetland: Estuarine Emergent,CONUS,Soil0to100,270,1.12687,304.255,1
+17,Wetland: Palustrine Emergent,West,Soil0to100,194,1.00131,194.254,1
+17,Wetland: Palustrine Emergent,Interior Plains,Soil0to100,176,1.00147,176.259,1
+17,Wetland: Palustrine Emergent,Coastal Plains,Soil0to100,178,0.89598,159.484,1
+17,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Soil0to100,430,1.03332,444.328,1
+17,Wetland: Estuarine Emergent,Pacific Northwest,Burial,1.1,0.7973,0.87703,1
+17,Wetland: Estuarine Emergent,California,Burial,1.04,0.97683,1.0159,1
+17,Wetland: Estuarine Emergent,Gulf and South Atlantic,Burial,1.62,0.99351,1.60949,1
+17,Wetland: Estuarine Emergent,Mid-Atlantic,Burial,1.62,1.05258,1.70518,1
+17,Wetland: Estuarine Emergent,Northeast,Burial,1.62,1.07311,1.73844,1
+17,Wetland: Estuarine Emergent,CONUS,Burial,1.62,0.96555,1.56419,1
+17,Wetland: Palustrine Emergent,West,Burial,0.5,0.90756,0.45378,1
+17,Wetland: Palustrine Emergent,Interior Plains,Burial,0.5,0.89971,0.449855,1
+17,Wetland: Palustrine Emergent,Coastal Plains,Burial,1,0.7849,0.7849,1
+17,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Burial,1,1.00794,1.00794,1
+18,Wetland: Estuarine Emergent,Pacific Northwest,NPP,5,1.05794,5.2897,1
+18,Wetland: Estuarine Emergent,California,NPP,6,1.17982,7.07892,1
+18,Wetland: Estuarine Emergent,Gulf and South Atlantic,NPP,8,1.09504,8.76032,1
+18,Wetland: Estuarine Emergent,Mid-Atlantic,NPP,8,1.09454,8.75632,1
+18,Wetland: Estuarine Emergent,Northeast,NPP,7,1.1664,8.1648,1
+18,Wetland: Estuarine Emergent,CONUS,NPP,7,1.1599,8.1193,1
+18,Wetland: Palustrine Emergent,West,NPP,4,1.07989,4.31956,1
+18,Wetland: Palustrine Emergent,Interior Plains,NPP,5,0.99247,4.96235,1
+18,Wetland: Palustrine Emergent,Coastal Plains,NPP,7,1.08766,7.61362,1
+18,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,NPP,6,1.10166,6.60996,1
+18,Wetland: Estuarine Emergent,Pacific Northwest,AgShare,0.3,1.05104,0.315312,1
+18,Wetland: Estuarine Emergent,California,AgShare,0.3,0.94768,0.284304,1
+18,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgShare,0.25,1.0397,0.259925,1
+18,Wetland: Estuarine Emergent,Mid-Atlantic,AgShare,0.3,1.14687,0.344061,1
+18,Wetland: Estuarine Emergent,Northeast,AgShare,0.3,1.12903,0.338709,1
+18,Wetland: Estuarine Emergent,CONUS,AgShare,0.3,1.18962,0.356886,1
+18,Wetland: Palustrine Emergent,West,AgShare,0.3,1.05202,0.315606,1
+18,Wetland: Palustrine Emergent,Interior Plains,AgShare,0.3,1.00797,0.302391,1
+18,Wetland: Palustrine Emergent,Coastal Plains,AgShare,0.3,1.02995,0.308985,1
+18,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgShare,0.3,1.099,0.3297,1
+18,Wetland: Estuarine Emergent,Pacific Northwest,PeakFoliage,2.7,0.92623,2.50082,1
+18,Wetland: Estuarine Emergent,California,PeakFoliage,2.7,0.85509,2.30874,1
+18,Wetland: Estuarine Emergent,Gulf and South Atlantic,PeakFoliage,2.7,0.87109,2.35194,1
+18,Wetland: Estuarine Emergent,Mid-Atlantic,PeakFoliage,2.7,1.10848,2.9929,1
+18,Wetland: Estuarine Emergent,Northeast,PeakFoliage,2.7,0.97957,2.64484,1
+18,Wetland: Estuarine Emergent,CONUS,PeakFoliage,2.7,0.96208,2.59762,1
+18,Wetland: Palustrine Emergent,West,PeakFoliage,1.5,1.01888,1.52832,1
+18,Wetland: Palustrine Emergent,Interior Plains,PeakFoliage,1.8,1.20549,2.16988,1
+18,Wetland: Palustrine Emergent,Coastal Plains,PeakFoliage,2.7,0.95738,2.58493,1
+18,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,PeakFoliage,2.2,0.98756,2.17263,1
+18,Wetland: Estuarine Emergent,Pacific Northwest,RootShoot,2.11,0.96845,2.04343,1
+18,Wetland: Estuarine Emergent,California,RootShoot,2.11,0.92178,1.94496,1
+18,Wetland: Estuarine Emergent,Gulf and South Atlantic,RootShoot,2.6,1.00251,2.60653,1
+18,Wetland: Estuarine Emergent,Mid-Atlantic,RootShoot,3,0.8258,2.4774,1
+18,Wetland: Estuarine Emergent,Northeast,RootShoot,4.5,0.96849,4.3582,1
+18,Wetland: Estuarine Emergent,CONUS,RootShoot,2.11,1.08733,2.29427,1
+18,Wetland: Palustrine Emergent,West,RootShoot,2.5,1.00228,2.5057,1
+18,Wetland: Palustrine Emergent,Interior Plains,RootShoot,2.5,0.81497,2.03742,1
+18,Wetland: Palustrine Emergent,Coastal Plains,RootShoot,2.6,1.0907,2.83582,1
+18,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,RootShoot,2.5,1.11385,2.78462,1
+18,Wetland: Estuarine Emergent,Pacific Northwest,AgLitter,1,0.93057,0.93057,1
+18,Wetland: Estuarine Emergent,California,AgLitter,1,0.95593,0.95593,1
+18,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgLitter,1,1.17302,1.17302,1
+18,Wetland: Estuarine Emergent,Mid-Atlantic,AgLitter,1,1.11965,1.11965,1
+18,Wetland: Estuarine Emergent,Northeast,AgLitter,1,1.11938,1.11938,1
+18,Wetland: Estuarine Emergent,CONUS,AgLitter,1,0.88504,0.88504,1
+18,Wetland: Palustrine Emergent,West,AgLitter,1,0.97118,0.97118,1
+18,Wetland: Palustrine Emergent,Interior Plains,AgLitter,1,0.85932,0.85932,1
+18,Wetland: Palustrine Emergent,Coastal Plains,AgLitter,1,1.14556,1.14556,1
+18,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgLitter,1,1.20215,1.20215,1
+18,Wetland: Estuarine Emergent,Pacific Northwest,BgLitter,2,0.78414,1.56828,1
+18,Wetland: Estuarine Emergent,California,BgLitter,2,1.06921,2.13842,1
+18,Wetland: Estuarine Emergent,Gulf and South Atlantic,BgLitter,2,0.87862,1.75724,1
+18,Wetland: Estuarine Emergent,Mid-Atlantic,BgLitter,2,0.95501,1.91002,1
+18,Wetland: Estuarine Emergent,Northeast,BgLitter,2,1.0699,2.1398,1
+18,Wetland: Estuarine Emergent,CONUS,BgLitter,2,1.2194,2.4388,1
+18,Wetland: Palustrine Emergent,West,BgLitter,2,1.11321,2.22642,1
+18,Wetland: Palustrine Emergent,Interior Plains,BgLitter,2,0.98079,1.96158,1
+18,Wetland: Palustrine Emergent,Coastal Plains,BgLitter,2,1.03253,2.06506,1
+18,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,BgLitter,2,1.0967,2.1934,1
+18,Wetland: Estuarine Emergent,Pacific Northwest,Soil0to100,263,1.17048,307.836,1
+18,Wetland: Estuarine Emergent,California,Soil0to100,227,0.88379,200.62,1
+18,Wetland: Estuarine Emergent,Gulf and South Atlantic,Soil0to100,270,0.93776,253.195,1
+18,Wetland: Estuarine Emergent,Mid-Atlantic,Soil0to100,320,0.84975,271.92,1
+18,Wetland: Estuarine Emergent,Northeast,Soil0to100,270,0.88403,238.688,1
+18,Wetland: Estuarine Emergent,CONUS,Soil0to100,270,0.81057,218.854,1
+18,Wetland: Palustrine Emergent,West,Soil0to100,194,1.05876,205.399,1
+18,Wetland: Palustrine Emergent,Interior Plains,Soil0to100,176,1.12977,198.84,1
+18,Wetland: Palustrine Emergent,Coastal Plains,Soil0to100,178,0.78059,138.945,1
+18,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Soil0to100,430,1.01501,436.454,1
+18,Wetland: Estuarine Emergent,Pacific Northwest,Burial,1.1,0.93625,1.02988,1
+18,Wetland: Estuarine Emergent,California,Burial,1.04,0.94621,0.984058,1
+18,Wetland: Estuarine Emergent,Gulf and South Atlantic,Burial,1.62,0.91124,1.47621,1
+18,Wetland: Estuarine Emergent,Mid-Atlantic,Burial,1.62,1.08373,1.75564,1
+18,Wetland: Estuarine Emergent,Northeast,Burial,1.62,1.14668,1.85762,1
+18,Wetland: Estuarine Emergent,CONUS,Burial,1.62,0.77725,1.25915,1
+18,Wetland: Palustrine Emergent,West,Burial,0.5,1.05834,0.52917,1
+18,Wetland: Palustrine Emergent,Interior Plains,Burial,0.5,0.91187,0.455935,1
+18,Wetland: Palustrine Emergent,Coastal Plains,Burial,1,0.94227,0.94227,1
+18,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Burial,1,0.97902,0.97902,1
+19,Wetland: Estuarine Emergent,Pacific Northwest,NPP,5,0.8627,4.3135,1
+19,Wetland: Estuarine Emergent,California,NPP,6,0.80043,4.80258,1
+19,Wetland: Estuarine Emergent,Gulf and South Atlantic,NPP,8,0.80447,6.43576,1
+19,Wetland: Estuarine Emergent,Mid-Atlantic,NPP,8,1.19266,9.54128,1
+19,Wetland: Estuarine Emergent,Northeast,NPP,7,0.9759,6.8313,1
+19,Wetland: Estuarine Emergent,CONUS,NPP,7,1.05941,7.41587,1
+19,Wetland: Palustrine Emergent,West,NPP,4,1.09609,4.38436,1
+19,Wetland: Palustrine Emergent,Interior Plains,NPP,5,0.83024,4.1512,1
+19,Wetland: Palustrine Emergent,Coastal Plains,NPP,7,1.00413,7.02891,1
+19,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,NPP,6,0.90582,5.43492,1
+19,Wetland: Estuarine Emergent,Pacific Northwest,AgShare,0.3,0.93334,0.280002,1
+19,Wetland: Estuarine Emergent,California,AgShare,0.3,1.04348,0.313044,1
+19,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgShare,0.25,0.92756,0.23189,1
+19,Wetland: Estuarine Emergent,Mid-Atlantic,AgShare,0.3,0.939,0.2817,1
+19,Wetland: Estuarine Emergent,Northeast,AgShare,0.3,0.88221,0.264663,1
+19,Wetland: Estuarine Emergent,CONUS,AgShare,0.3,1.05859,0.317577,1
+19,Wetland: Palustrine Emergent,West,AgShare,0.3,0.86251,0.258753,1
+19,Wetland: Palustrine Emergent,Interior Plains,AgShare,0.3,1.04882,0.314646,1
+19,Wetland: Palustrine Emergent,Coastal Plains,AgShare,0.3,0.97469,0.292407,1
+19,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgShare,0.3,0.81512,0.244536,1
+19,Wetland: Estuarine Emergent,Pacific Northwest,PeakFoliage,2.7,0.78405,2.11694,1
+19,Wetland: Estuarine Emergent,California,PeakFoliage,2.7,0.9949,2.68623,1
+19,Wetland: Estuarine Emergent,Gulf and South Atlantic,PeakFoliage,2.7,0.9491,2.56257,1
+19,Wetland: Estuarine Emergent,Mid-Atlantic,PeakFoliage,2.7,0.89003,2.40308,1
+19,Wetland: Estuarine Emergent,Northeast,PeakFoliage,2.7,1.04303,2.81618,1
+19,Wetland: Estuarine Emergent,CONUS,PeakFoliage,2.7,0.86986,2.34862,1
+19,Wetland: Palustrine Emergent,West,PeakFoliage,1.5,1.2478,1.8717,1
+19,Wetland: Palustrine Emergent,Interior Plains,PeakFoliage,1.8,1.12408,2.02334,1
+19,Wetland: Palustrine Emergent,Coastal Plains,PeakFoliage,2.7,1.08027,2.91673,1
+19,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,PeakFoliage,2.2,0.94322,2.07508,1
+19,Wetland: Estuarine Emergent,Pacific Northwest,RootShoot,2.11,0.96255,2.03098,1
+19,Wetland: Estuarine Emergent,California,RootShoot,2.11,1.17796,2.4855,1
+19,Wetland: Estuarine Emergent,Gulf and South Atlantic,RootShoot,2.6,1.10261,2.86679,1
+19,Wetland: Estuarine Emergent,Mid-Atlantic,RootShoot,3,0.96597,2.89791,1
+19,Wetland: Estuarine Emergent,Northeast,RootShoot,4.5,0.91852,4.13334,1
+19,Wetland: Estuarine Emergent,CONUS,RootShoot,2.11,0.8278,1.74666,1
+19,Wetland: Palustrine Emergent,West,RootShoot,2.5,1.05167,2.62918,1
+19,Wetland: Palustrine Emergent,Interior Plains,RootShoot,2.5,1.1339,2.83475,1
+19,Wetland: Palustrine Emergent,Coastal Plains,RootShoot,2.6,1.12159,2.91613,1
+19,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,RootShoot,2.5,1.16939,2.92348,1
+19,Wetland: Estuarine Emergent,Pacific Northwest,AgLitter,1,1.09835,1.09835,1
+19,Wetland: Estuarine Emergent,California,AgLitter,1,0.99268,0.99268,1
+19,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgLitter,1,0.92248,0.92248,1
+19,Wetland: Estuarine Emergent,Mid-Atlantic,AgLitter,1,1.07632,1.07632,1
+19,Wetland: Estuarine Emergent,Northeast,AgLitter,1,1.04407,1.04407,1
+19,Wetland: Estuarine Emergent,CONUS,AgLitter,1,1.18381,1.18381,1
+19,Wetland: Palustrine Emergent,West,AgLitter,1,1.05843,1.05843,1
+19,Wetland: Palustrine Emergent,Interior Plains,AgLitter,1,0.92006,0.92006,1
+19,Wetland: Palustrine Emergent,Coastal Plains,AgLitter,1,0.99853,0.99853,1
+19,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgLitter,1,1.00992,1.00992,1
+19,Wetland: Estuarine Emergent,Pacific Northwest,BgLitter,2,1.02265,2.0453,1
+19,Wetland: Estuarine Emergent,California,BgLitter,2,1.00286,2.00572,1
+19,Wetland: Estuarine Emergent,Gulf and South Atlantic,BgLitter,2,0.82864,1.65728,1
+19,Wetland: Estuarine Emergent,Mid-Atlantic,BgLitter,2,1.10718,2.21436,1
+19,Wetland: Estuarine Emergent,Northeast,BgLitter,2,1.04775,2.0955,1
+19,Wetland: Estuarine Emergent,CONUS,BgLitter,2,0.94174,1.88348,1
+19,Wetland: Palustrine Emergent,West,BgLitter,2,0.99686,1.99372,1
+19,Wetland: Palustrine Emergent,Interior Plains,BgLitter,2,0.79652,1.59304,1
+19,Wetland: Palustrine Emergent,Coastal Plains,BgLitter,2,1.09517,2.19034,1
+19,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,BgLitter,2,1.23514,2.47028,1
+19,Wetland: Estuarine Emergent,Pacific Northwest,Soil0to100,263,0.93868,246.873,1
+19,Wetland: Estuarine Emergent,California,Soil0to100,227,0.75621,171.66,1
+19,Wetland: Estuarine Emergent,Gulf and South Atlantic,Soil0to100,270,1.01174,273.17,1
+19,Wetland: Estuarine Emergent,Mid-Atlantic,Soil0to100,320,1.08951,348.643,1
+19,Wetland: Estuarine Emergent,Northeast,Soil0to100,270,1.06557,287.704,1
+19,Wetland: Estuarine Emergent,CONUS,Soil0to100,270,1.14557,309.304,1
+19,Wetland: Palustrine Emergent,West,Soil0to100,194,0.99916,193.837,1
+19,Wetland: Palustrine Emergent,Interior Plains,Soil0to100,176,1.0606,186.666,1
+19,Wetland: Palustrine Emergent,Coastal Plains,Soil0to100,178,0.8993,160.075,1
+19,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Soil0to100,430,1.10833,476.582,1
+19,Wetland: Estuarine Emergent,Pacific Northwest,Burial,1.1,0.947,1.0417,1
+19,Wetland: Estuarine Emergent,California,Burial,1.04,1.00193,1.04201,1
+19,Wetland: Estuarine Emergent,Gulf and South Atlantic,Burial,1.62,1.07078,1.73466,1
+19,Wetland: Estuarine Emergent,Mid-Atlantic,Burial,1.62,1.01593,1.64581,1
+19,Wetland: Estuarine Emergent,Northeast,Burial,1.62,0.86559,1.40226,1
+19,Wetland: Estuarine Emergent,CONUS,Burial,1.62,0.9942,1.6106,1
+19,Wetland: Palustrine Emergent,West,Burial,0.5,0.91902,0.45951,1
+19,Wetland: Palustrine Emergent,Interior Plains,Burial,0.5,1.03405,0.517025,1
+19,Wetland: Palustrine Emergent,Coastal Plains,Burial,1,0.84132,0.84132,1
+19,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Burial,1,1.01678,1.01678,1
+20,Wetland: Estuarine Emergent,Pacific Northwest,NPP,5,0.847,4.235,1
+20,Wetland: Estuarine Emergent,California,NPP,6,0.81647,4.89882,1
+20,Wetland: Estuarine Emergent,Gulf and South Atlantic,NPP,8,1.02326,8.18608,1
+20,Wetland: Estuarine Emergent,Mid-Atlantic,NPP,8,0.96096,7.68768,1
+20,Wetland: Estuarine Emergent,Northeast,NPP,7,1.05874,7.41118,1
+20,Wetland: Estuarine Emergent,CONUS,NPP,7,0.86012,6.02084,1
+20,Wetland: Palustrine Emergent,West,NPP,4,1.03378,4.13512,1
+20,Wetland: Palustrine Emergent,Interior Plains,NPP,5,1.26918,6.3459,1
+20,Wetland: Palustrine Emergent,Coastal Plains,NPP,7,1.10829,7.75803,1
+20,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,NPP,6,1.05092,6.30552,1
+20,Wetland: Estuarine Emergent,Pacific Northwest,AgShare,0.3,0.77479,0.232437,1
+20,Wetland: Estuarine Emergent,California,AgShare,0.3,0.83256,0.249768,1
+20,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgShare,0.25,1.1076,0.2769,1
+20,Wetland: Estuarine Emergent,Mid-Atlantic,AgShare,0.3,0.88188,0.264564,1
+20,Wetland: Estuarine Emergent,Northeast,AgShare,0.3,1.06332,0.318996,1
+20,Wetland: Estuarine Emergent,CONUS,AgShare,0.3,0.84937,0.254811,1
+20,Wetland: Palustrine Emergent,West,AgShare,0.3,0.83329,0.249987,1
+20,Wetland: Palustrine Emergent,Interior Plains,AgShare,0.3,1.13364,0.340092,1
+20,Wetland: Palustrine Emergent,Coastal Plains,AgShare,0.3,1.1947,0.35841,1
+20,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgShare,0.3,1.03916,0.311748,1
+20,Wetland: Estuarine Emergent,Pacific Northwest,PeakFoliage,2.7,1.01888,2.75098,1
+20,Wetland: Estuarine Emergent,California,PeakFoliage,2.7,1.05393,2.84561,1
+20,Wetland: Estuarine Emergent,Gulf and South Atlantic,PeakFoliage,2.7,0.99638,2.69023,1
+20,Wetland: Estuarine Emergent,Mid-Atlantic,PeakFoliage,2.7,1.03046,2.78224,1
+20,Wetland: Estuarine Emergent,Northeast,PeakFoliage,2.7,0.76973,2.07827,1
+20,Wetland: Estuarine Emergent,CONUS,PeakFoliage,2.7,0.77362,2.08877,1
+20,Wetland: Palustrine Emergent,West,PeakFoliage,1.5,0.99276,1.48914,1
+20,Wetland: Palustrine Emergent,Interior Plains,PeakFoliage,1.8,1.02942,1.85296,1
+20,Wetland: Palustrine Emergent,Coastal Plains,PeakFoliage,2.7,1.00441,2.71191,1
+20,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,PeakFoliage,2.2,1.03733,2.28213,1
+20,Wetland: Estuarine Emergent,Pacific Northwest,RootShoot,2.11,1.10099,2.32309,1
+20,Wetland: Estuarine Emergent,California,RootShoot,2.11,0.93237,1.9673,1
+20,Wetland: Estuarine Emergent,Gulf and South Atlantic,RootShoot,2.6,1.00167,2.60434,1
+20,Wetland: Estuarine Emergent,Mid-Atlantic,RootShoot,3,0.86873,2.60619,1
+20,Wetland: Estuarine Emergent,Northeast,RootShoot,4.5,1.07963,4.85834,1
+20,Wetland: Estuarine Emergent,CONUS,RootShoot,2.11,1.09132,2.30269,1
+20,Wetland: Palustrine Emergent,West,RootShoot,2.5,0.81826,2.04565,1
+20,Wetland: Palustrine Emergent,Interior Plains,RootShoot,2.5,0.90795,2.26988,1
+20,Wetland: Palustrine Emergent,Coastal Plains,RootShoot,2.6,1.04592,2.71939,1
+20,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,RootShoot,2.5,1.1631,2.90775,1
+20,Wetland: Estuarine Emergent,Pacific Northwest,AgLitter,1,0.98807,0.98807,1
+20,Wetland: Estuarine Emergent,California,AgLitter,1,0.87088,0.87088,1
+20,Wetland: Estuarine Emergent,Gulf and South Atlantic,AgLitter,1,1.00256,1.00256,1
+20,Wetland: Estuarine Emergent,Mid-Atlantic,AgLitter,1,1.11037,1.11037,1
+20,Wetland: Estuarine Emergent,Northeast,AgLitter,1,1.03841,1.03841,1
+20,Wetland: Estuarine Emergent,CONUS,AgLitter,1,0.80838,0.80838,1
+20,Wetland: Palustrine Emergent,West,AgLitter,1,1.17827,1.17827,1
+20,Wetland: Palustrine Emergent,Interior Plains,AgLitter,1,0.87028,0.87028,1
+20,Wetland: Palustrine Emergent,Coastal Plains,AgLitter,1,1.0717,1.0717,1
+20,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,AgLitter,1,0.75046,0.75046,1
+20,Wetland: Estuarine Emergent,Pacific Northwest,BgLitter,2,0.94521,1.89042,1
+20,Wetland: Estuarine Emergent,California,BgLitter,2,1.0337,2.0674,1
+20,Wetland: Estuarine Emergent,Gulf and South Atlantic,BgLitter,2,1.12847,2.25694,1
+20,Wetland: Estuarine Emergent,Mid-Atlantic,BgLitter,2,1.1572,2.3144,1
+20,Wetland: Estuarine Emergent,Northeast,BgLitter,2,0.97942,1.95884,1
+20,Wetland: Estuarine Emergent,CONUS,BgLitter,2,0.98698,1.97396,1
+20,Wetland: Palustrine Emergent,West,BgLitter,2,0.82818,1.65636,1
+20,Wetland: Palustrine Emergent,Interior Plains,BgLitter,2,0.87277,1.74554,1
+20,Wetland: Palustrine Emergent,Coastal Plains,BgLitter,2,1.0742,2.1484,1
+20,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,BgLitter,2,1.16141,2.32282,1
+20,Wetland: Estuarine Emergent,Pacific Northwest,Soil0to100,263,0.91003,239.338,1
+20,Wetland: Estuarine Emergent,California,Soil0to100,227,0.82728,187.793,1
+20,Wetland: Estuarine Emergent,Gulf and South Atlantic,Soil0to100,270,1.07036,288.997,1
+20,Wetland: Estuarine Emergent,Mid-Atlantic,Soil0to100,320,0.93372,298.79,1
+20,Wetland: Estuarine Emergent,Northeast,Soil0to100,270,0.9069,244.863,1
+20,Wetland: Estuarine Emergent,CONUS,Soil0to100,270,1.14863,310.13,1
+20,Wetland: Palustrine Emergent,West,Soil0to100,194,0.97732,189.6,1
+20,Wetland: Palustrine Emergent,Interior Plains,Soil0to100,176,0.88803,156.293,1
+20,Wetland: Palustrine Emergent,Coastal Plains,Soil0to100,178,0.87834,156.345,1
+20,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Soil0to100,430,1.11492,479.416,1
+20,Wetland: Estuarine Emergent,Pacific Northwest,Burial,1.1,0.84426,0.928686,1
+20,Wetland: Estuarine Emergent,California,Burial,1.04,0.88032,0.915533,1
+20,Wetland: Estuarine Emergent,Gulf and South Atlantic,Burial,1.62,1.02554,1.66137,1
+20,Wetland: Estuarine Emergent,Mid-Atlantic,Burial,1.62,1.15992,1.87907,1
+20,Wetland: Estuarine Emergent,Northeast,Burial,1.62,1.08653,1.76018,1
+20,Wetland: Estuarine Emergent,CONUS,Burial,1.62,0.94885,1.53714,1
+20,Wetland: Palustrine Emergent,West,Burial,0.5,0.99671,0.498355,1
+20,Wetland: Palustrine Emergent,Interior Plains,Burial,0.5,0.89433,0.447165,1
+20,Wetland: Palustrine Emergent,Coastal Plains,Burial,1,1.10949,1.10949,1
+20,Wetland: Palustrine Emergent,Eastern Mountains and Upper Midwest,Burial,1,1.03825,1.03825,1

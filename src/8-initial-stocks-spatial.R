@@ -251,6 +251,7 @@ nf_parts8 <- list(steady = list(tab = gs, cells = land & cname %in% unique(gs$St
                   sage = list(tab = sp, cells = land & cname %in% unique(sp$StateClassId), by_age = TRUE))
 dist_live8 <- NULL   # the live carbon of forest that starts disturbed, from a set of shrub tables (set below when there is any)
 ew <- lt("emergent-wetland.csv"); fill_class(ew, land & cname %in% unique(ew$StateClassId), FALSE, "emergent wetland")
+nf_parts8$emergent <- list(tab = ew, cells = land & cname %in% unique(ew$StateClassId), by_age = FALSE)
 # cropland and pasture by ecodivision (to-do 39 step 6): the steady state of stage 3's rates (tools/make_agriculture.R); soil the class
 # mean under the class (gNATSGO), as grass and shrub
 ag <- lt("agriculture.csv"); fill_class(ag, land & cname %in% unique(ag$StateClassId), FALSE, "agriculture")
@@ -727,7 +728,7 @@ if (!is.na(nit8)) {
   check(STAGE, "every draw in the run has a starting map of every stock type", nrow(it_rows8) == nit8 * nrow(st) && all(file.exists(it_rows8$RasterFileName)), sprintf("%d draws x %d stock types", nit8, nrow(st)))
   if (!is.na(rdraw8)) say("FIA draws in the run: %d sets of starting stock maps, one for each of iterations 1 to %d. Forest mean across draws (Mg C/ha): live %.0f to %.0f, dead organic matter %.0f to %.0f, soil %.0f to %.0f; all carbon %.2f to %.2f Tg C (the Build's own %.2f)",
       rdraw8, rdraw8, min(dsum$live), max(dsum$live), min(dsum$dom), max(dsum$dom), min(dsum$soil), max(dsum$soil), min(dsum$total), max(dsum$total), tot * 1e3)
-  if (!is.na(nfd8)) say("Non-forest draws in the run: iterations 1 to %d start their %d grassland and shrubland cells from the pools of draws 1 to %d%s: mean %.1f to %.1f Mg C/ha across draws (the Build's own %.1f); all carbon %.2f to %.2f Tg C (the Build's own %.2f)",
+  if (!is.na(nfd8)) say("Non-forest draws in the run: iterations 1 to %d start their %d grassland, shrubland and emergent wetland cells from the pools of draws 1 to %d%s: mean %.1f to %.1f Mg C/ha across draws (the Build's own %.1f); all carbon %.2f to %.2f Tg C (the Build's own %.2f)",
       nfd8, sum(nfc8), nfd8, if (is.null(dl0)) "" else sprintf(", and %d disturbed forest cells from their shrub live carbon", length(dl0$ix)), min(dsum$nf), max(dsum$nf), if (any(nfc8)) mean(rowSums(out[nfc8, , drop = FALSE])) else NA_real_,
       min(dsum$total), max(dsum$total), tot * 1e3) }
 # ST-Sim carries the last iteration's maps forward (it does not fall back to the rows with no iteration: a run of three iterations on

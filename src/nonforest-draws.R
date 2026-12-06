@@ -2,6 +2,8 @@
 # nonforest-draws.R - draws of the grassland and shrubland rates and starting pools, for rate draws in a run (uncertainty plan,
 # work package 5)
 # =============================================================================
+# (The emergent wetland classes have draws of the same kind, of their regional targets: tools/make_emergent_wetland.R --draws=N. The
+# one setting turns on both, and what is said of the grass and shrub tables below holds for them.)
 # The package holds, beside each grass and shrub table, the same table for draws 1 to N of its inputs (defaults/stockflow/draws/ and
 # defaults/initialstocks/draws/, a Draw column first; tools/make_grass_shrub.R --draws=N). A draw resamples the windows the
 # productivity and soil targets come from and changes each literature value by a factor from an assumed spread, then solves the
@@ -18,7 +20,19 @@ suppressPackageStartupMessages(library(data.table))
 # the text the .csv would (every column character but Draw), so a stage reads the same values either way.
 NF_DRAW_FILES <- c(rates = "stockflow/draws/nonforest-multipliers-grassland-shrubland.rds", growth = "stockflow/draws/nonforest-net-growth.rds",
                    steady = "initialstocks/draws/grassland-shrubland.rds", chaparral = "initialstocks/draws/chaparral.rds", sage = "initialstocks/draws/shrub-age.rds",
-                   values = "stockflow/draws/grass-shrub-drawn-values.csv")
+                   values = "stockflow/draws/grass-shrub-drawn-values.csv",
+                   # the emergent wetland classes (tools/make_emergent_wetland.R --draws=N): draws of the regional targets, fitted again
+                   wet_rates = "stockflow/draws/nonforest-multipliers-emergent-wetland.rds", wet_growth = "stockflow/draws/nonforest-net-growth-emergent-wetland.rds",
+                   emergent = "initialstocks/draws/emergent-wetland.rds", wet_values = "stockflow/draws/emergent-wetland-drawn-values.csv")
+# an emergent wetland's methane as the share f of what each belowground pool emits (co2 and ch4: the pools' CO2 and CH4 flow groups, in
+# the same order; budgets: StratumId, StateClassId, f), on a rate table g: each pool's CO2 and CH4 shares still add to its emission.
+# Stage 3 does this to the package's rows for a class whose target or cap the scenario sets, and to every draw's rows of that class
+nf_ch4_share <- function(g, budgets, co2, ch4) {
+  for (r in seq_len(nrow(budgets))) for (k in seq_along(co2)) {
+    ic <- which(g$StratumId == budgets$StratumId[r] & g$StateClassId == budgets$StateClassId[r] & g$FlowGroupId == co2[k]); ih <- which(g$StratumId == budgets$StratumId[r] & g$StateClassId == budgets$StateClassId[r] & g$FlowGroupId == ch4[k])
+    if (length(ic) != 1 || length(ih) != 1) next
+    e <- as.numeric(g$Value[ic]) + as.numeric(g$Value[ih]); h <- round(e * budgets$f[r], 8); set(g, ih, "Value", as.character(h)); set(g, ic, "Value", as.character(round(e - h, 10))) }
+  invisible(g) }
 
 # the number of non-forest draws in the run a Carbon Method row asks for: NA (none) or 1 to 100
 nf_draws_n <- function(opt) { v <- if (is.null(opt) || is.null(opt[["NonForestDraws"]]) || !length(opt[["NonForestDraws"]])) NA else opt[["NonForestDraws"]][1]

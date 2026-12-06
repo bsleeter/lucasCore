@@ -42,6 +42,16 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   full set of stock maps for each iteration. The Build's own curves, rates and maps stay the plots as sampled; an
   iteration past the last draw runs with them. The age map and the site productivity multipliers are the same in every
   iteration. It is also a member setting of an ensemble. User Guide section 3.5.
+- **Non-forest draws in the run cover the emergent wetlands too.** The package holds 20 draws of the estuarine and palustrine
+  emergent wetland tables, and the same *Non-forest draws in the run* number uses them. The regional targets those classes
+  are fitted to (productivity, aboveground share, peak foliage, root to shoot, the two litter pools, soil carbon to 1 m and
+  burial) are literature values without stated ranges, so a draw multiplies each by a factor with a 90% interval of plus or
+  minus 20%, one factor per class, region and target, and fits every ecodivision again: rates and steady-state pools
+  together. Where estuarine productivity comes from the USGS tidal marsh map, the map's value takes its region's factor.
+  Methane is not drawn: a draw keeps the package's methane share of the soil's emission, so Wetland Methane's own
+  uncertainty draws and the marsh salinity maps hold for every draw. Forested wetland burial and methane targets are not
+  drawn. `tools/make_emergent_wetland.R --draws=N`; `defaults/stockflow/draws/emergent-wetland-drawn-values.csv` lists the
+  drawn targets. User Guide section 3.7.
 - **Non-forest draws in the run: each iteration of a run uses its own draw of the grassland and shrubland rates.** Carbon
   Method has a new *Non-forest draws in the run* (1 to 100; blank = none). The package now holds 20 draws of its grassland
   and shrubland tables beside the tables themselves. A draw changes the two kinds of input those tables are made from and
@@ -126,6 +136,16 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   methane share. Stage records made before this change no longer match, as after any package update, so the next Build of a
   library runs every stage once. `src/resume.R`, `src/shared.R`, `tests/unit-resume.R`, `tests/unit-stage-columns.R` (each stage
   names exactly the columns it uses).
+
+### Fixed
+
+- **Wetland Methane's uncertainty draws wrote no factors in a library with a Barren class.** In Carbon Flows the step that
+  writes the barren cells' litter decay reused the name of the emergent wetland methane budgets, so the uncertainty draws
+  that follow found no region for any class and wrote no methane or CO2 factors for the palustrine emergent and forested
+  wetland classes: every iteration ran at the central targets. Estuarine marsh, whose factors Initial Stock Maps writes as
+  maps, was not affected. `src/3-carbon-flows.R`.
+- **Rerunning `tools/make_emergent_wetland.R` no longer puts 380 land-use event rows back** into the emergent wetland rates
+  from the legacy copy; a rerun now gives the package table exactly.
 
 ## 2.5.4 - 2026-12-04
 

@@ -590,10 +590,9 @@ source(pkg_file("src", "nonforest-solve.R"))
 wfit <- read_default("stockflow", "emergent-wetland-fit.csv")
 wb <- merge(wfit[, .(StratumId, StateClassId, Region, Bg = as.numeric(BelowgroundEmission), f0 = as.numeric(CH4Share))], wtg[!is.na(Region), .(StateClassId, Region, Target, Low, High, Source)], by = c("StateClassId", "Region"))
 wb[, f := ifelse(Source == "scenario" | f0 > wopt$MethaneCapShare, wetland_share(Target, Bg, wopt$MethaneCapShare), f0)]
-for (r in which(abs(wb$f - wb$f0) > 1e-12)) for (k in names(NF_CH4$ch4)) {
-  ic <- which(gs_m$StratumId == wb$StratumId[r] & gs_m$StateClassId == wb$StateClassId[r] & gs_m$FlowGroupId == paste(NF_CH4$co2[[k]], "[Type]")); ih <- which(gs_m$StratumId == wb$StratumId[r] & gs_m$StateClassId == wb$StateClassId[r] & gs_m$FlowGroupId == paste(NF_CH4$ch4[[k]], "[Type]"))
-  if (length(ic) != 1 || length(ih) != 1) next
-  e <- as.numeric(gs_m$Value[ic]) + as.numeric(gs_m$Value[ih]); h <- round(e * wb$f[r], 8); set(gs_m, ih, "Value", as.character(h)); set(gs_m, ic, "Value", as.character(round(e - h, 10))) }
+source(pkg_file("src", "nonforest-draws.R"))
+wb_own <- wb[abs(f - f0) > 1e-12]; ch4_co2 <- paste(NF_CH4$co2[names(NF_CH4$ch4)], "[Type]"); ch4_ch4 <- paste(NF_CH4$ch4, "[Type]")
+nf_ch4_share(gs_m, wb_own, ch4_co2, ch4_ch4)
 if (any(abs(wb$f - wb$f0) > 1e-12)) say("Wetland Methane: %d emergent wetland budgets take a methane fraction of their own (target or cap of this scenario): %s", sum(abs(wb$f - wb$f0) > 1e-12),
     paste(head(wb[abs(f - f0) > 1e-12, sprintf("%s %s %.3f Mg C/ha/yr = %.1f%% (%.1f%% as fitted)%s", StratumId, sub("^Wetland: ", "", StateClassId), Target, 100 * f, 100 * f0, ifelse(f >= wopt$MethaneCapShare - 1e-9, " at the cap", ""))], 6), collapse = "; "))
 if (all(is.na(gs_m$AgeMin))) gs_m[, AgeMin := NULL]
@@ -610,9 +609,11 @@ fm <- rbind(fm_g, fm_d, gs_m, dcb$fm, rd("nonforest-multipliers-other.csv"), fil
 if (exists("wcv") && "Water: All" %in% scl$Name) { ww <- wcc_water_rows(wcv); ww$fp[, Multiplier := methods::as(Multiplier, class(fp$Multiplier)[1])]; ww$fm[, Value := methods::as(Value, class(fm$Value)[1])]
   fp <- rbind(fp, ww$fp, fill = TRUE); fm <- rbind(fm, ww$fm, fill = TRUE) }
 # litter and dead wood on Barren cells decay to the atmosphere; the soil has no flow (a marsh that became barren kept its dead plants for good)
-if (exists("wcv") && "Barren: All" %in% scl$Name) { wb <- wcc_barren_rows(fread(pkg_file("defaults", "stockflow", "barren-litter-decay.csv"), colClasses = "character"))
-  wb$fp[, Multiplier := methods::as(Multiplier, class(fp$Multiplier)[1])]; wb$fm[, Value := methods::as(Value, class(fm$Value)[1])]; fp <- rbind(fp, wb$fp, fill = TRUE); fm <- rbind(fm, wb$fm, fill = TRUE)
-  say("Barren cells: %d litter and dead wood pools released to the atmosphere each year (%s); soil has no flow", nrow(wb$fm), paste(sprintf("%s %.1f%%", sub("^DOM: ", "", wb$fp$FromStockTypeId), 100 * as.numeric(wb$fm$Value)), collapse = ", ")) }
+# (brn, not wb: wb is the emergent wetland methane budgets, which the Wetland Methane draws read further down; until 2026-12-06 this
+# step took the name, and a library with a Barren class wrote no methane factors for its palustrine and forested wetland classes)
+if (exists("wcv") && "Barren: All" %in% scl$Name) { brn <- wcc_barren_rows(fread(pkg_file("defaults", "stockflow", "barren-litter-decay.csv"), colClasses = "character"))
+  brn$fp[, Multiplier := methods::as(Multiplier, class(fp$Multiplier)[1])]; brn$fm[, Value := methods::as(Value, class(fm$Value)[1])]; fp <- rbind(fp, brn$fp, fill = TRUE); fm <- rbind(fm, brn$fm, fill = TRUE)
+  say("Barren cells: %d litter and dead wood pools released to the atmosphere each year (%s); soil has no flow", nrow(brn$fm), paste(sprintf("%s %.1f%%", sub("^DOM: ", "", brn$fp$FromStockTypeId), 100 * as.numeric(brn$fm$Value)), collapse = ", ")) }
 # (the CONUS 1km build also had 0.01 "scalar" multipliers on the four climate flow groups, undoing climate rasters stored as
 # integers x 100; stage 7 writes true multipliers, so there are none: a run without climate multipliers runs at normal climate)
 sav <- rbind(ng, nf_g, dcb$sav, fill = TRUE)
@@ -689,9 +690,10 @@ if (!is.na(ndraw_it)) {
   if (!has_em || !has_ch4) fail("Draws in the run need a library with the wetland methane and emergent wetland flow types (it predates them): update the library, or run tools/sync-library.R on it")
   it_rows <- function(x, k) if (is.null(x) || !nrow(x)) NULL else copy(x)[, Iteration := as.integer(k)]
   add_fm <- list(); add_sav <- list(); nfr <- 0L
-  if (!is.na(nfd)) { ddir <- function(p) pkg_file("defaults", p); gsc <- unique(rd("nonforest-multipliers-grassland-shrubland.csv")$StateClassId)
-    d_rates <- tryCatch(nf_draw_table(ddir, "rates", seq_len(nfd), study), error = function(e) fail("%s", conditionMessage(e)))
-    d_growth <- tryCatch(nf_draw_table(ddir, "growth", seq_len(nfd), study), error = function(e) fail("%s", conditionMessage(e)))
+  if (!is.na(nfd)) { ddir <- function(p) pkg_file("defaults", p); dtab <- function(w) tryCatch(nf_draw_table(ddir, w, seq_len(nfd), study), error = function(e) fail("%s", conditionMessage(e)))
+    # the classes with draws: grassland and shrubland (tools/make_grass_shrub.R) and the emergent wetlands (tools/make_emergent_wetland.R)
+    d_rates <- rbind(dtab("rates"), dtab("wet_rates"), fill = TRUE); d_growth <- rbind(dtab("growth"), dtab("wet_growth"), fill = TRUE)
+    gsc <- unique(c(rd("nonforest-multipliers-grassland-shrubland.csv")$StateClassId, d_rates$StateClassId))
     in_st <- function(x) x[StateClassId %in% gsc & (is.null(study) | StratumId %in% study)]
     # draw k's rate and growth tables: the package's own with the grass and shrub classes' rows replaced, then this scenario's rows
     nf_of <- function(k) { if (k > nfd) return(list(g = gs_m, n = nf_g))
@@ -699,6 +701,9 @@ if (!is.na(ndraw_it)) {
       if (!"AgeMin" %in% names(g)) g[, AgeMin := NA_character_]; if (!"AgeMin" %in% names(n)) n[, AgeMin := NA_character_]
       if (nrow(gsr)) put_rows(g, gsr[StateClassId %in% gsc], c("StateClassId", "FlowGroupId"), "Value")
       if (nrow(gsg)) put_rows(n, gsg[!is.na(StateClassId) & !is.na(NetGrowth) & StateClassId %in% gsc], "StateClassId", "NetGrowth")
+      # an emergent class with a methane fraction of its own in this scenario (target or cap, above) takes it in every draw: a draw
+      # holds the package fit's fraction, so the methane factors (Wetland Methane's draws, Marsh Salinity) fit every draw's rows
+      nf_ch4_share(g, wb_own, ch4_co2, ch4_ch4)
       list(g = g, n = n) } }
   for (k in seq_len(ndraw_it + 1L)) {
     d <- if (!length(draw_res)) NULL else if (k <= rdraw) draw_res[[as.character(k)]] else list(ng = ng, fm_g = fm_g, fm_d = fm_d)
@@ -712,7 +717,7 @@ if (!is.na(ndraw_it)) {
   add_fm <- rbindlist(add_fm, fill = TRUE); add_sav <- rbindlist(add_sav, fill = TRUE)
   fm <- rbind(fm, add_fm, fill = TRUE); sav <- rbind(sav, add_sav, fill = TRUE)
   if (length(draw_res)) say("FIA draws in the run: %d flow multiplier and %d net growth rows by iteration (iterations 1 to %d = draws 1 to %d; iteration %d = the plots as sampled)", nrow(add_fm), nrow(add_sav), rdraw, rdraw, rdraw + 1L)
-  if (!is.na(nfd)) say("Non-forest draws in the run: the grassland and shrubland rates of draws 1 to %d by iteration (%d classes in the study area's ecodivisions, %d rate rows; iteration %d = the package's own)%s",
+  if (!is.na(nfd)) say("Non-forest draws in the run: the grassland, shrubland and emergent wetland rates of draws 1 to %d by iteration (%d classes in the study area's ecodivisions, %d rate rows; iteration %d = the package's own)%s",
                        nfd, uniqueN(in_st(gs_m)$StateClassId), nfr, nfd + 1L, if (length(draw_res)) "; counted in the rows above" else sprintf(": %d flow multiplier and %d net growth rows", nrow(add_fm), nrow(add_sav))) }
 bad <- unique(c(setdiff(fp$FlowTypeId, ft), setdiff(unique(fm$FlowGroupId), fg), setdiff(c(fp$FromStockTypeId, fp$ToStockTypeId), stt),
                 setdiff(na.omit(c(fp$FromStateClassId, fm$StateClassId, sav$StateClassId)), scl$Name)))
