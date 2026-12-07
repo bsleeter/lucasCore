@@ -51,10 +51,20 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   ecodivisions. Climate Multipliers and Projection Climate then write, beside each year's forest growth map, one map per
   draw as rows of that iteration, so iteration k of a projection keeps the coefficients its historical iteration had; the
   iteration after the last draw runs with the package's own. The maps take disk: one per forest growth flow group, year
-  and draw. With FIA draws or non-forest draws in the run also set, the numbers must be the same. The RAP fit and the Q10
-  values have no draws yet, and an ecodivision with fewer than ten tree-ring sites takes the pooled national coefficients
+  and draw. With FIA draws or non-forest draws in the run also set, the numbers must be the same. The Q10
+  values have no draws, and an ecodivision with fewer than ten tree-ring sites takes the pooled national coefficients
   and so their small standard error, which understates what is known there. `src/climate.R` (`climate_draws_n`,
   `climate_draw_coefs`, `climate_draw_values`), `tests/unit-climate-draws.R`. User Guide section 3.4.
+- **Climate response draws in the run cover the RAP fit too.** The same number makes iteration k use draw k of the RAP fit
+  coefficients when non-forest growth is RAP fit, and the two stages write one non-forest growth map per draw and year as
+  well. The years of one sample window are not independent, so a draw takes whole windows: the grass and shrub sample
+  windows of each ecodivision drawn again with replacement, each with all its years, then fitted and scaled as the package
+  fit is; the package holds 20 draws (`dev/nonforest/07-rap-climate-seasonal-fit.R --draws=N`,
+  `tools/make_rap_climate_coefficients.R --draws=N`, `defaults/climate/draws/rap-climate-coefficients.csv`). The spread is
+  narrow where an ecodivision has 100 or more windows and wide where it has few (Hot Continental 37, Subtropical 36, Warm
+  Continental 61); an ecodivision on the national fit takes each draw's national fit, which is tight. A draw keeps the
+  package's aridity range. The sample (`dev/nonforest/04-rap-climate-sample.csv`) was made again from the RAP window
+  crops kept on disk and gives the package's fit exactly. `climate_draw_rap_values` in `src/climate.R`.
 - **The climate response methods are settings an ensemble member can change, with a set for them.** Forest growth (Tree
   ring, Miami NPP, None), non-forest growth (RAP fit, Miami NPP, None), wetland growth and decomposition (Q10, None) join
   the settings of `defaults/ensemble/settings.csv`, with *Non-forest draws in the run*, and the Ensemble page has a second

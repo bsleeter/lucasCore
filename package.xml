@@ -519,8 +519,8 @@
 		<column name="PrismGrid" displayName="PRISM Grid (the historical climate, and the normals of the growth curves and decay rates)" dataType="Integer" isOptional="True" validationType="List" formula1="1:800 m|2:4 km" defaultValue="1"/>
 		<!-- Climate response draws in the run (uncertainty work package 5; src/climate.R climate_draws): iteration k of a run uses draw k of
 		     the tree-ring coefficients (defaults/climate/draws/tree-ring-coefficients.csv: the sites resampled). Acts when forest growth
-		     is Tree ring. Blank = none -->
-		<column name="ResponseDraws" displayName="Climate Response Draws in the Run (iteration k uses draw k of the tree-ring coefficients; blank = none)" dataType="Integer" isOptional="True" validationType="WholeNumber" validationCondition="Between" formula1="1" formula2="100"/>
+		     is Tree ring, and of the RAP fit coefficients (defaults/climate/draws/rap-climate-coefficients.csv) when non-forest growth is RAP fit. Blank = none -->
+		<column name="ResponseDraws" displayName="Climate Response Draws in the Run (iteration k uses draw k of the tree-ring and RAP fit coefficients; blank = none)" dataType="Integer" isOptional="True" validationType="WholeNumber" validationCondition="Between" formula1="1" formula2="100"/>
 		<!-- legacy (libraries made before 2026-10-24): the LOCA2 run is now chosen in a Projection Climate scenario (stage 11); stage 7 no longer reads these -->
 		<column name="ClimateScenarioId" displayName="Projection Scenario (legacy)" dataType="Integer" isOptional="True" isVisible="False" validationType="Datasheet" formula1="lucasCore_ClimateScenario"/>
 		<column name="ClimateModelId" displayName="Projection Climate Model (legacy)" dataType="Integer" isOptional="True" isVisible="False" validationType="Datasheet" formula1="lucasCore_ClimateModel"/>

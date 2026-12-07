@@ -75,5 +75,36 @@ expect("the stage's checks pass and the log names the draws", all(vapply(checks,
 r0 <- run(within(co, ResponseDraws <- NA)); expect("blank: the rows are as before, with no iteration", !"Iteration" %in% names(r0$out$rows) || all(is.na(r0$out$rows$Iteration)))
 said <- character(); r2 <- run(within(co, ForestGrowthModel <- 2L))
 expect("forest growth by Miami NPP: the setting is ignored and the log says so", (!"Iteration" %in% names(r2$out$rows) || all(is.na(r2$out$rows$Iteration))) && any(grepl("has no draws", said)))
+# ---- the RAP fit (non-forest growth) -------------------------------------------------------------------------------------------
+DR <- fread(file.path(pkg, "defaults/climate/draws/rap-climate-coefficients.csv")); CR <- fread(file.path(pkg, "defaults/climate/rap-climate-coefficients.csv")); rc <- e$CLIMATE_DRAWS[["RAP fit"]]$cols
+expect("the package holds as many draws of the RAP fit coefficients, each with every stratum and every coefficient", setequal(DR$Draw, seq_len(nd)) && all(rc %in% names(DR)) &&
+       all(DR[, .(ok = setequal(Id, CR$Id) && .N == nrow(CR)), by = Draw]$ok))
+mr <- DR[, .(m = mean(TempCoef), s = sd(TempCoef)), by = Id]; mr[, own := CR$TempCoef[match(Id, CR$Id)]]
+expect("the RAP draws differ, and their mean temperature coefficient is within two of their standard deviations of the package's", all(mr$s > 0) && all(abs(mr$m - mr$own) < 2 * mr$s))
+expect("strata on the CONUS fit share each draw's CONUS coefficients", all(DR[Id %in% CR[Source == "CONUS", Id], .(u = uniqueN(AmjCoef)), by = Draw]$u == 1))
+rid <- CR$Id[1:2]; cr <- e$climate_draw_coefs(DR, 2, rid, "RAP fit"); x <- DR[Draw == 2][match(rid, Id)]
+sv <- list(ond = 0.05, jfm = -0.1, amj = 0.2, jas = 0.01); arv <- 0.5
+wantr <- round(pmax(1 + (x$OndCoef + x$OndAridCoef * arv) * sv$ond + (x$JfmCoef + x$JfmAridCoef * arv) * sv$jfm + (x$AmjCoef + x$AmjAridCoef * arv) * sv$amj + x$JasCoef * sv$jas +
+                      (x$PrecipLagCoef + x$PrecipLagAridCoef * arv) * 0.1 + x$TempCoef * 1, 0), 3)
+expect("a RAP draw's multiplier is the fit's formula with that draw's coefficients, and 1 at the normal climate", isTRUE(all.equal(e$climate_draw_rap_values(cr[[2]], rid, arv, sv, 0.1, 1), wantr)) &&
+       all(e$climate_draw_rap_values(cr[[1]], rid, arv, list(ond = 0, jfm = 0, amj = 0, jas = 0), 0, 0) == 1))
+# the emitter with both: forest growth by tree ring and non-forest growth by the RAP fit, a wet spring and a warm year
+st <- data.table(Name = CR$StratumId[match(ids, CR$Id)], Id = ids); assign("stsim_list", function(x) if (x == "FlowGroup") data.table(Name = unique(fmt$FlowGroupId)) else if (x == "Stratum") st else data.table(Name = character(), Id = integer()), envir = e)
+runb <- function(co) { fm <- e$climate_flows(co, "t"); prm <- e$climate_params(fm, P, "t", NULL); em <- e$climate_emitter(fm, P, prm); Tn <- 10; Pn <- 1000
+  Sn <- list(ond = init(P, 300), jfm = init(P, 300), amj = init(P, 250), jas = init(P, 150)); S <- Sn; S$amj <- init(P, 350)
+  for (y in 2001:2002) em$emit(y, init(P, Tn + 1), init(P, Pn), init(P, Pn), init(P, Tn), init(P, Pn), e$climate_normals(init(P, Tn), init(P, Pn)), "test", e$rap_water_year(S, Sn, Sn))
+  list(fm = fm, prm = prm, rows = e$climate_finish(em, fm, P, "t")$rows) }
+said <- character(); rb <- runb(within(co, NonForestGrowthModel <- 3L)); gn <- rb$fm[Model == "RAP fit", FlowGroupId]; gf <- rb$fm[Model == "Tree ring", FlowGroupId]
+expect("with both models, each draw has a map per year for the forest and the non-forest growth groups", length(gn) >= 1 && nrow(rb$rows[Iteration %in% 1:3 & Timestep <= 2002]) == 3 * (length(gn) + length(gf)) * 2 &&
+       any(grepl("draws of the RAP fit coefficients", said)))
+cells <- c(ids[1], ids[2], ids[1], ids[2]); pkr <- CR[match(cells, Id)]; arc <- pmax(pmin(log(1000 / 500), pkr$AridMax), pkr$AridMin)
+wr <- function(x) round(pmax(1 + (x$AmjCoef + x$AmjAridCoef * arc) * 0.1 + x$TempCoef * 1, 0), 3)
+vr <- function(it) values(rast(rb$rows[(if (is.na(it)) is.na(Iteration) else Iteration %in% it) & Timestep == 2001 & FlowGroupId == gn[1], MultiplierFileName]), mat = FALSE)
+expect("the package's own non-forest map is the fit's, and each draw's holds that draw's coefficients at the package's aridity range", isTRUE(all.equal(vr(NA), wr(pkr), tolerance = 1e-6)) &&
+       all(vapply(1:3, function(k) isTRUE(all.equal(vr(k), wr(DR[Draw == k][match(cells, Id)]), tolerance = 1e-6)), TRUE)), paste(vr(1), collapse = " "))
+expect("the iteration after the last draw names the package's own non-forest maps too", identical(sort(rb$rows[Iteration == 4 & Timestep <= 2002 & FlowGroupId == gn[1], MultiplierFileName]), sort(rb$rows[is.na(Iteration) & Timestep <= 2002 & FlowGroupId == gn[1], MultiplierFileName])))
+said <- character(); r3 <- runb(within(co, { NonForestGrowthModel <- 3L; ForestGrowthModel <- 2L }))
+expect("non-forest growth by RAP fit with forest growth by Miami NPP: draws for the non-forest group only, and the log says which has none",
+       setequal(unique(r3$rows[!is.na(Iteration) & Timestep <= 2002, FlowGroupId]), gn) && any(grepl("forest growth is Miami NPP, which has no draws", said)))
 expect("stage 7 stops when another set of draws in the run has a different number", any(grepl("give the same number in each", readLines(file.path(pkg, "src/7-climate-multipliers.R")), fixed = TRUE)))
 cat(sprintf("\n%d passed, %d failed\n", ok, bad)); if (bad) quit(status = 1)

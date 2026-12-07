@@ -60,3 +60,22 @@ out <- rbind(eco, conus); setorder(out, StratumId)
 fwrite(out, file.path(OUT, "07-rap-climate-seasonal-fit.csv"))
 print(out[, lapply(.SD, function(v) if (is.numeric(v)) signif(v, 3) else v)])
 cat(sprintf("ecodivisions with fewer than %d windows take the CONUS fit; wrote dev/nonforest/07-rap-climate-seasonal-fit.csv\n", MIN_WINDOWS))
+
+# ---- draws (--draws=N): the fit of N draws of the sample windows, for Climate response draws in the run --------------------------
+# (uncertainty plan, work package 5: how well the RAP fit's coefficients are known.) The years of one window are not independent, so a
+# draw takes whole windows: draw k (seed RAP_SEED + k, so a draw is the same whatever N is) draws the windows of every ecodivision
+# again with replacement, each with all its years, and fits and scales as above. The ecodivisions with their own fit above keep one;
+# the CONUS fit is over the same resample. AridMin and AridMax are not in the draws: the model keeps the package's range.
+# Writes 07-rap-climate-seasonal-fit-draws.csv (Draw, StratumId, the coefficients and Scale; StratumId CONUS for the others), which
+# tools/make_rap_climate_coefficients.R --draws=N turns into the package's table of draws.
+RAP_SEED <- 5800L; nd <- suppressWarnings(as.integer(sub("^--draws=", "", grep("^--draws=", commandArgs(TRUE), value = TRUE)[1])))
+if (!is.na(nd) && nd > 0) { setkey(d, win); wins <- unique(d[, .(StratumId, win)]); keep <- c("Draw", "StratumId", unname(TERMS), "Scale")
+  D <- rbindlist(lapply(seq_len(nd), function(k) { set.seed(RAP_SEED + k)
+    w <- wins[, .(win = win[sample.int(.N, .N, replace = TRUE)]), by = StratumId]
+    G <- d[.(w$win), allow.cartesian = TRUE]
+    cbind(Draw = k, rbind(rbindlist(lapply(eco$StratumId, function(s) fit1(G[StratumId == s], s))), fit1(G, "CONUS"))) }))[, keep, with = FALSE]
+  fwrite(D, file.path(OUT, "07-rap-climate-seasonal-fit-draws.csv"))
+  se <- D[, lapply(.SD, sd), by = StratumId, .SDcols = c("AmjCoef", "PrecipLagCoef", "TempCoef", "Scale")]; ce <- out[match(se$StratumId, StratumId)]
+  cat(sprintf("%d draws written. The fit's value and, after +/-, the standard deviation across draws:\n", nd))
+  print(data.table(StratumId = se$StratumId, Windows = ce$Windows, AprJun = sprintf("%.2f +/- %.2f", ce$AmjCoef, se$AmjCoef), Lag = sprintf("%.2f +/- %.2f", ce$PrecipLagCoef, se$PrecipLagCoef),
+                   Temp = sprintf("%.3f +/- %.3f", ce$TempCoef, se$TempCoef), Scale = sprintf("%.2f +/- %.2f", ce$Scale, se$Scale))) }

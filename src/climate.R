@@ -50,7 +50,10 @@ climate_flows <- function(co, stage, q10 = NULL) {   # q10: fixed Q10s by flow g
   say("Climate Options: forest growth = %s; non-forest growth = %s; wetland growth = %s; decomposition = %s", model[["ForestGrowth"]], model[["NonForestGrowth"]], model[["WetlandGrowth"]], model[["Decomposition"]])
   # Climate response draws in the run (below): kept for climate_params, which reads the draws
   nd <- tryCatch(climate_draws_n(co), error = function(e) fail("%s", conditionMessage(e)))
-  if (!is.na(nd) && model[["ForestGrowth"]] != "Tree ring") { say("Climate response draws in the run (%d): forest growth is %s, which has no draws, so every iteration runs with the same response", nd, model[["ForestGrowth"]]); nd <- NA_integer_ }
+  if (!is.na(nd)) { has <- c(`forest growth` = model[["ForestGrowth"]] == "Tree ring", `non-forest growth` = model[["NonForestGrowth"]] == "RAP fit")
+    mdl <- c(`forest growth` = model[["ForestGrowth"]], `non-forest growth` = model[["NonForestGrowth"]])
+    for (k in names(has)[!has]) say("Climate response draws in the run (%d): %s is %s, which has no draws, so every iteration runs with the same %s response", nd, k, mdl[[k]], k)
+    if (!any(has)) nd <- NA_integer_ }
   options(lucas.climate.draws = nd)
   fm[Model != "None"] }
 
@@ -58,26 +61,39 @@ climate_flows <- function(co, stage, q10 = NULL) {   # q10: fixed Q10s by flow g
 # How well a method's coefficients are known (which method is right is a member setting of the ensemble). Climate Options:
 # ResponseDraws = n makes iteration k of a run use draw k of the tree-ring coefficients (defaults/climate/draws/
 # tree-ring-coefficients.csv, tools/make_tree_ring_coefficients.R --draws=N: the tree-ring sites drawn again with replacement inside
-# each ecodivision and pooled the same way). The emitter then writes, beside each year's forest growth map, one map per draw, as rows
+# each ecodivision and pooled the same way) and of the RAP fit coefficients (defaults/climate/draws/rap-climate-coefficients.csv,
+# tools/make_rap_climate_coefficients.R --draws=N: the sample windows drawn again with replacement inside each ecodivision and fitted
+# the same way). The emitter then writes, beside each year's forest and non-forest growth map, one map per draw, as rows
 # of iteration k; iteration n + 1 is given the package's own maps again, because ST-Sim carries an iteration's rows on to the next.
-# The RAP fit and the Q10s have no draws yet. Stage 7 (the historical years) and stage 11 (a projection's years) both come through here,
+# The Q10s have no draws. Stage 7 (the historical years) and stage 11 (a projection's years) both come through here,
 # so iteration k of a projection keeps the coefficients its historical iteration had.
+CLIMATE_DRAWS <- list(`Tree ring` = list(f = "tree-ring-coefficients.csv", what = "tree-ring", tool = "tools/make_tree_ring_coefficients.R",
+                                         cols = c(bp = "PrecipCoef", bl = "PrecipLagCoef", bt = "TempCoef")),
+                      `RAP fit` = list(f = "rap-climate-coefficients.csv", what = "RAP fit", tool = "tools/make_rap_climate_coefficients.R",
+                                       cols = c(ond = "OndCoef", jfm = "JfmCoef", amj = "AmjCoef", jas = "JasCoef", bl = "PrecipLagCoef", bt = "TempCoef",
+                                                ond_a = "OndAridCoef", jfm_a = "JfmAridCoef", amj_a = "AmjAridCoef", bl_a = "PrecipLagAridCoef")))
 climate_draws_n <- function(co) { v <- if (is.null(co) || is.null(co[["ResponseDraws"]]) || !length(co[["ResponseDraws"]])) NA else co[["ResponseDraws"]][1]
   v <- suppressWarnings(as.integer(v)); if (is.na(v)) return(NA_integer_)
   if (v < 1L || v > 100L) stop(sprintf("Climate Options: Climate response draws in the run is %d; give a whole number from 1 to 100, or leave it blank", v), call. = FALSE)
   v }
 # the coefficients of draws 1 to n by stratum id (tab: the table of draws; ids: the strata of the study area): a list by draw of
-# data.frames (Id, bp, bl, bt). Stops when a draw or a stratum is not held
-climate_draw_coefs <- function(tab, n, ids) {
+# data.frames (Id and the coefficients by the names emit() uses: for the tree ring bp, bl, bt). md: the model, a name of
+# CLIMATE_DRAWS. Stops when a draw or a stratum is not held
+climate_draw_coefs <- function(tab, n, ids, md = "Tree ring") { cols <- CLIMATE_DRAWS[[md]]$cols; what <- CLIMATE_DRAWS[[md]]$what
   tab <- as.data.table(tab); miss <- setdiff(seq_len(n), unique(as.integer(tab$Draw)))
-  if (length(miss)) stop(sprintf("Climate response draws in the run: the package holds draws %s of the tree-ring coefficients, not draw %d; give a smaller number, or make more with tools/make_tree_ring_coefficients.R --draws=N",
-                                 paste(range(as.integer(tab$Draw)), collapse = " to "), miss[1]), call. = FALSE)
+  if (length(miss)) stop(sprintf("Climate response draws in the run: the package holds draws %s of the %s coefficients, not draw %d; give a smaller number, or make more with %s --draws=N",
+                                 paste(range(as.integer(tab$Draw)), collapse = " to "), what, miss[1], CLIMATE_DRAWS[[md]]$tool), call. = FALSE)
   lapply(seq_len(n), function(k) { x <- tab[as.integer(Draw) == k]; i <- match(ids, as.integer(x$Id))
-    if (anyNA(i)) stop(sprintf("Climate response draw %d has no tree-ring coefficients for stratum %s", k, paste(ids[is.na(i)], collapse = ", ")), call. = FALSE)
-    data.frame(Id = ids, bp = as.numeric(x$PrecipCoef[i]), bl = as.numeric(x$PrecipLagCoef[i]), bt = as.numeric(x$TempCoef[i])) }) }
+    if (anyNA(i)) stop(sprintf("Climate response draw %d has no %s coefficients for stratum %s", k, what, paste(ids[is.na(i)], collapse = ", ")), call. = FALSE)
+    cbind(data.frame(Id = ids), as.data.frame(lapply(cols, function(cn) as.numeric(x[[cn]][i])))) }) }
 # one draw's multiplier in every cell: sid, the cells' stratum ids; pr, pl, ta: the year's precipitation ratio, last year's, and the
 # temperature anomaly in the cells; floored at 0 and rounded as the package's own map is
 climate_draw_values <- function(cf, sid, pr, pl, ta) { i <- match(sid, cf$Id); round(pmax(1 + cf$bp[i] * (pr - 1) + cf$bl[i] * (pl - 1) + cf$bt[i] * ta, 0), 3) }
+# the same for the RAP fit: ar, the cells' aridity (clamped to the package's range for the ecodivision, which the draws keep); s, the
+# year's seasonal rain terms (a list by RAP_SEASONS); pl, last water year's rain term; ta, the temperature anomaly
+climate_draw_rap_values <- function(cf, sid, ar, s, pl, ta) { i <- match(sid, cf$Id)
+  round(pmax(1 + (cf$ond[i] + cf$ond_a[i] * ar) * s$ond + (cf$jfm[i] + cf$jfm_a[i] * ar) * s$jfm + (cf$amj[i] + cf$amj_a[i] * ar) * s$amj + cf$jas[i] * s$jas +
+               (cf$bl[i] + cf$bl_a[i] * ar) * pl + cf$bt[i] * ta, 0), 3) }
 
 # the parameters the models need on the model grid P: Q10 by flow group, tree-ring and RAP fit coefficients by primary stratum
 climate_params <- function(fm, P, stage, state_class_file = NULL) {
@@ -123,15 +139,18 @@ climate_params <- function(fm, P, stage, state_class_file = NULL) {
     if (is.null(state_class_file) || is.na(state_class_file) || !file.exists(state_class_file) || is.na(id)) { say("Wetland growth: no state class map (or no %s class), so every marsh cell takes Miami NPP", TIDAL_MARSH_CLASS)
     } else { S <- rast(state_class_file); tidal <- mask(ifel(!is.na(S) & S == id, 1, 0), P)
       say("Wetland growth: %d cells start as estuarine emergent marsh and take the temperature response; every other cell Miami NPP", as.integer(global(tidal, "sum", na.rm = TRUE)[[1]])) } }
-  # Climate response draws in the run: the tree-ring coefficients of each draw, by the study area's strata
+  # Climate response draws in the run: the tree-ring and RAP fit coefficients of each draw, by the study area's strata
   draws <- NULL; nd <- getOption("lucas.climate.draws", NA_integer_)
-  if (!is.na(nd) && "Tree ring" %in% fm$Model) {
-    f <- pkg_file("defaults", "climate", "draws", "tree-ring-coefficients.csv")
-    if (!file.exists(f)) fail("Climate response draws in the run: this lucasCore has no table of draws (defaults/climate/draws/tree-ring-coefficients.csv); make them with tools/make_tree_ring_coefficients.R --draws=N")
-    ids <- as.integer(terra::unique(P)[[1]]); cfs <- tryCatch(climate_draw_coefs(fread(f), nd, ids), error = function(e) fail("%s", conditionMessage(e)))
-    draws <- list(n = nd, coef = cfs, sid = as.integer(values(P, mat = FALSE)))
-    all <- rbindlist(cfs); say("Climate response draws in the run: %d draws of the tree-ring coefficients; across draws, precipitation %s, last year's precipitation %s, temperature %s", nd,
-        paste(sprintf("%.3f to %.3f", min(all$bp), max(all$bp))), paste(sprintf("%.3f to %.3f", min(all$bl), max(all$bl))), paste(sprintf("%.4f to %.4f", min(all$bt), max(all$bt)))) }
+  if (!is.na(nd)) for (md in intersect(names(CLIMATE_DRAWS), fm$Model)) { cd <- CLIMATE_DRAWS[[md]]
+    f <- pkg_file("defaults", "climate", "draws", cd$f)
+    if (!file.exists(f)) fail("Climate response draws in the run: this lucasCore has no table of draws of the %s coefficients (defaults/climate/draws/%s); make them with %s --draws=N", cd$what, cd$f, cd$tool)
+    ids <- as.integer(terra::unique(P)[[1]]); cfs <- tryCatch(climate_draw_coefs(fread(f), nd, ids, md), error = function(e) fail("%s", conditionMessage(e)))
+    if (is.null(draws)) draws <- list(n = nd, sid = as.integer(values(P, mat = FALSE)), coef = list())
+    draws$coef[[md]] <- cfs; all <- rbindlist(cfs)
+    if (md == "Tree ring") say("Climate response draws in the run: %d draws of the tree-ring coefficients; across draws, precipitation %.3f to %.3f, last year's precipitation %.3f to %.3f, temperature %.4f to %.4f", nd,
+        min(all$bp), max(all$bp), min(all$bl), max(all$bl), min(all$bt), max(all$bt))
+    else say("Climate response draws in the run: %d draws of the RAP fit coefficients; across draws, April-June rain %.3f to %.3f, last year's rain %.3f to %.3f, temperature %.4f to %.4f", nd,
+        min(all$amj), max(all$amj), min(all$bl), max(all$bl), min(all$bt), max(all$bt)) }
   list(q10 = q10, coef = coef, coef_r = coef[["Tree ring"]], tidal = tidal, draws = draws) }
 
 # the RAP fit columns of defaults/climate/rap-climate-coefficients.csv, by the names emit() uses
@@ -172,9 +191,9 @@ climate_emitter <- function(fm, P, prm) {
         if (is.null(wy)) stop("RAP fit needs water-year precipitation (emit(wy = ...))")
         ar <- max(min(to_grid(log(wy$Pn / 500), fill = 0), cf$amax), cf$amin)
         s <- lapply(names(RAP_SEASONS), function(k) to_grid((wy$S[[k]] - wy$Sn[[k]]) / wy$Pn, fill = 0)); names(s) <- names(RAP_SEASONS)
-        pl <- to_grid(wy$Pl / wy$Pn - 1, fill = 0)
+        pl <- to_grid(wy$Pl / wy$Pn - 1, fill = 0); ta <- to_grid(Ty - Tn, fill = 0); rp <- list(ar = ar, s = s, pl = pl, ta = ta)   # (rp: kept for the draws)
         max(1 + (cf$ond + cf$ond_a * ar) * s$ond + (cf$jfm + cf$jfm_a * ar) * s$jfm + (cf$amj + cf$amj_a * ar) * s$amj + cf$jas * s$jas +
-              (cf$bl + cf$bl_a * ar) * pl + cf$bt * to_grid(Ty - Tn, fill = 0), 0)
+              (cf$bl + cf$bl_a * ar) * pl + cf$bt * ta, 0)
       } else if (md == "Miami NPP") { forest <- fm$Role[j] %in% c("ForestGrowth", "WetlandGrowth"); to_grid(miami(Ty, Py, forest) / nrm[[if (forest) "forest" else "nonforest"]])   # marsh: the smaller of the temperature and precipitation terms, as forest
       } else if (md == "Temperature") { to_grid(miami_t(Ty) / miami_t(Tn))
       } else if (md == "Temperature and Miami NPP") { rm <- to_grid(miami(Ty, Py, TRUE) / nrm$forest)
@@ -186,8 +205,11 @@ climate_emitter <- function(fm, P, prm) {
       v <- values(r, mat = FALSE)[land]
       e$rows[[length(e$rows) + 1]] <- data.table(Timestep = y, FlowGroupId = g, MultiplierFileName = f)
       # Climate response draws in the run: the same map with each draw's coefficients, for iteration k
-      if (md == "Tree ring" && !is.null(prm$draws)) { d <- prm$draws; vp <- values(tr$pr, mat = FALSE); vl <- values(tr$pl, mat = FALSE); vt <- values(tr$ta, mat = FALSE); dm <- numeric(d$n)
-        for (k in seq_len(d$n)) { vk <- climate_draw_values(d$coef[[k]], d$sid, vp, vl, vt); dm[k] <- mean(vk[land], na.rm = TRUE)
+      if (!is.null(prm$draws) && md %in% names(prm$draws$coef)) { d <- prm$draws; gv <- function(x) values(x, mat = FALSE); dm <- numeric(d$n)
+        tv <- if (md == "Tree ring") list(pr = gv(tr$pr), pl = gv(tr$pl), ta = gv(tr$ta)) else list(ar = gv(rp$ar), s = lapply(rp$s, gv), pl = gv(rp$pl), ta = gv(rp$ta))
+        for (k in seq_len(d$n)) { ck <- d$coef[[md]][[k]]
+          vk <- if (md == "Tree ring") climate_draw_values(ck, d$sid, tv$pr, tv$pl, tv$ta) else climate_draw_rap_values(ck, d$sid, tv$ar, tv$s, tv$pl, tv$ta)
+          dm[k] <- mean(vk[land], na.rm = TRUE)
           if (anyNA(vk[land])) stop(sprintf("climate response draw %d: a land cell has no multiplier in %d", k, y))
           fk <- write_raster(setValues(rast(P), vk), sprintf("%s_%d_it%03d.tif", gsub("[^A-Za-z0-9]+", "-", g), y, k), "FLT4S")
           e$rows[[length(e$rows) + 1]] <- data.table(Iteration = k, Timestep = y, FlowGroupId = g, MultiplierFileName = fk) }
@@ -209,8 +231,8 @@ climate_finish <- function(e, fm, P, stage) {
     dd <- rbindlist(e$draws); dd[, Spread := Highest - Lowest]
     check(stage, "climate response draws: every draw has a map for every year of its flow groups", nrow(rows[!is.na(Iteration) & Iteration <= n & Timestep <= last]) == n * length(dg) * uniqueN(summ$Timestep),
           sprintf("%d maps for %d draws, %d flow group(s) and %d years", nrow(rows[!is.na(Iteration) & Iteration <= n & Timestep <= last]), n, length(dg), uniqueN(summ$Timestep)))
-    say("Climate response draws in the run: %d draws for %s; in a year the study-area mean multiplier differs between draws by %.3f on average and %.3f at most (in %d); iteration %d runs with the package's own",
-        n, paste(dg, collapse = ", "), mean(dd$Spread), max(dd$Spread), dd$Timestep[which.max(dd$Spread)], n + 1L) }
+    for (g in dg) with(dd[FlowGroup == g], say("Climate response draws in the run: %d draws for %s; in a year the study-area mean multiplier differs between draws by %.3f on average and %.3f at most (in %d); iteration %d runs with the package's own",
+        n, g, mean(Spread), max(Spread), Timestep[which.max(Spread)], n + 1L)) }
   check(stage, "every land cell has a multiplier in every year", all(summ$NaCells == 0), sprintf("%d cell-years without one", sum(summ$NaCells)))
   # (growth can reach 0: a desert cell's precipitation in a very dry year against a small normal; tree ring is floored at 0)
   check(stage, "multipliers are finite and not negative", all(is.finite(summ$Min) & summ$Min >= 0 & is.finite(summ$Max)), sprintf("range %.3f-%.3f", min(summ$Min), max(summ$Max)))
