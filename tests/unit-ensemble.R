@@ -27,7 +27,7 @@ expect("refused: a soil target outside 25 to 200 percent", says(ens_plan(rows(li
 GROUPS <- c("Forest Extent", "Forest Type", "Forest Stand Age", "Site Productivity and Stocking", "Carbon Assumptions", "Growth Responses", "Respiration Responses", "Sampling Error")
 expect("catalogue: every setting is in a group of the page, the groups in the page's order and each in one run of rows", !anyNA(S$Group) && identical(unique(S$Group), GROUPS) && identical(rle(S$Group)$values, GROUPS))
 expect("catalogue: every setting has a default to show: package.xml's, the catalogue's value, or words for one that is off by default",
-       all(!is.na(S$default) | (!is.na(S$Default) & is.na(suppressWarnings(as.numeric(S$Default)))) | !is.na(S$DefaultIf)) && all(S$default[S$Type == "list" & is.na(S$DefaultIf)] %in% unlist(lapply(which(S$Type == "list"), function(i) S$choices[[i]]$code))))
+       all(!is.na(S$default) | (!is.na(S$Default) & is.na(suppressWarnings(as.numeric(S$Default)))) | !is.na(S$DefaultIf)) && all(S$default[S$Type == "list" & is.na(S$DefaultIf) & !is.na(S$default)] %in% unlist(lapply(which(S$Type == "list"), function(i) S$choices[[i]]$code))))
 expect("catalogue: a blank stands for the stated default (75th percentile, 100 percent, Q10 2.65, 2 and 1), and a number's default is inside its range",
        identical(S$default[match(c("UnknownPercentile", "CanopyThreshold", "CellShare", "SoilTargetPercent", "LitterQ10", "DeadWoodQ10", "SoilQ10"), S$Key)], c(75, 10, 0.5, 100, 2.65, 2, 1)) &&
        all(with(S[S$Type == "number" & !is.na(S$default), ], default >= min & default <= max)))
@@ -36,6 +36,17 @@ expect("catalogue: the wetland Q10s are settings too, on the Wetland Options she
 expect("catalogue: soil carbon left alone follows the carbon method, so it has no fixed default: a member's soil choice is always written", {
   i <- match("SoilCarbonModel", S$Key); q <- strsplit(S$DefaultIf[i], "[=:|]")[[1]]
   is.na(S$default[i]) && q[1] == "DeadOrganicMatterModel" && as.numeric(q[2]) %in% S$choices[[match(q[1], S$Key)]]$code && all(as.numeric(q[3:4]) %in% S$choices[[i]]$code) && sum(!is.na(S$DefaultIf)) == 1 })
+expect("catalogue: the CO2 response is a Growth Responses setting on the Build's Climate Options, blank by default (each Projection Climate scenario's choice), with the four series as choices", {
+  i <- match("Co2Series", S$Key); S$Sheet[i] == "ClimateOptions" && S$Group[i] == "Growth Responses" && is.na(S$default[i]) && identical(S$choices[[i]]$label, c("None", "Low", "Central", "High")) &&
+    ens_plan(rows(list("CO2 high", "Co2Series", 4), list("No CO2", "Co2Series", 1)), S)[[1]]$changes$ValueLabel == "High" })
+expect("stage 11 takes the Build's CO2 series when it sets one, leaves the page's betas table out then, and stage 7 does not read the column", {
+  s11 <- paste(readLines(file.path(pkg, "src/11-projection-climate.R"), warn = FALSE), collapse = "\n"); s7 <- paste(readLines(file.path(pkg, "src/7-climate-multipliers.R"), warn = FALSE), collapse = "\n")
+  e <- new.env(); sys.source(file.path(pkg, "src/co2.R"), e); a <- e$co2_series_pick(3L, NA); b <- e$co2_series_pick(3L, 4L); d <- e$co2_series_pick(NA, "None")
+  a$series == "Central" && !a$build && b$series == "High" && b$build && b$page == "Central" && d$series == "None" && d$page == "Central" &&
+    grepl('read_ds("ClimateOptions", cols = "Co2Series")', s11, fixed = TRUE) && grepl("co2_pick$build && co2_pick$page != co2_choice", s11, fixed = TRUE) && !grepl('read_ds("ClimateOptions")', s7, fixed = TRUE) })
+expect("the page's card for this Build reads a sheet the Build takes from a dependency, and copies that row into the Build before a change", {
+  ui <- paste(readLines(file.path(pkg, "ui/EnsembleView.cs"), warn = FALSE), collapse = "\n")
+  grepl("foreach (Scenario d in this.Scenario.Dependencies)", ui, fixed = TRUE) && grepl("DataSheet ds = SourceSheet(s, out from)", ui, fixed = TRUE) && grepl("Write(ds, n, r[c])", ui, fixed = TRUE) })
 expect("the page's card for this Build writes a value to the sheet of the page it belongs to", {
   ui <- paste(readLines(file.path(pkg, "ui/EnsembleView.cs"), warn = FALSE), collapse = "\n")
   grepl('this.Scenario.GetDataSheet("lucasCore_" + st.Sheet)', ui, fixed = TRUE) && grepl("Write(ds, st.Column, val)", ui, fixed = TRUE) && grepl("v => SetBuild(st, v)", ui, fixed = TRUE) })

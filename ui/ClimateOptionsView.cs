@@ -21,6 +21,7 @@ namespace lucasCoreUI
         private readonly Choice m_decomp = new Choice("DecompositionModel", 2);
         private readonly Choice m_wetland = new Choice("WetlandGrowthModel", 3);
         private readonly Choice m_prism = new Choice("PrismGrid", 1);
+        private readonly Choice m_co2 = new Choice("Co2Series", 0);   // 0 = blank: each Projection Climate scenario's own choice
         // Climate response draws in the run (uncertainty plan, work package 5; src/climate.R climate_draws)
         private readonly TextBox m_draws = Box(60);
         private readonly Label m_drawNote = new Label { AutoSize = true, MaximumSize = new Size(620, 0), ForeColor = Color.Firebrick, Margin = new Padding(22, 0, 3, 3) };
@@ -89,6 +90,17 @@ namespace lucasCoreUI
 
             var proj = Column();
             proj.Controls.Add(Note("The same effects apply in projections. The climate that drives a projection, a LOCA2 scenario, climate model and replicate, is chosen in a Projection Climate scenario that depends on this Build's result (stage 11, Projection > Climate), so one Build serves any number of climate futures."));
+            // the first choice is a blank, not a value, so the buttons are made here (Option writes its number)
+            var cr = Row(); var ccap = Caption("CO2 fertilization:"); ccap.Width = 120; ccap.AutoSize = false; ccap.Height = 22; cr.Controls.Add(ccap);
+            string[] cn = { "As each Projection Climate scenario chooses (default)", "None", "Low", "Central", "High" };
+            for (int i = 0; i < cn.Length; i++)
+            {
+                int val = i; var rb = new RadioButton { Text = cn[i], Tag = val, AutoSize = true, Margin = new Padding(3, 3, 18, 3) };
+                rb.CheckedChanged += (s, e) => { if (!Refreshing && rb.Checked) { Write("Co2Series", val == 0 ? (object)DBNull.Value : val); RefreshControls(); } };
+                m_co2.Buttons.Add(rb); cr.Controls.Add(rb);
+            }
+            proj.Controls.Add(cr);
+            proj.Controls.Add(Wrapped("How much growth gains from rising CO2 in projections (it does not act in the historical years). It is normally chosen on the Climate page of each Projection Climate scenario, where Central is the default. A choice here is this Build's own and is used by every Projection Climate scenario built on this Build's result, in place of the choice on that scenario's page, with the chosen series' default betas. That is how a member on the Ensemble page carries a low, a high or no CO2 response. A Build that differs only in this runs no Build stage again.", 620));
             AddGroup(Group("Projection climate", proj));
             EndGroups();
             this.ResumeLayout(false);
@@ -105,7 +117,7 @@ namespace lucasCoreUI
 
         protected override void ShowData()
         {
-            ShowChoice(m_prism); ShowChoice(m_forest); ShowChoice(m_nonForest); ShowChoice(m_wetland); ShowChoice(m_decomp);
+            ShowChoice(m_prism); ShowChoice(m_forest); ShowChoice(m_nonForest); ShowChoice(m_wetland); ShowChoice(m_decomp); ShowChoice(m_co2);
             for (int i = 0; i < Q10Cols.Length; i++) if (!m_q10[i].Focused) { object v = Value(Q10Cols[i]); m_q10[i].Text = v == DBNull.Value ? "" : Convert.ToDouble(v).ToString("0.##"); }
             if (!m_draws.Focused) { object d = Value("ResponseDraws"); m_draws.Text = d == DBNull.Value ? "" : Convert.ToInt32(d).ToString(); }
         }

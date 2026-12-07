@@ -29,6 +29,9 @@
 WETLAND_GROWTH <- c("None", "Miami NPP", "Temperature", "Temperature and Miami NPP")   # Climate Options: Wetland Growth, 1 to 4
 TIDAL_MARSH_CLASS <- "Wetland: Estuarine Emergent"
 SOIL_Q10_GROUP <- "Q10 Soil Flows"   # the upland soil's CO2 flow (Emission: BG Slow -> Atmosphere): a multiplier only when the soil's Q10 is not 1
+# the Climate Options columns climate_flows reads: stages 7 and 11 ask for these alone, so a Build that differs only in another
+# column of the sheet (CO2 fertilization, which acts in stage 11) does not run stage 7 again (src/resume.R)
+CLIMATE_EFFECT_COLS <- c("ForestGrowthModel", "NonForestGrowthModel", "DecompositionModel", "WetlandGrowthModel")
 # the flow groups and model of each climate effect, from Climate Options; None effects dropped
 climate_flows <- function(co, stage, q10 = NULL) {   # q10: fixed Q10s by flow group that replace the table's (Wetland Methane)
   choice <- function(v, labels) { v <- v[1]; if (is.null(v) || is.na(v)) return(NA_character_)

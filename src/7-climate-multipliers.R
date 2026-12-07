@@ -25,7 +25,7 @@ if (!nrow(ic) || is.na(ic$StratumFileName[1])) fail("no strata rasters: run stag
 P <- rast(ic$StratumFileName[1])
 home_coverage(P)   # Data Sources read from the home folder must hold the study area (shared.R)
 
-wopt <- wetland_settings(); fm <- climate_flows(read_ds("ClimateOptions"), STAGE, wetland_q10s(wopt))   # (Carbon Assumptions: Wetland Methane)
+wopt <- wetland_settings(); fm <- climate_flows(read_ds("ClimateOptions", cols = CLIMATE_EFFECT_COLS), STAGE, wetland_q10s(wopt))   # (Carbon Assumptions: Wetland Methane)
 if (!nrow(fm)) { say("Every climate effect is None: no climate multipliers written (every flow runs at normal climate)"); finish_checks(); stage_done(); progressBar(type = "end"); quit(save = "no") }
 # Climate response draws in the run number iterations as the FIA draws and the non-forest draws do: with more than one set, the same number
 local({ nd <- getOption("lucas.climate.draws", NA_integer_); if (is.na(nd)) return(invisible())
@@ -38,7 +38,7 @@ if (any(vapply(.checks, function(x) x$Status != "Pass", TRUE))) finish_checks()
 progressBar()
 
 # ---- historical: PRISM (current release, annual GeoTIFFs), one release and one grid for the years and the normal ------------------
-pres <- tryCatch(prism_pick(src$PrismFolder, prism_choice(read_ds("ClimateOptions")$PrismGrid)), error = function(e) fail("%s", conditionMessage(e))); source_note("PrismFolder", sprintf("PRISM %s grid", pres))
+pres <- tryCatch(prism_pick(src$PrismFolder, prism_choice(read_ds("ClimateOptions", cols = "PrismGrid")$PrismGrid)), error = function(e) fail("%s", conditionMessage(e))); source_note("PrismFolder", sprintf("PRISM %s grid", pres))
 pf <- function(var, y) prism_annual(src$PrismFolder, pres, var, y); pdir <- basename(dirname(dirname(pf("tmean", y0))))
 need <- unique(c(y0 - 1, years, 1991:2020))
 miss <- need[!file.exists(pf("tmean", need)) | !file.exists(pf("ppt", need))]

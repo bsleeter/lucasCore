@@ -549,6 +549,7 @@ namespace lucasCoreUI
             AddColumn(store, "lucasCore_ClimateOptions", "LitterQ10", "DOUBLE");
             AddColumn(store, "lucasCore_ClimateOptions", "DeadWoodQ10", "DOUBLE");
             AddColumn(store, "lucasCore_ClimateOptions", "SoilQ10", "DOUBLE");
+            AddColumn(store, "lucasCore_ClimateOptions", "Co2Series", "INTEGER");        // (the Build's CO2 fertilization for its projection climates; blank = each Projection Climate scenario's own)
             AddColumn(store, "lucasCore_WetlandOptions", "ForestedSoilQ10", "DOUBLE");   // (forested wetland soil's own Q10; blank = 2.0. The emergent Q10 no longer sets it)
             AddNamed(store, "stsim_FlowGroup", "FlowGroupId", "Q10 Soil Flows", "Description", "Temperature response of CO2 release from upland soil (BG Slow)", false);
             AddMembership(store, "Emission: BG Slow -> Atmosphere", "Q10 Soil Flows", "1");

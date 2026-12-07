@@ -41,13 +41,15 @@ local({ L0 <- ssimLibrary(main_library()); deps <- run_dependencies()
   if (length(above)) fail(paste("list the Projection Setup result (%d) above the Build result: result %s is above it, so this result would carry",
     "its starting maps, not the setup's. Remove the setup from the dependencies and add it again (Studio puts it on top). %s"),
     deps[top], paste(above, collapse = ", "), dependency_note()) })
-wopt <- wetland_settings(); fm <- climate_flows(read_ds("ClimateOptions"), STAGE, wetland_q10s(wopt))   # (Carbon Assumptions: Wetland Methane)
+wopt <- wetland_settings(); fm <- climate_flows(read_ds("ClimateOptions", cols = CLIMATE_EFFECT_COLS), STAGE, wetland_q10s(wopt))   # (Carbon Assumptions: Wetland Methane)
 
 # ---- the run: SSP, model and replicate --------------------------------------------------------------------------------------
 pc <- as.data.table(datasheet(scn, ds("ProjectionClimate"), optional = TRUE, lookupsAsFactors = FALSE))
 gv <- function(k) if (nrow(pc) && k %in% names(pc)) pc[[k]][1] else NA
 sc_name <- gv("ClimateScenarioId"); gcm <- gv("ClimateModelId"); rep_name <- gv("ClimateReplicateId"); last <- gv("EndYear")
-co2_choice <- co2_series_name(gv("Co2Series"))
+# CO2 fertilization: the Build's Climate Options when it sets one (an ensemble member's CO2 response), else this scenario's Climate page
+co2_pick <- co2_series_pick(gv("Co2Series"), tryCatch(read_ds("ClimateOptions", cols = "Co2Series")$Co2Series[1], error = function(e) NA))   # (a library from before the column: none)
+co2_choice <- co2_pick$series
 # drought and insect mortality: the two settings of the Mortality and Climate page (src/mortality.R; blank = neither)
 mk <- tryCatch(mortality_climate_options(tryCatch(read_ds("MortalityClimate"), error = function(e) data.table())), error = function(e) fail("%s", conditionMessage(e)))
 # a Projection Setup among the dependencies whose Mortality page hands the timing and amount to this result: its drawn blocks (the
@@ -135,6 +137,7 @@ progressBar()
 
 # ---- CO2 fertilization (src/co2.R) ----------------------------------------------------------------------------------------
 co2 <- NULL
+if (co2_pick$build) say("CO2 fertilization: %s, set by the Build's Climate Options%s", co2_choice, if (co2_pick$page == co2_choice) " (the Climate page has the same)" else sprintf(" (this scenario's Climate page has %s, which is not used)", co2_pick$page))
 if (co2_choice == "None") say("CO2 fertilization: None (growth does not respond to CO2)") else {
   rdc <- function(f) fread(pkg_file("defaults", "climate", f), na.strings = "", encoding = "UTF-8")
   if (!"CO2" %in% stsim_list("FlowMultiplierType")$Name) fail("CO2 fertilization: the library has no Flow Multiplier Type 'CO2' - run tools/sync-library.R on it")
@@ -147,6 +150,8 @@ if (co2_choice == "None") say("CO2 fertilization: None (growth does not respond 
   bad <- setdiff(unique(cl$FlowGroupId), stsim_list("FlowGroup")$Name)
   if (length(bad)) fail("CO2 fertilization: flow groups not in the library: %s", paste(bad, collapse = "; "))
   adj <- as.data.table(datasheet(scn, ds("Co2Adjustment"), optional = TRUE, lookupsAsFactors = FALSE))
+  # the table holds the betas of the Climate page's series: with another series from the Build they would undo the Build's choice
+  if (nrow(adj) && co2_pick$build && co2_pick$page != co2_choice) { say("CO2 Betas: the table's %d rows are left out, since they are for the Climate page's %s series; the %s defaults are used", nrow(adj), co2_pick$page, co2_choice); adj <- adj[0] }
   if (nrow(adj)) { adj[, AgeBand := co2_band_id(AgeBand)]
     # a row for a class with no CO2 response changes nothing and is left out: a scenario made before 1.4.0 holds the defaults of
     # `Shrubland: Post Fire Shrub`, retired then and kept in the lists of existing libraries (its rerun failed a check here)

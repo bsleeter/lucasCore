@@ -28,6 +28,10 @@ co2_series_name <- function(v) {
   n <- suppressWarnings(as.integer(v)); if (!is.na(n) && n %in% seq_along(CO2_SERIES)) return(CO2_SERIES[n])
   m <- CO2_SERIES[tolower(CO2_SERIES) == tolower(trimws(as.character(v)))]
   if (!length(m)) stop(sprintf("CO2 Fertilization '%s' is not one of %s", v, paste(CO2_SERIES, collapse = ", "))); m }
+# the series stage 11 uses: the Build's (Climate Options: CO2 fertilization in projections, how an ensemble member sets its CO2
+# response; user 2026-12-07) when it has one, else the Climate page's. page = the page's series, to say when it is passed over
+co2_series_pick <- function(page, build = NA) { p <- co2_series_name(page); has <- length(build) > 0 && !is.na(build[1]) && nzchar(as.character(build[1]))
+  list(series = if (has) co2_series_name(build[1]) else p, build = has, page = p) }
 
 # CO2 Betas table age bands (the list's number or label) as band numbers; blank stays NA
 co2_band_id <- function(v) { v <- trimws(as.character(v)); n <- suppressWarnings(as.integer(v)); l <- match(v, CO2_BAND_LABELS); r <- match(v, CO2_BAND_RANGES)

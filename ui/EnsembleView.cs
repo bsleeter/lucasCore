@@ -146,6 +146,8 @@ namespace lucasCoreUI
                         double.TryParse(Attr(col, "formula1"), NumberStyles.Float, INV, out st.Min);
                         double.TryParse(Attr(col, "formula2"), NumberStyles.Float, INV, out st.Max);
                     }
+                    // a list whose default is a blank said in words (CO2 fertilization: each Projection Climate scenario's own choice): the blank is its first choice
+                    if (st.IsList && double.IsNaN(st.Default) && st.DefaultWords.Length > 0 && st.DefaultIf.Length == 0) st.Choices.Insert(0, new Pick { Code = double.NaN, Name = st.DefaultWords });
                     m_settings.Add(st);
                 }
             }
@@ -175,12 +177,26 @@ namespace lucasCoreUI
             Pick p = s.Choices.FirstOrDefault(q => q.Code == v); return p == null ? Plain(v) : p.Name;
         }
 
-        // what this Build has for a setting: its own row of the setting's sheet, else the package default (NaN when that is not a fixed value)
+        // the sheet this Build runs with for a setting: its own when that holds a row, else the first dependency's that does (the Carbon
+        // Method of a Carbon Assumptions scenario), as SyncroSim merges them and tools/new-ensemble.R reads them. from = that dependency
+        private DataSheet SourceSheet(Setting s, out Scenario from)
+        {
+            from = null; if (this.Scenario == null) return null;
+            DataSheet own = this.Scenario.GetDataSheet("lucasCore_" + s.Sheet);
+            if (own != null && own.HasData()) return own;
+            try
+            {
+                if (!this.Scenario.IsResult) foreach (Scenario d in this.Scenario.Dependencies) { DataSheet x = d.GetDataSheet("lucasCore_" + s.Sheet); if (x != null && x.HasData()) { from = d; return x; } }
+            }
+            catch (Exception) { from = null; }
+            return own;
+        }
+        // what this Build has for a setting: its own row of the setting's sheet, else a dependency's, else the package default (NaN when that is not a fixed value)
         private double BuildValue(Setting s)
         {
             try
             {
-                DataSheet ds = this.Scenario == null ? null : this.Scenario.GetDataSheet("lucasCore_" + s.Sheet);
+                Scenario from; DataSheet ds = SourceSheet(s, out from);
                 if (ds != null && ds.HasData()) { DataRow r = ds.GetDataRow(); if (r != null && r[s.Column] != DBNull.Value) return Number(r[s.Column]); }
             }
             catch (Exception) { }
@@ -355,7 +371,7 @@ namespace lucasCoreUI
         private void ShowValue(Card card, Setting st, double v, double dflt)
         {
             ComboBox pick; TextBox num; double shown = double.IsNaN(v) ? dflt : v; FontStyle fs = Off(v, dflt) ? FontStyle.Bold : FontStyle.Regular;
-            if (card.Picks.TryGetValue(st.Key, out pick)) { pick.SelectedItem = st.Choices.FirstOrDefault(p => p.Code == shown); pick.Font = new Font(this.Font, fs); }
+            if (card.Picks.TryGetValue(st.Key, out pick)) { pick.SelectedItem = st.Choices.FirstOrDefault(p => p.Code == shown || (double.IsNaN(p.Code) && double.IsNaN(shown))); pick.Font = new Font(this.Font, fs); }
             if (card.Numbers.TryGetValue(st.Key, out num)) { if (!num.Focused) num.Text = double.IsNaN(shown) ? "" : shown.ToString("0.############", CultureInfo.CurrentCulture); num.Font = new Font(this.Font, fs); }
         }
 
@@ -368,6 +384,20 @@ namespace lucasCoreUI
                 DataSheet ds = this.Scenario == null ? null : this.Scenario.GetDataSheet("lucasCore_" + st.Sheet);
                 if (ds == null) { m_note = st.Label + " could not be set: this library has no " + st.Sheet + " sheet (update the library)."; return; }
                 object val = double.IsNaN(v) || (!st.IsList && !st.XmlDefault && !double.IsNaN(st.Default) && v == st.Default) ? (object)DBNull.Value : st.IsInteger ? (object)Convert.ToInt32(v) : v;
+                // a sheet this Build takes from a dependency: the Build's own row would replace the whole of it, so the dependency's row is
+                // copied here first and the change made to the copy (as tools/new-ensemble.R does for a member). The dependency is not touched
+                Scenario from; DataSheet src = SourceSheet(st, out from);
+                if (from != null)
+                {
+                    DataRow r = src.GetDataRow(); DataTable mine = ds.GetData();
+                    if (r != null) foreach (DataColumn c in r.Table.Columns)
+                    {
+                        string n = c.ColumnName;
+                        if (n == st.Column || n == "ScenarioId" || n == "ProjectId" || n == st.Sheet + "Id" || r[c] == DBNull.Value || !mine.Columns.Contains(n)) continue;
+                        Write(ds, n, r[c]);
+                    }
+                    m_note = string.Format("{0}: this Build took its {1} page from the scenario \"{2}\" it depends on. It now has its own copy of that page with this change; \"{2}\" is unchanged, and a later change to that page there no longer reaches this Build.", st.Label, st.Page, from.Name);
+                }
                 Write(ds, st.Column, val);
                 if (st.Key == "DeadOrganicMatterModel") m_note = "The carbon method changed. If the Carbon Assumptions pages were filled with the other method's rows, press Fill on the Carbon Method page.";
             }
@@ -442,7 +472,8 @@ namespace lucasCoreUI
                 {
                     double b = BuildValue(st), d = DefaultOf(st, BuildValue); bool o = Off(b, d); if (o) offs.Add(st.Label + " = " + Words(st, b));
                     Label mk; ShowValue(m_buildCard, st, b, d);
-                    if (m_buildCard.Marks.TryGetValue(st.Key, out mk)) { mk.Text = (o ? "package default: " + Words(st, d) + "; " : "") + "also on the " + st.Page + " page"; m_tip.SetToolTip(mk, mk.Text); }
+                    if (m_buildCard.Marks.TryGetValue(st.Key, out mk)) { Scenario from; SourceSheet(st, out from);
+                        mk.Text = (o ? "package default: " + Words(st, d) + "; " : "") + (from == null ? "also on the " + st.Page + " page" : "from the scenario \"" + from.Name + "\" this Build depends on (its " + st.Page + " page)"); m_tip.SetToolTip(mk, mk.Text); }
                 }
                 m_buildCard.Summary.Text = offs.Count == 0 ? "every setting at the package default" : "off the package default: " + string.Join("; ", offs);
                 m_tip.SetToolTip(m_buildCard.Summary, m_buildCard.Summary.Text);

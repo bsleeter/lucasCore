@@ -42,6 +42,26 @@ namespace lucasCoreUI
         private string m_loaded = "";
         private readonly Label m_co2note = new Label { AutoSize = true, MaximumSize = new Size(640, 0), ForeColor = SystemColors.GrayText, Margin = new Padding(3, 6, 3, 3) };
         private static readonly string[] Co2Names = { "None", "Low", "Central (default)", "High" };
+        // the Build's own CO2 choice (Climate Options: CO2 fertilization, an ensemble member's CO2 response), which stage 11 uses in place of this page's
+        private readonly Label m_buildCo2 = new Label { AutoSize = true, MaximumSize = new Size(640, 0), ForeColor = Color.Firebrick, Margin = new Padding(3, 0, 3, 6), Visible = false };
+
+        // the Co2Series of the Build this scenario depends on (0 = it sets none, or there is no Build yet)
+        private int BuildCo2(out string name)
+        {
+            name = "";
+            try
+            {
+                if (this.Scenario == null) return 0;
+                foreach (Scenario d in this.Scenario.Dependencies)
+                {
+                    DataSheet ds = d.GetDataSheet("lucasCore_ClimateOptions"); if (ds == null || !ds.HasData()) continue;
+                    DataRow r = ds.GetDataRow(); if (r == null || !r.Table.Columns.Contains("Co2Series")) return 0;
+                    name = d.Name; return r["Co2Series"] == DBNull.Value ? 0 : Convert.ToInt32(r["Co2Series"]);
+                }
+            }
+            catch (Exception) { }
+            return 0;
+        }
 
         public ProjectionClimateView()
         {
@@ -68,6 +88,7 @@ namespace lucasCoreUI
             FormRow(cf, "CO2 ceiling (ppm):", m_ceiling, "blank = none; e.g. 600 holds the effect at 600 ppm (no forest experiment went above about 600)");
             FormRow(cf, "Reference CO2 (ppm):", m_reference, "blank = the SSP's CO2 in the historical end year");
             co2.Controls.Add(cf);
+            co2.Controls.Add(m_buildCo2);
             co2.Controls.Add(Note("CO2 betas (per ln CO2): the chosen series' values, loaded from the package defaults for the strata of the Build this scenario depends on. Edit a row to change it; blank stratum = every stratum, blank age band = every age. A row for one stratum or age band wins over a blank one. A class with no row takes the series' default. Switching the series reloads the table (asking first if it was edited). A beta of 0.1 is about 2% more growth per 100 ppm from 425 ppm."));
             var dr = Row(); dr.Controls.Add(m_defaults); dr.Controls.Add(m_co2note); co2.Controls.Add(dr);
             co2.Controls.Add(m_adjust);
@@ -259,6 +280,10 @@ namespace lucasCoreUI
             m_defaults.Enabled = co2 != 1 && CanEdit;
             m_co2note.Text = co2 == 1 ? "CO2 fertilization is off: the projection's growth does not respond to CO2."
                            : (m_loaded.Length > 0 ? m_loaded + " " : "") + "Stage 11 writes the betas it used to Projection Results > CO2 Fertilization Betas.";
+            string bn; int bc = BuildCo2(out bn);
+            m_buildCo2.Visible = bc >= 1 && bc <= 4;
+            if (m_buildCo2.Visible) m_buildCo2.Text = string.Format("The Build this scenario depends on ({0}) sets CO2 fertilization to {1} in its Climate Options. Stage 11 uses that{2}", bn, SeriesColumn[bc] ?? "None",
+                bc == co2 ? ", which is also the choice here." : " in place of the choice here, with that series' default betas: the table below is left out.");
             m_rescan.Enabled = !(this.Scenario != null && this.Scenario.IsResult) && this.ShouldEnableView();
 
             if (model == null) m_runs.Text = m_models.Count == 0 ? "No LOCA2 runs are listed in this library (Climate Models is empty)." : "";

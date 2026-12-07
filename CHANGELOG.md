@@ -55,6 +55,19 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   Three wetland settings join the Respiration Responses, so a member can change them: the Q10 of emergent wetland litter
   and soil (1.5), the Q10 of forested wetland soil (2.0) and the Q10 of wetland methane (2.57), all on the Wetland Methane
   page.
+- **The CO2 response is a setting an ensemble member can change.** Climate Options has a new *CO2 fertilization* under
+  Projection climate (None, Low, Central, High; left alone = each Projection Climate scenario chooses on its Climate page,
+  as before), and the Ensemble page lists it among the Growth Responses. A Build that sets it is used by every Projection
+  Climate scenario built on its result, in place of the choice on that scenario's page and with the chosen series'
+  default betas (the page's CO2 betas table is left out when it is for another series); the Climate page says so in red
+  and the stage 11 log names the series and where it came from. A member that changes only this runs no Build stage
+  again: stage 7 now reads only the Climate Options columns it uses. New column `Co2Series` of Climate Options (update
+  2.6).
+- **The Ensemble page's This Build card follows a dependency.** A Build that takes a page from another scenario (the
+  Carbon Method or Wetland Methane of a Carbon Assumptions scenario) showed the package defaults on the card, and a change
+  there replaced the dependency's whole page with one value. The card now shows the values the Build runs with and names
+  the scenario they come from; a change copies that scenario's page into the Build first, then makes the change, and says
+  so. The other scenario is not changed.
 - **Forested wetland soil has a Q10 setting of its own.** Wetland Methane has a new *Forested wetland soil Q10* (1 to 10;
   blank = 2.0, the value it has always had), and *Wetland Q10* is now *Emergent wetland Q10* and acts on emergent wetlands
   only. Before, a value in the wetland Q10 box also replaced the 2.0 of forested wetland soil, so one box meant two
