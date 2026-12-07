@@ -37,7 +37,7 @@ if (anyNA(cw$deciduous)) fail("Growth Inputs / merch-carbon-density.csv has no D
 say("Carbon curves: %d cells x %d ages", uniqueN(cc[, .(Stratum, StateClass)]), uniqueN(cc$Age))
 
 # ecodivision mean annual temperature (PRISM normals) for DOM decay
-pres <- tryCatch(prism_pick(src$PrismFolder, prism_choice(read_ds("ClimateOptions")$PrismGrid)), error = function(e) fail("%s", conditionMessage(e))); source_note("PrismFolder", sprintf("PRISM %s grid", pres))   # (Climate Options: PRISM Grid)
+pres <- tryCatch(prism_pick(src$PrismFolder, prism_choice(read_ds("ClimateOptions", cols = "PrismGrid")$PrismGrid)), error = function(e) fail("%s", conditionMessage(e))); source_note("PrismFolder", sprintf("PRISM %s grid", pres))   # (Climate Options: PRISM Grid)
 clim <- ecodiv_climate(src$EcodivisionFile, src$PrismFolder, pres)
 eco <- unique(data.table(ecodiv = as.character(st_drop_geometry(read_sf(src$EcodivisionFile))$ecodiv),
                          StratumId = as.integer(st_drop_geometry(read_sf(src$EcodivisionFile))$StrtmId)))

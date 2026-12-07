@@ -76,6 +76,10 @@ tm <- function(sheet, column) switch(column, StandAgeSource = 2, UnknownPercenti
 age2 <- ens_set(pkg, "Forest age", S, tm)
 expect("Forest age: on another Build the other alternatives are the members", "Stand age NASA CMS" %in% age2$Member && !any(c("Stand age TreeMap", "Unknown age 50th percentile") %in% age2$Member) && "Unknown age 90th percentile" %in% age2$Member)
 expect("Forest age: every choice of its list settings is a member", all(vapply(which(S$Key %in% c("StandAgeSource", "StandAgeFiaMatch")), function(i) all(S$choices[[i]]$code %in% all_sets$Value[all_sets$Setting == S$Key[i]]), TRUE)))
+clim <- ens_set(pkg, "Climate response", S)
+expect("Climate response: the methods the Build does not already use are the members (package defaults: tree ring, RAP fit, Q10)",
+       setequal(clim$Member, c("Forest growth Miami NPP", "Forest growth no climate", "Non-forest growth Miami NPP", "Non-forest growth no climate", "Decomposition no climate")))
+expect("Climate response: every choice of its settings is a member", all(vapply(c("ForestGrowthModel", "NonForestGrowthModel", "DecompositionModel"), function(k) all(S$choices[[match(k, S$Key)]]$code %in% all_sets$Value[all_sets$Setting == k]), TRUE)))
 expect("sets: members the list already has are left alone", !"Stand age TreeMap" %in% ens_set(pkg, "Forest age", S, have = "stand age treemap")$Member)
 expect("sets: a set the file does not have is refused, with the sets it has", says(ens_set(pkg, "Forest extent", S), "no set.*Forest age"))
 

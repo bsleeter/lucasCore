@@ -21,6 +21,9 @@ namespace lucasCoreUI
         private readonly Choice m_decomp = new Choice("DecompositionModel", 2);
         private readonly Choice m_wetland = new Choice("WetlandGrowthModel", 3);
         private readonly Choice m_prism = new Choice("PrismGrid", 1);
+        // Climate response draws in the run (uncertainty plan, work package 5; src/climate.R climate_draws)
+        private readonly TextBox m_draws = Box(60);
+        private readonly Label m_drawNote = new Label { AutoSize = true, MaximumSize = new Size(620, 0), ForeColor = Color.Firebrick, Margin = new Padding(22, 0, 3, 3) };
 
         public ClimateOptionsView()
         {
@@ -38,6 +41,22 @@ namespace lucasCoreUI
             hist.Controls.Add(ChoiceRow("Decomposition:", m_decomp, new[] { 1, 2 }, new[] { "None", "Q10 (default)" }));
             AddGroup(Group("Climate effects", hist));
 
+            var dr = Column();
+            var drow = Row(); drow.Controls.Add(Caption("Climate response draws in the run:")); drow.Controls.Add(m_draws); drow.Controls.Add(Caption("blank = none (the package default); a whole number from 1 to 100"));
+            dr.Controls.Add(drow);
+            dr.Controls.Add(Wrapped("With a number here and forest growth set to Tree ring, each iteration of a run uses its own draw of the tree-ring coefficients: iteration 1 uses draw 1, iteration 2 draw 2, and the iteration after the last draw the package's own. An ecodivision's coefficients are the pooled mean of the fits at its tree-ring sites, so a draw resamples those sites and pools them again; the spread between draws is the standard error of the coefficients, about 5 to 15 percent of the precipitation response in most ecodivisions. The package holds 20 draws. The Build and each Projection Climate scenario then write one set of forest growth maps per draw.", 620));
+            dr.Controls.Add(Wrapped("This is how well the tree-ring response is known, not whether it is the right model. To compare the methods themselves (Tree ring, Miami NPP, None), make each a member on the Ensemble page: its set Climate response adds them. The RAP fit and the Q10 values have no draws yet. With FIA draws or non-forest draws in the run also set, give the same number in each.", 620));
+            dr.Controls.Add(m_drawNote);
+            AddGroup(Group("Climate response draws", dr));
+            m_draws.Validated += (o, e) =>
+            {
+                if (Refreshing) return; string t = m_draws.Text.Trim(); int v; m_drawNote.Text = "";
+                if (t.Length == 0) Write("ResponseDraws", DBNull.Value);
+                else if (int.TryParse(t, out v) && v >= 1 && v <= 100) Write("ResponseDraws", v);
+                else m_drawNote.Text = "The number of draws must be a whole number from 1 to 100; the entry was put back.";
+                RefreshControls();
+            };
+
             var proj = Column();
             proj.Controls.Add(Note("The same effects apply in projections. The climate that drives a projection, a LOCA2 scenario, climate model and replicate, is chosen in a Projection Climate scenario that depends on this Build's result (stage 11, Projection > Climate), so one Build serves any number of climate futures."));
             AddGroup(Group("Projection climate", proj));
@@ -54,6 +73,10 @@ namespace lucasCoreUI
             return r;
         }
 
-        protected override void ShowData() { ShowChoice(m_prism); ShowChoice(m_forest); ShowChoice(m_nonForest); ShowChoice(m_wetland); ShowChoice(m_decomp); }
+        protected override void ShowData()
+        {
+            ShowChoice(m_prism); ShowChoice(m_forest); ShowChoice(m_nonForest); ShowChoice(m_wetland); ShowChoice(m_decomp);
+            if (!m_draws.Focused) { object d = Value("ResponseDraws"); m_draws.Text = d == DBNull.Value ? "" : Convert.ToInt32(d).ToString(); }
+        }
     }
 }

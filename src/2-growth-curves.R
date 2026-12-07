@@ -100,7 +100,7 @@ if (!is.na(fseed)) { n0 <- nrow(x); p0 <- uniqueN(x$pid); x <- fia_resample(x, f
   say("FIA plots: resampled with seed %d (each plot repeated by its own draw, the same in every fit of this Build): %d of %d plots drawn, %d plot-conditions from %d", fseed, uniqueN(x$pid), p0, nrow(x), n0) }
 say("FIA: %d plot-conditions after filters (%d plots)", nrow(x), uniqueN(x$pid))
 # (Climate Options: PRISM Grid, 800 m or 4 km; the ecodivision means are the same to two decimals)
-pres <- tryCatch(prism_pick(src$PrismFolder, prism_choice(read_ds("ClimateOptions")$PrismGrid)), error = function(e) fail("%s", conditionMessage(e))); source_note("PrismFolder", sprintf("PRISM %s grid", pres))
+pres <- tryCatch(prism_pick(src$PrismFolder, prism_choice(read_ds("ClimateOptions", cols = "PrismGrid")$PrismGrid)), error = function(e) fail("%s", conditionMessage(e))); source_note("PrismFolder", sprintf("PRISM %s grid", pres))
 clim <- ecodiv_climate(src$EcodivisionFile, src$PrismFolder, pres); say("Ecodivision climate: PRISM %s normals (1991-2020)", pres)
 progressBar()
 

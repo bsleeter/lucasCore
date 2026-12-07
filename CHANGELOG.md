@@ -42,6 +42,26 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   full set of stock maps for each iteration. The Build's own curves, rates and maps stay the plots as sampled; an
   iteration past the last draw runs with them. The age map and the site productivity multipliers are the same in every
   iteration. It is also a member setting of an ensemble. User Guide section 3.5.
+- **Climate response draws in the run: each iteration of a run uses its own draw of the tree-ring coefficients.** Climate
+  Options has a new *Climate response draws in the run* (1 to 100; blank = none), which acts when forest growth is Tree
+  ring. An ecodivision's coefficients are the pooled mean of the fits at its tree-ring sites, so a draw takes those sites
+  again with replacement, each site keeping its three coefficients together, and pools them the same way; the package
+  holds 20 draws (`tools/make_tree_ring_coefficients.R --draws=N`, `defaults/climate/draws/tree-ring-coefficients.csv`).
+  Their spread is the standard error of the coefficients: 5 to 15 percent of the precipitation response in most
+  ecodivisions. Climate Multipliers and Projection Climate then write, beside each year's forest growth map, one map per
+  draw as rows of that iteration, so iteration k of a projection keeps the coefficients its historical iteration had; the
+  iteration after the last draw runs with the package's own. The maps take disk: one per forest growth flow group, year
+  and draw. With FIA draws or non-forest draws in the run also set, the numbers must be the same. The RAP fit and the Q10
+  values have no draws yet, and an ecodivision with fewer than ten tree-ring sites takes the pooled national coefficients
+  and so their small standard error, which understates what is known there. `src/climate.R` (`climate_draws_n`,
+  `climate_draw_coefs`, `climate_draw_values`), `tests/unit-climate-draws.R`. User Guide section 3.4.
+- **The climate response methods are settings an ensemble member can change, with a set for them.** Forest growth (Tree
+  ring, Miami NPP, None), non-forest growth (RAP fit, Miami NPP, None), wetland growth and decomposition (Q10, None) join
+  the settings of `defaults/ensemble/settings.csv`, with *Non-forest draws in the run*, and the Ensemble page has a second
+  set, Climate response: a member for each alternative of forest growth, non-forest growth and decomposition (five members
+  on a Build with the package defaults). The difference between methods is larger than the error within one: Miami NPP
+  swings about twice as much as the tree-ring response. Growth Curves and Carbon Flows now read only the PRISM grid from
+  Climate Options, so such a member copies those stages from the Build. User Guide section 3.11.
 - **Non-forest draws in the run cover the emergent wetlands too.** The package holds 20 draws of the estuarine and palustrine
   emergent wetland tables, and the same *Non-forest draws in the run* number uses them. The regional targets those classes
   are fitted to (productivity, aboveground share, peak foliage, root to shoot, the two litter pools, soil carbon to 1 m and

@@ -27,6 +27,12 @@ home_coverage(P)   # Data Sources read from the home folder must hold the study 
 
 wopt <- wetland_settings(); fm <- climate_flows(read_ds("ClimateOptions"), STAGE, wetland_q10s(wopt))   # (Carbon Assumptions: Wetland Methane)
 if (!nrow(fm)) { say("Every climate effect is None: no climate multipliers written (every flow runs at normal climate)"); finish_checks(); stage_done(); progressBar(type = "end"); quit(save = "no") }
+# Climate response draws in the run number iterations as the FIA draws and the non-forest draws do: with more than one set, the same number
+local({ nd <- getOption("lucas.climate.draws", NA_integer_); if (is.na(nd)) return(invisible())
+  oth <- c("FIA draws in the run (Growth Options)" = suppressWarnings(as.integer(read_ds("GrowthOptions", cols = "RunDraws")$RunDraws[1])),
+           "non-forest draws in the run (Carbon Method)" = suppressWarnings(as.integer(read_ds("CarbonOptions", cols = "NonForestDraws")$NonForestDraws[1])))
+  bad <- oth[!is.na(oth) & oth != nd]
+  if (length(bad)) fail("Climate response draws in the run is %d, but %s: iteration k uses draw k of each, so give the same number in each (or leave one blank)", nd, paste(sprintf("%s is %d", names(bad), bad), collapse = " and ")) })
 prm <- climate_params(fm, P, STAGE, ic$StateClassFileName[1])
 if (any(vapply(.checks, function(x) x$Status != "Pass", TRUE))) finish_checks()
 progressBar()
