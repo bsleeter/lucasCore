@@ -17,6 +17,8 @@
 #   --iterations  Monte Carlo iterations (default: the setup's, the draws stage 9 made)
 #   --climate     the Projection Climate result (tools/new-projection-climate.R) whose LOCA2 run drives the projection years; without
 #                 it they run at normal climate
+#   --off=<list>  switch transitions off in this run, a sensitivity test (src/run-switches.R): shortcuts landuse, harvest,
+#                 management, fire, mortality or all, or any transition group by name, separated by commas. The setup is not changed
 # Prints the new scenario id on the last line.
 # =============================================================================
 suppressPackageStartupMessages({ library(rsyncrosim); library(data.table) })
@@ -50,7 +52,11 @@ if (!nrow(ps)) stop(sprintf("result %d has no projection schedule (tick Run a pr
 pend <- max(ps$Timestep); pit <- max(ps$Iteration)
 ye <- min(pend, yh + as.integer(opt("years", 10))); it <- as.integer(opt("iterations", pit))
 if (it > pit) stop(sprintf("the projection schedule has %d iterations", pit))
-nm <- opt("name", sprintf("Projection %d-%d from %s", yh + 1, ye, sc[ScenarioId == hid, sub(" \\(\\[.*", "", Name)]))
+# --off: transitions switched off in this run (src/run-switches.R); the default name carries what is off
+sw <- NULL
+if (!is.na(opt("off", NA))) { here <- tryCatch(dirname(normalizePath(sub("--file=", "", grep("--file=", commandArgs(FALSE), value = TRUE)))), error = function(e) "tools")
+  pkg <- normalizePath(file.path(here, ".."), winslash = "/"); source(file.path(pkg, "src", "run-switches.R")); sw <- switch_plan(P, opt("off", NA), pkg) }
+nm <- opt("name", paste0(sprintf("Projection %d-%d from %s", yh + 1, ye, sc[ScenarioId == hid, sub(" \\(\\[.*", "", Name)]), if (!is.null(sw)) switch_suffix(sw) else ""))
 if (nrow(sc[Name == nm & IsResult == "No"])) { if (!"--replace" %in% a) stop(sprintf("scenario '%s' exists (use --replace)", nm))
   for (i in sc[Name == nm & IsResult == "No", ScenarioId]) delete(L, scenario = i, force = TRUE) }
 S <- rsyncrosim::scenario(P, nm)
@@ -80,6 +86,8 @@ if (setup && length(cl)) { cpar <- sc[ScenarioId == cl, ParentId]; cd <- as.data
     "restart the projection from them. Run its Climate Setup again with the Build result, then Projection Setup result %d added after it (on top)"),
     cl, if (!nrow(cd) || !bid %in% cd$ScenarioId) sprintf("without Projection Setup result %d among its dependencies", bid) else sprintf("with result %d above Projection Setup result %d", top, bid), bid)) }
 dependency(S) <- c(cl, bid, if (setup) build_of, also, sfd)   # (legacy, a Build result with stage 9 in the pipeline: climate first too)
+if (!is.null(sw)) { if (legacy) stop("--off works on a stand-alone projection, not with --stage9 (stage 9 would write the run's multipliers again)")
+  switch_apply(S, P, sw, lapply(c(cl, bid, if (setup) build_of, also), function(i) scenario(L, i))) }
 if (legacy) { saveDatasheet(S, data.frame(HistoricalScenarioId = hid), "lucasCore_ProjectionStart")
   # Projection Start shares a feed with Projection Options, and a dependency supplies whole feeds: copy the options
   po <- suppressWarnings(as.data.frame(datasheet(B, "lucasCore_ProjectionOptions", lookupsAsFactors = FALSE)))
@@ -102,6 +110,7 @@ description(S) <- sprintf(paste0("Stand-alone projection %d-%d, %d iteration(s),
   if (legacy) "Pipeline: stage 9 (writes the starting maps and the draws) then ST-Sim." else "Pipeline: ST-Sim alone; the Projection Setup made the hand-over, the draws and the surfaces.",
   "", bid, paste0(if (!is.na(clim)) sprintf(", the Projection Climate result '%s' (%d)", sc[ScenarioId == clim, Name], clim) else " (no Projection Climate: normal climate in the projection years)",
                   if (setup) sprintf(", its Build result %d", build_of) else ""), if (length(sfd)) sprintf(" and Stock-Flow Definitions (%d)", sfd) else "", yh, ye)
+if (!is.null(sw)) description(S) <- paste0(description(S), switch_describe(sw))
 cat(sprintf("scenario '%s': from historical run %d (%d), %s %d, %d-%d, %d iteration(s), %s\n", nm, hid, yh, if (setup) "setup" else "build", bid, yh + 1, ye, it,
             if (legacy) "stage 9 + ST-Sim" else "ST-Sim only"))
 cat(scenarioId(S), "\n")

@@ -32,6 +32,16 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   same time: on a Puget Lowlands copy SyncroSim could not make the job libraries for a multiprocessing run of Builds (a
   duplicate distribution type), and two console runs on one library lost each other's reads and writes. User Guide section
   3.11. The page and the tool were tried on a copy of the Puget Lowlands library.
+- **Transitions can be switched off in a run, to see what land-use change, harvest, fire or mortality contribute.**
+  `tools/new-historical.R` and `tools/new-projection.R` take `--off=<list>`: the shortcuts `landuse`, `harvest`, `management`,
+  `fire`, `mortality` and `all` (`defaults/transitions/run-switches.csv`), or any transition group of the library by name, which
+  takes the groups under it. The run gets a transition multiplier of 0, of the new type Switched Off, for those groups, beside
+  the multipliers its dependencies supply; the Build, the Projection Setup, the pathways and the targets are not changed, so no
+  Build is run again. Recovery after a disturbance stays on with every shortcut and with `all`. The run's name and description
+  say what is off, and the tool reports a transition group the table gives no shortcut. With the Climate sensitivity members
+  this gives the first-order drivers one at a time. Tried on a Kitsap test library: a three-year projection with
+  `landuse,harvest,fire` off and a six-year historical run with `all` off had none of those transitions. No page: the switch is
+  set when the tool makes the run. `src/run-switches.R`, `tests/unit-run-switches.R`. User Guide section 3.11.
 - **Resampled FIA plots: one seeded draw for every fit of a Build.** Growth Curve Options has a new *FIA plot resampling
   seed* (1 to 1,000,000; blank = the plots as sampled, as before). With a seed, each FIA plot is counted zero, one or more
   times: a Poisson draw with mean 1 set by the seed and the plot's own number (state, unit, county, plot), so a plot gets the

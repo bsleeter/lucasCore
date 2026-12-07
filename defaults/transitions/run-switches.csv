@@ -1,0 +1,18 @@
+Switch,Group,Note
+landuse,Urbanization,
+landuse,Intensification,
+landuse,Ag Expansion,
+landuse,Ag Contraction,
+landuse,Ag Change,
+landuse,Wetland Change,"Gain and loss; sea-level transitions use these types too"
+landuse,Reforestation,"The forest gain Annual NLCD maps in the historical years"
+harvest,Forest Harvest,
+management,Management,"Replanting, seeding and rangeland restoration"
+management,Site Preparation,
+management,Fuel Treatment,
+management,Restoration Wetland,
+fire,Fire,
+mortality,Mortality,"Drought and insects"
+mortality,Insect,
+keep,Succession,"Recovery: never switched off by a shortcut or by all"
+keep,Post-disturbance,"Recovery: never switched off by a shortcut or by all"

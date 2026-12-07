@@ -16,6 +16,9 @@
 #                   resolutions, where yearly maps of every group run to many GB
 #   --iteration-maps  also keep the stock type maps of every iteration in the first and last year, so a Projection Setup starts each
 #                   iteration of a projection from the same iteration of this run. On by itself when the Build has FIA draws in the run
+#   --off=<list>    switch transitions off in this run, a sensitivity test (src/run-switches.R): shortcuts landuse, harvest,
+#                   management, fire, mortality or all, or any transition group by name, separated by commas
+#                   (--off=landuse,fire; --off="Urbanization,Ag Expansion"). The Build is not changed
 #   --replace       delete an existing scenario of the same name first
 #   --also=<id,...> further result scenarios to depend on after the build (a quick test: --build=<the rerun of a few stages>
 #                   --also=<Stock-Flow Definitions>,<the Build result>; tools/quick-test.R: the library's current definitions first)
@@ -62,12 +65,17 @@ kind <- if (nrow(ps)) "Historical and Projection" else "Historical"
 # --years=N: a short run for testing, the first N years only (no projection)
 yn <- as.integer(opt("years", NA)); if (!is.na(yn)) { if (nrow(ps)) stop("--years: the build has a projection; add --historical-only"); y1 <- min(y1, y0 + yn); yh <- y1 }
 
-nm <- opt("name", sprintf("%s %d-%d", kind, y0, y1))
+# --off: transitions switched off in this run (src/run-switches.R); the default name carries what is off
+sw <- NULL
+if (!is.na(opt("off", NA))) { here <- tryCatch(dirname(normalizePath(sub("--file=", "", grep("--file=", commandArgs(FALSE), value = TRUE)))), error = function(e) "tools")
+  pkg <- normalizePath(file.path(here, ".."), winslash = "/"); source(file.path(pkg, "src", "run-switches.R")); sw <- switch_plan(P, opt("off", NA), pkg) }
+nm <- opt("name", paste0(sprintf("%s %d-%d", kind, y0, y1), if (!is.null(sw)) switch_suffix(sw) else ""))
 if (nrow(sc[Name == nm & IsResult == "No"])) { if (!"--replace" %in% a) stop(sprintf("scenario '%s' exists (use --replace)", nm))
   for (i in sc[Name == nm & IsResult == "No", ScenarioId]) delete(L, scenario = i, force = TRUE) }
 # the build first: a dependency supplies whole data feeds, and Flow Pathways (diagram + pathways) is one feed that both scenarios hold;
 # with Stock-Flow Definitions first, its diagram-only feed wins and the run has no flow pathways (no flows at all; found 2026-10-21)
 S <- rsyncrosim::scenario(P, nm); dependency(S) <- c(bids, sfd)
+if (!is.null(sw)) switch_apply(S, P, sw, BB)
 it <- as.integer(opt("iterations", if (is.na(pit)) 1L else pit))
 if (!is.na(pit) && it > pit) stop(sprintf("the build's projection schedule has %d iterations: run at most that many (Projection Options sets it)", pit))
  ev <- as.integer(opt("raster-every", 1))
@@ -109,6 +117,7 @@ description(S) <- paste0(if (kind == "Historical") sprintf("Historical ST-Sim ru
   sprintf("Depends on %sthe Build result '%s' (%d), which holds the initial conditions, transition pathways and ", dep_txt, sc[ScenarioId == bid, Name], bid),
   "annual spatial multipliers, flow pathways, climate flow multipliers and initial stock maps. ",
   sprintf("Adds Run Control and ST-Sim output options (yearly state class and transition tables%s). Made by tools/new-historical.R.",
-          if (ev > 0) sprintf("; state class, age and transition maps every %d year(s)", ev) else ""))
+          if (ev > 0) sprintf("; state class, age and transition maps every %d year(s)", ev) else ""),
+  if (!is.null(sw)) switch_describe(sw) else "")
 cat(sprintf("scenario '%s' created: depends on %sBuild result %d; %d-%d, %d iteration(s); stage '%s'\n", nm, dep_txt, bid, y0, y1, it, st))
 cat(scenarioId(S), "\n")
