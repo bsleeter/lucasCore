@@ -26,14 +26,25 @@ Forest stand age and cover,Tree canopy threshold 20%,CanopyThreshold,20
 Forest stand age and cover,Land cover Modal,LandCoverResampling,1
 Forest stand age and cover,Site productivity off,SiteProductivity,1
 Forest stand age and cover,Stocking off,Stocking,1
-Climate response,Forest growth tree ring,ForestGrowthModel,3
-Climate response,Forest growth Miami NPP,ForestGrowthModel,2
-Climate response,Forest growth no climate,ForestGrowthModel,1
-Climate response,Non-forest growth RAP fit,NonForestGrowthModel,3
-Climate response,Non-forest growth Miami NPP,NonForestGrowthModel,2
-Climate response,Non-forest growth no climate,NonForestGrowthModel,1
-Climate response,Decomposition Q10,DecompositionModel,2
-Climate response,Decomposition no climate,DecompositionModel,1
+Climate sensitivity,Growth responses off,ForestGrowthModel,1
+Climate sensitivity,Growth responses off,NonForestGrowthModel,1
+Climate sensitivity,Growth responses off,WetlandGrowthModel,1
+Climate sensitivity,Decomposition response off,DecompositionModel,1
+Climate sensitivity,Growth and decomposition off,ForestGrowthModel,1
+Climate sensitivity,Growth and decomposition off,NonForestGrowthModel,1
+Climate sensitivity,Growth and decomposition off,WetlandGrowthModel,1
+Climate sensitivity,Growth and decomposition off,DecompositionModel,1
+Climate sensitivity,No climate effects,ForestGrowthModel,1
+Climate sensitivity,No climate effects,NonForestGrowthModel,1
+Climate sensitivity,No climate effects,WetlandGrowthModel,1
+Climate sensitivity,No climate effects,DecompositionModel,1
+Climate sensitivity,No climate effects,Co2Series,1
+Climate sensitivity,CO2 off,Co2Series,1
+Climate sensitivity,CO2 low,Co2Series,2
+Climate sensitivity,CO2 high,Co2Series,4
+Climate sensitivity,Growth by Miami NPP,ForestGrowthModel,2
+Climate sensitivity,Growth by Miami NPP,NonForestGrowthModel,2
+Climate sensitivity,Growth by Miami NPP,WetlandGrowthModel,2
 Decomposition response,Decomposition Q10 low,LitterQ10,1.4
 Decomposition response,Decomposition Q10 low,DeadWoodQ10,1.4
 Decomposition response,Decomposition Q10 high,LitterQ10,3

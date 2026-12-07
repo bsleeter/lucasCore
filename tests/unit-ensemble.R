@@ -108,10 +108,15 @@ expect("Forest stand age and cover: what the Build already has is left out (the 
 tm <- function(sheet, column) switch(column, ForestTypeMap = 1, StandAgeSource = 1, FiaMatch = 1, NA_real_)   # an EVT, NASA CMS Build with ages not matched
 age2 <- ens_set(pkg, fs, S, tm)
 expect("Forest stand age and cover: on another Build the member that is that Build is not made, and no two members are the same", !"EVT type, CMS age, not matched" %in% age2$Member && length(ens_plan(age2, S, tm)) == 11)
-clim <- ens_set(pkg, "Climate response", S)
-expect("Climate response: the methods the Build does not already use are the members (package defaults: tree ring, RAP fit, Q10)",
-       setequal(clim$Member, c("Forest growth Miami NPP", "Forest growth no climate", "Non-forest growth Miami NPP", "Non-forest growth no climate", "Decomposition no climate")))
-expect("Climate response: every choice of its settings is a member", all(vapply(c("ForestGrowthModel", "NonForestGrowthModel", "DecompositionModel"), function(k) all(S$choices[[match(k, S$Key)]]$code %in% all_sets$Value[all_sets$Setting == k]), TRUE)))
+eff <- ens_set(pkg, "Climate sensitivity", S); Pe <- ens_plan(eff, S); n_of <- function(m) sum(eff$Member == m)
+expect("Climate sensitivity: eight members on a Build with the package defaults (growth off, decomposition off, both, all with CO2, CO2 off, low and high, and growth by Miami NPP)",
+       length(Pe) == 8 && n_of("Growth responses off") == 3 && n_of("Decomposition response off") == 1 && n_of("Growth and decomposition off") == 4 && n_of("No climate effects") == 5)
+expect("Climate sensitivity: the CO2 members change the CO2 series alone, to none, low and high", setequal(eff$Value[eff$Setting == "Co2Series" & eff$Member != "No climate effects"], c(1, 2, 4)) &&
+       all(eff$Setting[eff$Member %in% c("CO2 off", "CO2 low", "CO2 high")] == "Co2Series"))
+expect("Climate sensitivity: one member has Miami NPP for forest, non-forest and emergent wetland growth together", { m <- eff[eff$Member == "Growth by Miami NPP", ]
+  setequal(m$Setting, c("ForestGrowthModel", "NonForestGrowthModel", "WetlandGrowthModel")) && all(m$Value == 2) && all(vapply(m$Setting, function(k) S$choices[[match(k, S$Key)]]$label[S$choices[[match(k, S$Key)]]$code == 2] == "Miami NPP", TRUE)) })
+expect("the two sets together: twenty members, so twenty-one Builds with the Build itself", length(ens_plan(rbind(age, eff), S)) == 20)
+expect("sets: the Climate response set is gone (its Miami NPP member is in Climate sensitivity, its off members are that set's)", !"Climate response" %in% sets)
 expect("sets: members the list already has are left alone", !"Stocking off" %in% ens_set(pkg, fs, S, have = "stocking off")$Member)
 expect("sets: a set the file does not have is refused, with the sets it has", says(ens_set(pkg, "Forest extent", S), "no set.*Forest stand age and cover"))
 

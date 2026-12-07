@@ -16,6 +16,13 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   off); the NASA CMS age map with matching on; and one change at a time from the default to forest extent (Annual NLCD alone),
   the tree canopy threshold (20%), land cover resampling (Modal), site productivity (off) and stocking (off). The type by age
   members give the effect of each map and how the two act together; the single changes give each effect at the default only.
+  The second set is Climate sensitivity, eight members. Seven show how large each climate effect is: growth responses off
+  (forest, non-forest and emergent wetland), decomposition response off, both off, no climate effects (both off and no CO2
+  fertilization), and CO2 off, low and high. An "off" member is not a credible alternative, so these are for attribution and
+  not for pooling into one range with the others. The eighth, Growth by Miami NPP, has the Miami NPP model for forest,
+  non-forest and emergent wetland growth together, in place of the tree-ring, RAP fit and temperature responses; forest and
+  non-forest are read apart in the results, so they need no member each. The two sets together are 20 members, 21 Builds
+  with the Build itself.
   More sets follow; the tool takes one with `--set="Forest stand age and cover"`. The settings a member may change are `defaults/ensemble/settings.csv` (twelve to start with), and
   each one's choices or range come from `package.xml`. `tools/new-ensemble.R` checks the whole list and then makes one Build
   scenario per member, a copy of the Build with only the member's settings changed, described on the scenario. It stops on a value
@@ -123,9 +130,8 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   `dom_q10_override`, `read_dom_parameters`), `src/climate.R`, `tests/unit-q10.R`. User Guide section 3.4.
 - **The climate response methods are settings an ensemble member can change, with a set for them.** Forest growth (Tree
   ring, Miami NPP, None), non-forest growth (RAP fit, Miami NPP, None), wetland growth and decomposition (Q10, None) join
-  the settings of `defaults/ensemble/settings.csv`, with *Non-forest draws in the run*, and the Ensemble page has a second
-  set, Climate response: a member for each alternative of forest growth, non-forest growth and decomposition (five members
-  on a Build with the package defaults). The difference between methods is larger than the error within one: Miami NPP
+  the settings of `defaults/ensemble/settings.csv`, with *Non-forest draws in the run*, and the Climate sensitivity set
+  of the Ensemble page has a member with Miami NPP growth (above). The difference between methods is larger than the error within one: Miami NPP
   swings about twice as much as the tree-ring response. Growth Curves and Carbon Flows now read only the PRISM grid from
   Climate Options, so such a member copies those stages from the Build. User Guide section 3.11.
 - **Non-forest draws in the run cover the emergent wetlands too.** The package holds 20 draws of the estuarine and palustrine
