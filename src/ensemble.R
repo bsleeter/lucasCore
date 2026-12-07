@@ -33,6 +33,9 @@ ens_settings <- function(pkg) {
     if (inherits(n, "xml_missing")) ens_fail("defaults/ensemble/settings.csv: %s names %s > %s, which package.xml does not have", s$Key[i], s$Sheet[i], s$Column[i])
     a <- function(k) xml2::xml_attr(n, k)
     s$integer[i] <- identical(a("dataType"), "Integer"); s$default[i] <- suppressWarnings(as.numeric(a("defaultValue")))
+    # the catalogue's Default: the value a blank stands for where package.xml states none (75, 100; words = off by default), so a
+    # member given that value changes nothing, on the page and here alike
+    d <- if ("Default" %in% names(s)) suppressWarnings(as.numeric(s$Default[i])) else NA_real_; if (!is.na(d)) s$default[i] <- d
     if (s$Type[i] == "list") {
       if (!identical(a("validationType"), "List")) ens_fail("defaults/ensemble/settings.csv: %s is a list, but %s > %s is not a list in package.xml", s$Key[i], s$Sheet[i], s$Column[i])
       ch <- ens_choices(a("formula1"))

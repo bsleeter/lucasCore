@@ -42,6 +42,28 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   full set of stock maps for each iteration. The Build's own curves, rates and maps stay the plots as sampled; an
   iteration past the last draw runs with them. The age map and the site productivity multipliers are the same in every
   iteration. It is also a member setting of an ensemble. User Guide section 3.5.
+- **The Ensemble page shows the settings in groups, with the package default of each.** A member's settings are under
+  eight headings: Forest Extent, Forest Type, Forest Stand Age, Site Productivity and Stocking, Carbon Assumptions, Growth
+  Responses, Respiration Responses and Sampling Error (the FIA resample and the three draws in the run). Every field is
+  filled in with the value the member will run with: the package default unless this Build or the member has another, and
+  then it is in bold with the default named beside it; "as the Build" is gone. A number shows its range and default, and a
+  blank that stands for a value (the 75th percentile, 100 percent, a Q10) now counts as that value, on the page and in
+  `tools/new-ensemble.R`, so a member given the default changes nothing. A first card, This Build, holds the Build's own
+  value of every setting, and a change there is written to the sheet of the page the setting belongs to, so one Build can
+  be set up from this page alone; the other pages say more about each setting. The carbon method (FIA measured dead wood
+  or CBM defaults) is the first of the Carbon Assumptions, and soil carbon left alone shows the source that goes with it.
+  Three wetland settings join the Respiration Responses, so a member can change them: the Q10 of emergent wetland litter
+  and soil (1.5), the Q10 of forested wetland soil (2.0) and the Q10 of wetland methane (2.57), all on the Wetland Methane
+  page.
+- **Forested wetland soil has a Q10 setting of its own.** Wetland Methane has a new *Forested wetland soil Q10* (1 to 10;
+  blank = 2.0, the value it has always had), and *Wetland Q10* is now *Emergent wetland Q10* and acts on emergent wetlands
+  only. Before, a value in the wetland Q10 box also replaced the 2.0 of forested wetland soil, so one box meant two
+  things; a scenario that set it now keeps 2.0 for forested wetland soil unless the new box is filled in. Each pool has
+  one setting: upland and forested wetland litter and dead wood use the litter and dead wood Q10s of Climate Options,
+  upland soil the soil Q10 there, forested wetland soil and emergent wetland litter and soil their own on Wetland Methane,
+  and all wetland methane the methane Q10. New column `ForestedSoilQ10` of Wetland Options (update 2.6).
+  The seed is now "FIA plots resampled for the whole Build (any number)", with a note
+  saying the number only names the resample. `defaults/ensemble/settings.csv` has the new columns Group and Default.
 - **Climate response draws in the run: each iteration of a run uses its own draw of the tree-ring coefficients.** Climate
   Options has a new *Climate response draws in the run* (1 to 100; blank = none), which acts when forest growth is Tree
   ring. An ecodivision's coefficients are the pooled mean of the fits at its tree-ring sites, so a draw takes those sites
@@ -53,7 +75,10 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   iteration after the last draw runs with the package's own. The maps take disk: one per forest growth flow group, year
   and draw. With FIA draws or non-forest draws in the run also set, the numbers must be the same. The Q10
   values have no draws, and an ecodivision with fewer than ten tree-ring sites takes the pooled national coefficients
-  and so their small standard error, which understates what is known there. `src/climate.R` (`climate_draws_n`,
+  (Marine, with three sites, and Savanna, with none). The error of the national mean is not what is unknown there, so
+  those draws take the spread found between the 17 ecodivisions that have coefficients of their own: each draw adds to
+  the national value the departure of one of them, picked at random, from their mean (precipitation 0.32 +/- 0.16, not
+  +/- 0.006). `src/climate.R` (`climate_draws_n`,
   `climate_draw_coefs`, `climate_draw_values`), `tests/unit-climate-draws.R`. User Guide section 3.4.
 - **Climate response draws in the run cover the RAP fit too.** The same number makes iteration k use draw k of the RAP fit
   coefficients when non-forest growth is RAP fit, and the two stages write one non-forest growth map per draw and year as

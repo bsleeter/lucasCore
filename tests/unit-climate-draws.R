@@ -27,6 +27,10 @@ expect("the package holds draws 1 to N of the tree-ring coefficients, each with 
 m <- D[, .(bp = mean(PrecipCoef), sp = sd(PrecipCoef)), by = Id]; m[, own := C$PrecipCoef[match(Id, C$Id)]]
 expect("the draws differ, and their mean precipitation coefficient is within two of their standard deviations of the package's", all(m$sp > 0) && all(abs(m$bp - m$own) < 2 * m$sp),
        paste(sprintf("%s %.3f vs %.3f (sd %.3f)", m$Id, m$bp, m$own, m$sp)[abs(m$bp - m$own) >= 2 * m$sp], collapse = "; "))
+m[, src := C$Source[match(Id, C$Id)]]; between <- sd(C[Source == "ecodivision", PrecipCoef])
+expect("an ecodivision on the pooled national coefficients gets the spread found between ecodivisions, not the error of the national mean",
+       nrow(m[src != "ecodivision"]) > 0 && all(m[src != "ecodivision", sp > 0.5 * between & sp < 2 * between]) && all(m[src != "ecodivision", sp] > 2 * max(m[src == "ecodivision", sp])),
+       sprintf("between ecodivisions %.3f; pooled %s", between, paste(sprintf("%.3f", m[src != "ecodivision", sp]), collapse = ", ")))
 
 e <- new.env(); eval(parse(text = cl), envir = e); wd <- tempfile(); dir.create(wd); said <- character(); checks <- list()
 ids <- C$Id[1:2]; st <- data.table(Name = C$StratumId[1:2], Id = ids)

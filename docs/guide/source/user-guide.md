@@ -670,11 +670,11 @@ From lucasCore 1.9 the page starts with **PRISM grid**: **800 m** (default) or *
 
 **Decomposition Q10** holds the base values of the temperature response of decay. A Q10 is how much faster a dead pool decays when it is 10 degrees C warmer: 2 doubles the rate and 1 is no response. The Build uses it twice. Carbon Flows sets each pool's decay rate at the ecodivision's mean temperature with it, and the decay calibration is fitted on top of that; Climate Multipliers and Projection Climate use it for the year-to-year response. There are three numbers, each from 1 to 5, and a blank keeps the value in Carbon Assumptions > Dead Organic Matter Parameters: **Litter and duff** (2.65), **Dead wood and roots** (2.0) and **Soil** (1, no response). The values are CBM-CFS3's, which gives no error for them; published values for decomposition run from about 1.4 to 3. Changing one runs Carbon Flows, the spin-up and the stock maps again.
 
-With the soil at 1, upland soil decays at the same rate in every ecodivision and every year, while forested wetland soil already has a Q10 of 2.0 for its yearly response. With a soil Q10 above 1, upland soil decays more slowly in cold ecodivisions and its CO2 release follows each year's temperature. To compare values, use the set **Decomposition response** on the Ensemble page (section 3.11): a member with Q10 1.4 for litter and dead wood, one with 3.0, and one with a soil Q10 of 2.0.
+With the soil at 1, upland soil decays at the same rate in every ecodivision and every year, while forested wetland soil already has a Q10 of 2.0 for its yearly response (a setting of its own on the Wetland Methane page, which this soil Q10 does not change). With a soil Q10 above 1, upland soil decays more slowly in cold ecodivisions and its CO2 release follows each year's temperature. To compare values, use the set **Decomposition response** on the Ensemble page (section 3.11): a member with Q10 1.4 for litter and dead wood, one with 3.0, and one with a soil Q10 of 2.0.
 
 **Climate response draws in the run** (blank by default) is for uncertainty in the fitted responses themselves, first the tree-ring response. An ecodivision's coefficients are the pooled mean of the fits at its tree-ring sites, so they carry the error of a mean over sites that differ. The package holds 20 draws of them: each draw takes the sites of every ecodivision again with replacement and pools them the same way. With a number here and **Forest growth** set to **Tree ring**, iteration 1 of a run uses draw 1, iteration 2 draw 2, and the iteration after the last draw the package's own coefficients. The Build, and each Projection Climate scenario on its result, then writes one forest growth map per draw beside each year's own, so an iteration of a projection keeps the coefficients its historical iteration had. These maps take disk space: one per forest growth flow group, year and draw.
 
-The spread between draws is small, 5 to 15 percent of the precipitation response in most ecodivisions, because it is how well this one response is known, not whether it is the right one. The choice of method matters more (Miami NPP swings about twice as much as Tree ring), and is compared with an ensemble: the set **Climate response** on the Ensemble page makes a member Build for each method (section 3.11). An ecodivision with fewer than ten tree-ring sites takes the pooled national coefficients, and with them a spread that is too small for what is known there. The same number also acts on Non-forest growth set to RAP fit: the package holds 20 draws of the RAP fit coefficients, each made by taking the grass and shrub sample windows of every ecodivision again with replacement, whole windows with all their years, and fitting them the same way. Their spread is narrow where an ecodivision has a hundred or more windows and wide where it has few (Hot Continental, Subtropical, Warm Continental). The Build and Projection Climate write one non-forest growth map per draw as well. The Q10 values have no draws. If **FIA draws in the run** (section 3.5) or **Non-forest draws in the run** (section 3.7) are also set, give the same number in each.
+The spread between draws is small, 5 to 15 percent of the precipitation response in most ecodivisions, because it is how well this one response is known, not whether it is the right one. The choice of method matters more (Miami NPP swings about twice as much as Tree ring), and is compared with an ensemble: the set **Climate response** on the Ensemble page makes a member Build for each method (section 3.11). An ecodivision with fewer than ten tree-ring sites takes the pooled national coefficients (Marine, with three sites, and Savanna, with none). What is not known there is how far the ecodivision's own response lies from the national one, so its draws take the spread found between the ecodivisions that have coefficients of their own: each draw adds to the national value the departure of one of them, picked at random, from their mean. That spread is about ten times wider than elsewhere, half the precipitation response itself, which is the honest size for a response borrowed from other regions. The same number also acts on Non-forest growth set to RAP fit: the package holds 20 draws of the RAP fit coefficients, each made by taking the grass and shrub sample windows of every ecodivision again with replacement, whole windows with all their years, and fitting them the same way. Their spread is narrow where an ecodivision has a hundred or more windows and wide where it has few (Hot Continental, Subtropical, Warm Continental). The Build and Projection Climate write one non-forest growth map per draw as well. The Q10 values have no draws. If **FIA draws in the run** (section 3.5) or **Non-forest draws in the run** (section 3.7) are also set, give the same number in each.
 
 ### 3.5 Growth Curve Options
 
@@ -778,7 +778,7 @@ The other pages now hold the method's rows; edit any of them, or press Fill agai
 | Mature Age by Forest Type | A forest type's own mature age, and optionally its own years without fire or cutting, for the measured calibration | Empty: every type uses Decay Calibration Settings' values |
 | Fixed Decay Multipliers | Decay multipliers you set instead of calibrating | Empty: every pool calibrated; the page lists the Build's multipliers |
 | Grassland, Shrubland and Wetland Carbon | Net growth and the yearly flow rates of the grassland, shrubland and wetland classes (stage 3) | The package values: 11 growth and 434 rate rows |
-| Wetland Methane (from lucasCore 1.5) | How much of a wetland's soil and litter emission leaves as methane: targets by class, region and salinity zone, their ranges, the two wetland Q10s, the cap and the CO2 equivalent of methane (stages 0, 3, 7 and 8) | Empty: the package targets and settings; the page's own Fill writes the targets and their ranges |
+| Wetland Methane (from lucasCore 1.5) | How much of a wetland's soil and litter emission leaves as methane: targets by class, region and salinity zone, their ranges, the wetland Q10s, the cap and the CO2 equivalent of methane (stages 0, 3, 7 and 8) | Empty: the package targets and settings; the page's own Fill writes the targets and their ranges |
 
 &#91;image: The CBM Crosswalk page: CBM Crosswalk marked 7 and the table of forest types with their CBM ecozone and species type outlined\]
 
@@ -849,7 +849,7 @@ Each class has a methane target in Mg C/ha/yr as CH4, taken from the literature 
 
 The page has three parts, and anything left empty is the package value:
 
-- **Settings.** The methane Q10 (3.83), the wetland soil CO2 Q10 (2.0), the cap on methane's share (0.3), the CO2 equivalent of a tonne of methane carbon (33.5) and the number of uncertainty draws (0). From lucasCore 2.0 the methane Q10 is 2.57 by default, and the page has one Wetland Q10 (1.5) for what an emergent wetland's litter and soil lose otherwise; forested wetland soil CO2 keeps 2.0.
+- **Settings.** The methane Q10 (3.83), the wetland soil CO2 Q10 (2.0), the cap on methane's share (0.3), the CO2 equivalent of a tonne of methane carbon (33.5) and the number of uncertainty draws (0). From lucasCore 2.0 the methane Q10 is 2.57 by default, and the page has one Wetland Q10 (1.5) for what an emergent wetland's litter and soil lose otherwise; forested wetland soil CO2 keeps 2.0. From lucasCore 2.6 each has its own box: Emergent wetland Q10 (1.5) acts on emergent wetlands only, and Forested wetland soil Q10 (2.0) sets the soil CO2 of forested wetlands. Before, a value in the wetland Q10 box replaced the 2.0 of forested wetland soil as well. A forested wetland's litter and dead wood use the litter and dead wood Q10s of Climate Options (section 3.4), as upland forest does, and the soil Q10 of Climate Options reaches upland soil only. All wetland methane, emergent and forested, uses the methane Q10.
 - **Methane targets.** One row per wetland class, or per class and region. A row without a region sets every region of the class; a region's own row wins there.
 - **Marsh salinity targets.** An estuarine emergent cell takes the target of the salinity zones LANDFIRE maps in it (fresh and oligohaline, brackish, salt, or salt and brackish together), weighted by their share of the cell, in place of its class target. A cell with no zone keeps the class target.
 
@@ -1018,28 +1018,40 @@ Where forest floods, tree stems and coarse roots are not emitted. They move to t
 
 From lucasCore 2.6 a Build can list other credible ways to start the model, and each one becomes a Build of its own. Together they are the Build ensemble. The spread among their results shows how much the starting maps and carbon depend on choices such as the stand age map or the dead wood method.
 
-**The page.** On the Build scenario open **LUCAS Core > Build > Ensemble**. Each member is a card with a name and every setting a member can change. Set the ones this member changes and leave the rest as the Build has them. **Add a member** starts an empty card. **Add this set** adds the members of the set chosen in the list beside it, with every other setting as the Build has it. A set is a group of members for one source of uncertainty. The first is Forest age: a member for each alternative of the stand age map, of matching ages to FIA plots, and of the age given to stands with no known age (the 50th and 90th percentile), four members on a Build with the package defaults. The second is Climate response: a member for each alternative method of forest growth (Tree ring, Miami NPP, none), non-forest growth (RAP fit, Miami NPP, none) and decomposition (Q10, none), five members on a Build with the package defaults. The third is Decomposition response: a low and a high Q10 for litter and dead wood (1.4 and 3.0) and a soil that responds to temperature (Q10 2.0), three members. The tool takes a set without the page: --set="Forest age". Remove the members that are not credible for the study area, and change any value. The Build itself counts as a member, so a list of 11 gives an ensemble of 12 Builds.
+**The page.** On the Build scenario open **LUCAS Core > Build > Ensemble**. The first card, This Build, holds the Build's own value of every setting a member can change. A change there is a change to this Build, the same as on the setting's own page, so one Build can be set up from this page alone; the other pages say more about each setting. If you change the carbon method here after the Carbon Assumptions pages were filled, press Fill on the Carbon Method page (section 3.7). Soil carbon left alone follows the carbon method: gNATSGO with FIA measured dead wood, the CBM defaults with the CBM method. Each member below it is a card with a name and the same settings under eight headings (the table below). Every field is filled in with the value the member will run with: the package default, unless this Build or the member has another, and then it is in bold with the package default named beside it. A number shows its range and default. Change the ones this member should differ in and leave the rest. **Add a member** starts an empty card. **Add this set** adds the members of the set chosen in the list beside it, with every other setting as the Build has it. A set is a group of members for one source of uncertainty. The first is Forest age: a member for each alternative of the stand age map, of matching ages to FIA plots, and of the age given to stands with no known age (the 50th and 90th percentile), four members on a Build with the package defaults. The second is Climate response: a member for each alternative method of forest growth (Tree ring, Miami NPP, none), non-forest growth (RAP fit, Miami NPP, none) and decomposition (Q10, none), five members on a Build with the package defaults. The third is Decomposition response: a low and a high Q10 for litter and dead wood (1.4 and 3.0) and a soil that responds to temperature (Q10 2.0), three members. The tool takes a set without the page: --set="Forest age". Remove the members that are not credible for the study area, and change any value. The Build itself counts as a member, so a list of 11 gives an ensemble of 12 Builds.
 
-| Setting a member can change | Page it is on |
-| --- | --- |
-| Stand age map | Build Options |
-| Stand age matched to FIA plots | Stand Age |
-| Age of stands with no known age (percentile) | Stand Age |
-| Forest type map | Build Options |
-| Forest in the start year | Forest Cover |
-| Tree canopy cover threshold | Forest Cover |
-| Share of a cell's pixels that must be forest | Forest Cover |
-| Land cover resampling | Build Options |
-| Site productivity | Build Options |
-| Carbon of a forest cell | Forest Cover |
-| Dead organic matter method | Carbon Method |
-| Soil organic carbon method | Carbon Method |
-| Soil carbon target (percent of the gNATSGO mean) | Carbon Method |
-| Spin-up fire return interval | Carbon Method |
-| FIA plot resampling seed | Growth Curve Options |
-| FIA draws in the run | Growth Curve Options |
+| Group | Setting a member can change | Package default | Page it is on |
+| --- | --- | --- | --- |
+| Forest Extent | Forest in the start year | Annual NLCD | Forest Cover |
+| Forest Extent | Tree canopy cover threshold (percent) | 10 | Forest Cover |
+| Forest Extent | Share of a cell's pixels that must be forest | 0.5 | Forest Cover |
+| Forest Extent | Land cover resampling | Modal | Build Options |
+| Forest Type | Forest type map | LANDFIRE EVT (gaps from neighbouring cells) | Build Options |
+| Forest Stand Age | Stand age map | NASA CMS Forest Age 1990 | Build Options |
+| Forest Stand Age | Stand age matched to FIA plots | No | Stand Age |
+| Forest Stand Age | Age of stands with no known age (percentile) | 75 | Stand Age |
+| Site Productivity and Stocking | Site productivity | None | Build Options |
+| Site Productivity and Stocking | Carbon of a forest cell | The same for every cell of a forest type | Forest Cover |
+| Carbon Assumptions | Carbon method (FIA measured dead wood or CBM defaults) | FIA measured dead wood | Carbon Method |
+| Carbon Assumptions | Soil organic carbon method | gNATSGO | Carbon Method |
+| Carbon Assumptions | Soil carbon target (percent of the gNATSGO mean) | 100 | Carbon Method |
+| Carbon Assumptions | Spin-up fire return interval | Replacement fire | Carbon Method |
+| Growth Responses | Forest growth response to climate | Tree ring | Climate Options |
+| Growth Responses | Non-forest growth response to climate | RAP fit | Climate Options |
+| Growth Responses | Emergent wetland growth response to climate | Temperature | Climate Options |
+| Respiration Responses | Decomposition response to temperature | Q10 | Climate Options |
+| Respiration Responses | Q10 of litter and duff | 2.65 | Climate Options |
+| Respiration Responses | Q10 of dead wood and roots | 2.0 | Climate Options |
+| Respiration Responses | Q10 of soil | 1 | Climate Options |
+| Respiration Responses | Q10 of emergent wetland litter and soil | 1.5 | Wetland Methane |
+| Respiration Responses | Q10 of forested wetland soil | 2.0 | Wetland Methane |
+| Respiration Responses | Q10 of wetland methane (emergent and forested) | 2.57 | Wetland Methane |
+| Sampling Error | FIA plots resampled for the whole Build (any number) | no resampling | Growth Curve Options |
+| Sampling Error | FIA draws in the run | none | Growth Curve Options |
+| Sampling Error | Non-forest draws in the run | none | Carbon Method |
+| Sampling Error | Climate response draws in the run | none | Climate Options |
 
-The **FIA plot resampling seed** is the one setting that changes no choice: members that differ only in the seed are fitted to different draws of the same FIA plots (section 3.5), and their spread is the sampling error of the plots. A member with a seed fits its own growth curves, so it takes about 13 minutes longer than a member that copies them; two members with the same seed share one fit.
+The **FIA plot resampling seed** (on the page: FIA plots resampled for the whole Build) changes no choice. FIA plots are a sample, and a number here makes the member fit everything on one resample of them. The number only names the resample: 1 and 2 are two different resamples, and the same number always gives the same one. Members that differ only in this number are fitted to different draws of the same FIA plots (section 3.5), and their spread is the sampling error of the plots. A member with a seed fits its own growth curves, so it takes about 13 minutes longer than a member that copies them; two members with the same seed share one fit.
 
 **FIA draws in the run** puts the same sampling error inside one member instead: its run uses a different draw in each iteration (section 3.5). Use it in place of seed members when the draws come from a national growth library; a member cannot have both a seed and draws in the run.
 

@@ -24,6 +24,24 @@ expect("catalogue: the spin-up fire return interval is replacement fire, or repl
 expect("plan: a member with a lower soil target and the shorter fire interval, both on the Carbon Method sheet", {
   p <- ens_plan(rows(list("Low soil, mixed fire", "SoilTargetPercent", 80), list("Low soil, mixed fire", "SpinupFireInterval", 2)), S); all(p[[1]]$changes$Sheet == "CarbonOptions") && p[[1]]$changes$ValueLabel[1] == "80" })
 expect("refused: a soil target outside 25 to 200 percent", says(ens_plan(rows(list("a", "SoilTargetPercent", 10)), S), "from 25 to 200"))
+GROUPS <- c("Forest Extent", "Forest Type", "Forest Stand Age", "Site Productivity and Stocking", "Carbon Assumptions", "Growth Responses", "Respiration Responses", "Sampling Error")
+expect("catalogue: every setting is in a group of the page, the groups in the page's order and each in one run of rows", !anyNA(S$Group) && identical(unique(S$Group), GROUPS) && identical(rle(S$Group)$values, GROUPS))
+expect("catalogue: every setting has a default to show: package.xml's, the catalogue's value, or words for one that is off by default",
+       all(!is.na(S$default) | (!is.na(S$Default) & is.na(suppressWarnings(as.numeric(S$Default)))) | !is.na(S$DefaultIf)) && all(S$default[S$Type == "list" & is.na(S$DefaultIf)] %in% unlist(lapply(which(S$Type == "list"), function(i) S$choices[[i]]$code))))
+expect("catalogue: a blank stands for the stated default (75th percentile, 100 percent, Q10 2.65, 2 and 1), and a number's default is inside its range",
+       identical(S$default[match(c("UnknownPercentile", "CanopyThreshold", "CellShare", "SoilTargetPercent", "LitterQ10", "DeadWoodQ10", "SoilQ10"), S$Key)], c(75, 10, 0.5, 100, 2.65, 2, 1)) &&
+       all(with(S[S$Type == "number" & !is.na(S$default), ], default >= min & default <= max)))
+expect("catalogue: the wetland Q10s are settings too, on the Wetland Options sheet: litter and soil (1.5) and methane (2.57), among the Respiration Responses", {
+  w <- S[S$Key %in% c("WetlandSoilQ10", "WetlandForestSoilQ10", "WetlandMethaneQ10"), ]; nrow(w) == 3 && all(w$Sheet == "WetlandOptions") && setequal(w$Column, c("SoilQ10", "ForestedSoilQ10", "MethaneQ10")) && setequal(w$default, c(1.5, 2, 2.57)) && all(w$Group == "Respiration Responses") })
+expect("catalogue: soil carbon left alone follows the carbon method, so it has no fixed default: a member's soil choice is always written", {
+  i <- match("SoilCarbonModel", S$Key); q <- strsplit(S$DefaultIf[i], "[=:|]")[[1]]
+  is.na(S$default[i]) && q[1] == "DeadOrganicMatterModel" && as.numeric(q[2]) %in% S$choices[[match(q[1], S$Key)]]$code && all(as.numeric(q[3:4]) %in% S$choices[[i]]$code) && sum(!is.na(S$DefaultIf)) == 1 })
+expect("the page's card for this Build writes a value to the sheet of the page it belongs to", {
+  ui <- paste(readLines(file.path(pkg, "ui/EnsembleView.cs"), warn = FALSE), collapse = "\n")
+  grepl('this.Scenario.GetDataSheet("lucasCore_" + st.Sheet)', ui, fixed = TRUE) && grepl("Write(ds, st.Column, val)", ui, fixed = TRUE) && grepl("v => SetBuild(st, v)", ui, fixed = TRUE) })
+expect("the page shows the groups, the default beside a number and bold off the default, and has no \"as the Build\"", {
+  ui <- paste(readLines(file.path(pkg, "ui/EnsembleView.cs"), warn = FALSE), collapse = "\n")
+  grepl('Group = at(row, "Group")', ui, fixed = TRUE) && grepl('at(row, "Default")', ui, fixed = TRUE) && grepl("package default: ", ui, fixed = TRUE) && grepl("Off(v, dflt) ? FontStyle.Bold", ui, fixed = TRUE) && !grepl("as the Build", ui, fixed = TRUE) })
 rq <- S$Requires[!is.na(S$Requires)]
 expect("catalogue: what a setting requires is a setting and one of its choices", all(vapply(rq, function(t) { q <- ens_requires(t); q$key %in% S$Key && q$value %in% S$choices[[match(q$key, S$Key)]]$code }, TRUE)))
 expect("catalogue: the stage that reads each sheet is a Build stage (the sheet is an Input of a transformer)", {

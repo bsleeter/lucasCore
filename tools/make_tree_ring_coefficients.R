@@ -39,14 +39,21 @@ out <- table_of(st); if (!"--draws-only" %in% ARGS) { put(out, "climate", "tree-
 # member setting of the ensemble.) An ecodivision's coefficients are the pooled mean of its sites' fits, so their error is that of a
 # mean over sites that differ: draw k (seed TR_SEED + k, so a draw is the same whatever N is) draws the sites again with replacement
 # inside each ecodivision, each site keeping its three coefficients together, and pools them the same way. An ecodivision that takes
-# the CONUS pooled coefficients takes the draw's, pooled over the same resample.
+# the CONUS pooled coefficients gets the spread found between ecodivisions (below).
 # Writes climate/draws/tree-ring-coefficients.csv (Draw, StratumId, Id, the coefficients).
 TR_SEED <- 5700L
 if (!is.na(NDRAW) && NDRAW > 0) {
   own <- setNames(out$Source == "ecodivision", out$StratumId)
   D <- rbindlist(lapply(seq_len(NDRAW), function(k) { set.seed(TR_SEED + k)
-    s <- st[, .SD[sample.int(.N, .N, replace = TRUE)], by = ecodiv]
-    cbind(Draw = k, table_of(s, own)[, c("StratumId", "Id", num), with = FALSE]) }))
+    s <- st[, .SD[sample.int(.N, .N, replace = TRUE)], by = ecodiv]; tb <- table_of(s, own)
+    # An ecodivision on the CONUS pooled coefficients: what is not known there is how far its own response lies from the national
+    # one, which the error of the national mean (a few thousandths) does not hold. The ecodivisions with coefficients of their own
+    # show how far one lies from another, so in each draw such an ecodivision takes the national value plus the departure of one of
+    # them, picked at random, from their mean in the package table (its coefficients kept together; drawn after the resample, so the
+    # draws of the others are as before). The draws then centre on the table value with the spread found between ecodivisions.
+    for (e in names(own)[!own]) { p <- sample(names(own)[own], 1)
+      for (c in num) set(tb, which(tb$StratumId == e), c, out[[c]][out$StratumId == e] + tb[[c]][tb$StratumId == p] - mean(out[[c]][own[out$StratumId]])) }
+    cbind(Draw = k, tb[, c("StratumId", "Id", num), with = FALSE]) }))
   # A draw is written as the package table's value plus the draw's departure from this pooling of the same site fits, so the draws
   # sit about the table the model uses even when the site fits have been made again since (2026-12-06: the fits on disk pool to
   # values a few thousandths from the package table's, well inside the standard errors)

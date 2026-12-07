@@ -39,7 +39,8 @@ namespace lucasCoreUI
 
         private class Setting
         {
-            public string Key, Label, Sheet, Column, Type, Page, Note, Requires;
+            public string Key, Label, Sheet, Column, Type, Page, Note, Requires, Group = "", DefaultWords = "", DefaultIf = "";
+            public bool XmlDefault;   // (package.xml states the default, so the sheet holds the value; else a blank stands for it)
             public List<Pick> Choices = new List<Pick>();
             public double Min = double.NaN, Max = double.NaN, Default = double.NaN;
             public bool IsInteger;
@@ -53,6 +54,7 @@ namespace lucasCoreUI
             public Dictionary<string, ComboBox> Picks = new Dictionary<string, ComboBox>();
             public Dictionary<string, TextBox> Numbers = new Dictionary<string, TextBox>();
             public Dictionary<string, Label> Marks = new Dictionary<string, Label>();
+            public Dictionary<string, Label> Values = new Dictionary<string, Label>();
         }
 
         private const int W_LABEL = 290, W_VALUE = 330, W_MARK = 330;
@@ -84,7 +86,7 @@ namespace lucasCoreUI
         {
             this.SuspendLayout();
             var c = Column();
-            c.Controls.Add(Note("An ensemble is a set of Builds of this study area that each start the model a different, defensible way: another stand age map, forest type map, forest threshold or carbon method. Runs of every member then give each reported number a range from the starting conditions. Each member below is a copy of this Build with one or more settings changed. Show settings lists every setting a member may change, filled in with what this Build has: change the ones the member should differ in and leave the rest. This Build is the central member; it is not listed."));
+            c.Controls.Add(Note("An ensemble is a set of Builds of this study area that each start the model a different, defensible way: another stand age map, forest type map, forest threshold or carbon method. Runs of every member then give each reported number a range from the starting conditions. Each member below is a copy of this Build with one or more settings changed. Show settings lists every setting a member may change, in groups, each filled in with the value the member will run with: the package default unless this Build or the member has another, and then it is in bold with the default named beside it. Change the ones the member should differ in and leave the rest. This Build is the central member: the first card holds its own values, and a change there is a change to this Build, the same as on the setting's own page. So one Build can be set up from this page alone; the other pages say more about each setting."));
             c.Controls.Add(Note("A set is a group of members for one source of uncertainty. Forest age has a member for each alternative of the settings that change stand age: the stand age map, matching ages to FIA plots, and the age given to stands with no known age. Choose a set and Add this set: it adds the members this Build does not already have, with every other setting as this Build has it. The page only holds the list. The member Builds are made from it by tools/new-ensemble.R. A member Build copies every stage its change does not reach from this Build's result, so run this Build first."));
             var r = Row(); r.Controls.Add(m_add); r.Controls.Add(m_sets); r.Controls.Add(m_standard); c.Controls.Add(r);
             c.Controls.Add(m_cards);
@@ -115,11 +117,16 @@ namespace lucasCoreUI
                 foreach (string[] row in csv.Skip(1))
                 {
                     if (row.Length == 0 || at(row, "Key").Length == 0) continue;
-                    var st = new Setting { Key = at(row, "Key"), Label = at(row, "Label"), Sheet = at(row, "Sheet"), Column = at(row, "Column"), Type = at(row, "Type"), Page = at(row, "Page"), Note = at(row, "Note"), Requires = at(row, "Requires") };
+                    var st = new Setting { Key = at(row, "Key"), Label = at(row, "Label"), Sheet = at(row, "Sheet"), Column = at(row, "Column"), Type = at(row, "Type"), Page = at(row, "Page"), Note = at(row, "Note"), Requires = at(row, "Requires"), Group = at(row, "Group") };
                     string col = ColumnTag(xml, st.Sheet, st.Column);
                     if (col == null) { m_problem = st.Sheet + " > " + st.Column + " is not in package.xml"; continue; }
                     st.IsInteger = Attr(col, "dataType") == "Integer";
-                    double d; if (double.TryParse(Attr(col, "defaultValue"), NumberStyles.Float, INV, out d)) st.Default = d;
+                    double d; if (double.TryParse(Attr(col, "defaultValue"), NumberStyles.Float, INV, out d)) { st.Default = d; st.XmlDefault = true; }
+                    st.DefaultIf = at(row, "DefaultIf");
+                    // the catalogue's Default: the value a blank stands for where package.xml states none (75, 100), or words for a
+                    // setting whose default is to be off (none)
+                    string dv = at(row, "Default");
+                    if (dv.Length > 0) { if (double.TryParse(dv, NumberStyles.Float, INV, out d)) st.Default = d; else st.DefaultWords = dv; }
                     if (st.IsList)
                     {
                         foreach (string p in Attr(col, "formula1").Split('|'))
@@ -163,7 +170,7 @@ namespace lucasCoreUI
         private Setting Find(string key) { return m_settings.FirstOrDefault(s => s.Key == key); }
         private static string Words(Setting s, double v)
         {
-            if (double.IsNaN(v)) return "the package default";
+            if (double.IsNaN(v)) return s.DefaultWords.Length > 0 ? s.DefaultWords : "none";
             if (!s.IsList) return Plain(v);
             Pick p = s.Choices.FirstOrDefault(q => q.Code == v); return p == null ? Plain(v) : p.Name;
         }
@@ -268,10 +275,132 @@ namespace lucasCoreUI
             if (m_open.Remove(was)) m_open.Add(now);
         }
 
+        private const string BUILD = "\u0001this Build";   // (the key of the Build's own card among the opened cards)
+        private TableLayoutPanel Body()
+        {
+            var body = new TableLayoutPanel { AutoSize = true, ColumnCount = 3, Margin = new Padding(32, 0, 0, 6) };
+            body.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, W_LABEL)); body.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, W_VALUE)); body.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, W_MARK));
+            return body;
+        }
+        // the settings in their groups, in the order of the catalogue: a heading row before the first setting of each group
+        private void Grouped(TableLayoutPanel body, Action<Setting, int> row)
+        {
+            string group = null;
+            foreach (Setting st in m_settings)
+            {
+                if (st.Group != group && st.Group.Length > 0)
+                {
+                    int h = body.RowCount; body.RowCount = h + 1; body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+                    var head = new Label { Text = st.Group, AutoSize = true, Font = new Font(this.Font, FontStyle.Bold), ForeColor = SystemColors.HotTrack, Margin = new Padding(3, h == 0 ? 4 : 12, 3, 2), Tag = Fit.Fixed };
+                    body.Controls.Add(head, 0, h); body.SetColumnSpan(head, 3);
+                }
+                group = st.Group;
+                int i = body.RowCount; body.RowCount = i + 1; body.RowStyles.Add(new RowStyle(SizeType.AutoSize)); row(st, i);
+            }
+        }
+        private Label SettingLabel(Setting st) { Label lab = Fixed(st.Label, W_LABEL - 9, SystemColors.ControlText); lab.Padding = new Padding(10, 0, 0, 0); return lab; }
+        private static string Range(Setting st)
+        {
+            return string.Format("{0} to {1}; {2}", Plain(st.Min), Plain(st.Max), double.IsNaN(st.Default) ? "blank = " + Words(st, double.NaN) : "default " + Plain(st.Default));
+        }
+
+        // one setting's row on a card: its label, a list or number box that calls set with the value chosen (NaN = blank), and the mark
+        private void SettingRow(TableLayoutPanel body, int i, Card card, Setting st, string tip, Action<double> set)
+        {
+            Action hint = () => { if (card.Hint != null) card.Hint.Text = st.Label + ": " + tip; };
+            Label lab = SettingLabel(st); m_tip.SetToolTip(lab, tip); lab.Click += (s, e) => hint();
+            Control value;
+            if (st.IsList)
+            {
+                ComboBox pick = List(W_VALUE - 15); foreach (Pick p in st.Choices) pick.Items.Add(p);
+                pick.SelectionChangeCommitted += (s, e) => { var it = pick.SelectedItem as Pick; if (it != null) set(it.Code); RefreshControls(); };
+                pick.Enter += (s, e) => hint();
+                m_tip.SetToolTip(pick, tip); card.Picks[st.Key] = pick; value = pick;
+            }
+            else
+            {
+                TextBox num = Box(70);
+                num.Validated += (s, e) =>
+                {
+                    if (Refreshing) return; string t = num.Text.Trim(); double d;
+                    if (t.Length == 0) set(double.NaN);
+                    else if (double.TryParse(t, NumberStyles.Float, CultureInfo.CurrentCulture, out d) && d >= st.Min && d <= st.Max && (!st.IsInteger || d == Math.Floor(d))) set(d);
+                    else m_note = string.Format("{0} must be {1}from {2} to {3}; the entry was put back.", st.Label, st.IsInteger ? "a whole number " : "", Plain(st.Min), Plain(st.Max));
+                    RefreshControls();
+                };
+                num.Enter += (s, e) => hint();
+                m_tip.SetToolTip(num, tip); card.Numbers[st.Key] = num;
+                var f = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
+                f.Controls.Add(num); f.Controls.Add(new Label { Text = Range(st), AutoSize = true, ForeColor = SystemColors.GrayText, Margin = new Padding(0, 7, 3, 3), Tag = Fit.Fixed });
+                value = f;
+            }
+            Label mark = Fixed("", W_MARK - 9, SystemColors.GrayText); card.Marks[st.Key] = mark;
+            body.Controls.Add(lab, 0, i); body.Controls.Add(value, 1, i); body.Controls.Add(mark, 2, i);
+        }
+
+        // the default a blank stands for: the setting's own, or for one that follows another setting (soil carbon follows the carbon
+        // method), the one that goes with the other's value here ("DeadOrganicMatterModel=3:2|1" = 2 when that is 3, else 1)
+        private double DefaultOf(Setting st, Func<Setting, double> valueOf)
+        {
+            if (st.DefaultIf.Length == 0) return st.Default;
+            try
+            {
+                string[] a = st.DefaultIf.Split(':'), k = a[0].Split('='), w = a[1].Split('|'); Setting other = Find(k[0].Trim());
+                double ov = other == null ? double.NaN : valueOf(other); if (double.IsNaN(ov) && other != null) ov = other.Default;
+                return double.Parse(ov == double.Parse(k[1], INV) ? w[0] : w[1], INV);
+            }
+            catch (Exception) { return st.Default; }
+        }
+        private static bool Off(double v, double dflt) { return double.IsNaN(v) ? false : double.IsNaN(dflt) || v != dflt; }
+        private void ShowValue(Card card, Setting st, double v, double dflt)
+        {
+            ComboBox pick; TextBox num; double shown = double.IsNaN(v) ? dflt : v; FontStyle fs = Off(v, dflt) ? FontStyle.Bold : FontStyle.Regular;
+            if (card.Picks.TryGetValue(st.Key, out pick)) { pick.SelectedItem = st.Choices.FirstOrDefault(p => p.Code == shown); pick.Font = new Font(this.Font, fs); }
+            if (card.Numbers.TryGetValue(st.Key, out num)) { if (!num.Focused) num.Text = double.IsNaN(shown) ? "" : shown.ToString("0.############", CultureInfo.CurrentCulture); num.Font = new Font(this.Font, fs); }
+        }
+
+        // a value of this Build, written to the sheet of the page it belongs to (as the Carbon Method page's Fill writes other pages'
+        // sheets). A number put back to the value a blank stands for is written blank, as its own page writes it.
+        private void SetBuild(Setting st, double v)
+        {
+            try
+            {
+                DataSheet ds = this.Scenario == null ? null : this.Scenario.GetDataSheet("lucasCore_" + st.Sheet);
+                if (ds == null) { m_note = st.Label + " could not be set: this library has no " + st.Sheet + " sheet (update the library)."; return; }
+                object val = double.IsNaN(v) || (!st.IsList && !st.XmlDefault && !double.IsNaN(st.Default) && v == st.Default) ? (object)DBNull.Value : st.IsInteger ? (object)Convert.ToInt32(v) : v;
+                Write(ds, st.Column, val);
+                if (st.Key == "DeadOrganicMatterModel") m_note = "The carbon method changed. If the Carbon Assumptions pages were filled with the other method's rows, press Fill on the Carbon Method page.";
+            }
+            catch (Exception ex) { m_note = st.Label + " could not be set: " + ex.Message; }
+        }
+
+        // this Build's own values: the central member, and what every member starts from. Set here or on their own pages
+        private Card m_buildCard;
+        private void BuildCard()
+        {
+            var card = new Card { Member = BUILD }; m_buildCard = card;
+            var box = new TableLayoutPanel { AutoSize = true, ColumnCount = 1, Margin = new Padding(0, 0, 0, 8), Padding = new Padding(0) };
+            var head = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
+            var name = new Label { Text = "This Build (the central member)", AutoSize = false, Width = 262, Height = 24, TextAlign = ContentAlignment.MiddleLeft, Font = new Font(this.Font, FontStyle.Bold), Margin = new Padding(6, 3, 3, 3), Tag = Fit.Fixed };
+            card.Toggle = new Button { AutoSize = false, Width = 110, Height = 24, FlatStyle = FlatStyle.Flat, Margin = new Padding(3, 3, 9, 3) };
+            card.Toggle.Click += (s, e) => { if (!m_open.Remove(BUILD)) m_open.Add(BUILD); RefreshControls(); };
+            card.Summary = Fixed("", W_VALUE + W_MARK - 60, SystemColors.GrayText);
+            head.Controls.Add(name); head.Controls.Add(card.Toggle); head.Controls.Add(card.Summary); box.Controls.Add(head);
+            if (m_open.Contains(BUILD))
+            {
+                var body = Body();
+                card.Hint = new Label { AutoSize = true, MaximumSize = new Size(W_LABEL + W_VALUE + W_MARK - 20, 0), ForeColor = SystemColors.GrayText, Margin = new Padding(35, 0, 3, 8), Tag = Fit.Fixed, Text = "A change here is a change to this Build, the same as on the setting's own page, which says more about it. Click a setting to read what it means." };
+                Grouped(body, (st, i) => SettingRow(body, i, card, st, st.Note + " The " + st.Page + " page says more.", v => SetBuild(st, v)));
+                box.Controls.Add(body); box.Controls.Add(card.Hint);
+            }
+            m_cards.Controls.Add(box);
+        }
+
         // ---- the cards: rebuilt when the members or the opened cards change, refreshed in place otherwise ---------------------------
         private void Build(List<string> members)
         {
-            m_cards.SuspendLayout(); m_cards.Controls.Clear(); m_shownCards.Clear();
+            m_cards.SuspendLayout(); m_cards.Controls.Clear(); m_shownCards.Clear(); m_buildCard = null;
+            if (m_settings.Count > 0) BuildCard();
             foreach (string member in members)
             {
                 string m = member; var card = new Card { Member = m };
@@ -289,43 +418,9 @@ namespace lucasCoreUI
                 box.Controls.Add(head);
                 if (m_open.Contains(m))
                 {
-                    var body = new TableLayoutPanel { AutoSize = true, ColumnCount = 3, Margin = new Padding(32, 0, 0, 6) };
-                    body.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, W_LABEL)); body.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, W_VALUE)); body.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, W_MARK));
+                    var body = Body();
                     card.Hint = new Label { AutoSize = true, MaximumSize = new Size(W_LABEL + W_VALUE + W_MARK - 20, 0), ForeColor = SystemColors.GrayText, Margin = new Padding(3, 4, 3, 3), Tag = Fit.Fixed, Text = "Click a setting to read what it means here; hover for the same note." };
-                    foreach (Setting st0 in m_settings)
-                    {
-                        Setting st = st0; int i = body.RowCount; body.RowCount = i + 1; body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-                        string tip = st.Note + " Set for the Build on the " + st.Page + " page.";
-                        Label lab = Fixed(st.Label, W_LABEL - 9, SystemColors.ControlText); m_tip.SetToolTip(lab, tip);
-                        lab.Click += (s, e) => { card.Hint.Text = st.Label + ": " + tip; };
-                        Control value;
-                        if (st.IsList)
-                        {
-                            ComboBox pick = List(W_VALUE - 15); foreach (Pick p in st.Choices) pick.Items.Add(p);
-                            pick.SelectionChangeCommitted += (s, e) => { var it = pick.SelectedItem as Pick; if (it != null) SetValue(m, st, it.Code); RefreshControls(); };
-                            pick.Enter += (s, e) => { card.Hint.Text = st.Label + ": " + tip; };
-                            m_tip.SetToolTip(pick, tip); card.Picks[st.Key] = pick; value = pick;
-                        }
-                        else
-                        {
-                            TextBox num = Box(70);
-                            num.Validated += (s, e) =>
-                            {
-                                if (Refreshing) return; string t = num.Text.Trim(); double d;
-                                if (t.Length == 0) SetValue(m, st, double.NaN);
-                                else if (double.TryParse(t, NumberStyles.Float, CultureInfo.CurrentCulture, out d) && d >= st.Min && d <= st.Max && (!st.IsInteger || d == Math.Floor(d))) SetValue(m, st, d);
-                                else m_note = string.Format("{0} must be {1}from {2} to {3}; the entry was put back.", st.Label, st.IsInteger ? "a whole number " : "", Plain(st.Min), Plain(st.Max));
-                                RefreshControls();
-                            };
-                            num.Enter += (s, e) => { card.Hint.Text = st.Label + ": " + tip; };
-                            m_tip.SetToolTip(num, tip); card.Numbers[st.Key] = num;
-                            var f = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
-                            f.Controls.Add(num); f.Controls.Add(new Label { Text = string.Format("{0} to {1}; blank = as the Build", Plain(st.Min), Plain(st.Max)), AutoSize = true, ForeColor = SystemColors.GrayText, Margin = new Padding(0, 7, 3, 3), Tag = Fit.Fixed });
-                            value = f;
-                        }
-                        Label mark = Fixed("", W_MARK - 9, SystemColors.GrayText); card.Marks[st.Key] = mark;
-                        body.Controls.Add(lab, 0, i); body.Controls.Add(value, 1, i); body.Controls.Add(mark, 2, i);
-                    }
+                    Grouped(body, (st, i) => SettingRow(body, i, card, st, st.Note + " Set for the Build on the " + st.Page + " page.", v => SetValue(m, st, v)));
                     box.Controls.Add(body); box.Controls.Add(card.Hint); card.Hint.Margin = new Padding(35, 0, 3, 8);
                 }
                 m_cards.Controls.Add(box); m_shownCards.Add(card);
@@ -336,9 +431,22 @@ namespace lucasCoreUI
         protected override void ShowData()
         {
             List<string> members = Members();
-            string sig = string.Join("|", members) + "#" + string.Join("|", members.Where(m => m_open.Contains(m))) + "#" + m_settings.Count;
+            string sig = string.Join("|", members) + "#" + string.Join("|", members.Where(m => m_open.Contains(m))) + "#" + m_settings.Count + "#" + m_open.Contains(BUILD);
             if (sig != m_shown) { Build(members); m_shown = sig; }
             var problems = new List<string>(); var seen = new Dictionary<string, string>();
+            if (m_buildCard != null && m_settings.Count > 0)
+            {
+                m_buildCard.Toggle.Text = m_open.Contains(BUILD) ? "Hide settings" : "Show settings";
+                var offs = new List<string>();
+                foreach (Setting st in m_settings)
+                {
+                    double b = BuildValue(st), d = DefaultOf(st, BuildValue); bool o = Off(b, d); if (o) offs.Add(st.Label + " = " + Words(st, b));
+                    Label mk; ShowValue(m_buildCard, st, b, d);
+                    if (m_buildCard.Marks.TryGetValue(st.Key, out mk)) { mk.Text = (o ? "package default: " + Words(st, d) + "; " : "") + "also on the " + st.Page + " page"; m_tip.SetToolTip(mk, mk.Text); }
+                }
+                m_buildCard.Summary.Text = offs.Count == 0 ? "every setting at the package default" : "off the package default: " + string.Join("; ", offs);
+                m_tip.SetToolTip(m_buildCard.Summary, m_buildCard.Summary.Text);
+            }
             foreach (Card card in m_shownCards)
             {
                 string m = card.Member; List<DataRow> mine = RowsOf(m).Where(r => Cell(r, "Setting").Length > 0).ToList();
@@ -366,12 +474,15 @@ namespace lucasCoreUI
                 foreach (Setting st in m_settings)
                 {
                     bool changed; double v = MemberValue(m, st, out changed); double build = BuildValue(st);
-                    ComboBox pick; TextBox num; Label mark;
-                    if (card.Picks.TryGetValue(st.Key, out pick)) { pick.SelectedItem = st.Choices.FirstOrDefault(p => p.Code == v); pick.Font = new Font(this.Font, changed ? FontStyle.Bold : FontStyle.Regular); }
-                    if (card.Numbers.TryGetValue(st.Key, out num)) { if (!num.Focused) num.Text = double.IsNaN(v) ? "" : v.ToString("0.############", CultureInfo.CurrentCulture); num.Font = new Font(this.Font, changed ? FontStyle.Bold : FontStyle.Regular); }
+                    Label mark;
+                    // bold = off the package default, whether the member changed it or this Build has it so
+                    double dm = DefaultOf(st, o => { bool c; return MemberValue(m, o, out c); }), db = DefaultOf(st, BuildValue);
+                    bool off = Off(v, dm); ShowValue(card, st, v, dm);
                     if (card.Marks.TryGetValue(st.Key, out mark))
                     {
-                        mark.Text = changed ? "changed: the Build has " + Words(st, build) : double.IsNaN(build) ? "as the Build (the package default)" : "as the Build";
+                        string dflt = "package default: " + Words(st, dm);
+                        mark.Text = changed ? "this member's change; this Build has " + Words(st, double.IsNaN(build) ? db : build) + (Off(build, db) ? "; " + dflt : "")
+                                  : off ? "from this Build; " + dflt : "";
                         mark.ForeColor = changed ? Color.RoyalBlue : SystemColors.GrayText; m_tip.SetToolTip(mark, mark.Text);
                     }
                 }

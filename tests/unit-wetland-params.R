@@ -22,11 +22,12 @@ expect("a scenario's row replaces what it fills in and leaves the rest", o2$Meth
        setequal(o2$changed, c("MethaneQ10", "MethaneCapShare", "UncertaintyDraws")))
 expect("a value out of range is refused (a Q10 under 1, a cap over a half)", fails(wetland_options(data.frame(MethaneQ10 = 0.5))) && fails(wetland_options(data.frame(MethaneCapShare = 0.8))))
 # the Q10s by climate flow group (stages 7 and 11): the emergent classes' litter and soil take SoilQ10 (1.5 when blank); the forested
-# wetland soil takes it only when the scenario sets it, else it keeps the climate table's 2.0 (NA here)
-q0 <- wetland_q10s(o); q1 <- wetland_q10s(wetland_options(data.frame(SoilQ10 = 1.8)))
-expect("the Q10s handed to the climate stages: methane, the emergent wetland flows, and the forested wetland soil only when the scenario sets the wetland Q10",
-       identical(names(q0), c("Q10 Wetland CH4", "Q10 Wetland Flows", "Q10 Wetland Soil")) && q0[[1]] == 2.57 && q0[[2]] == 1.5 && is.na(q0[[3]]) && q1[[2]] == 1.8 && q1[[3]] == 1.8 &&
-       all(names(q0) %in% cf$FlowGroupId) && as.numeric(cf[FlowGroupId == "Q10 Wetland Soil", Q10]) == 2)
+# wetland soil has a setting of its own (ForestedSoilQ10, the climate table's 2.0 when blank) that the emergent one does not move
+q0 <- wetland_q10s(o); q1 <- wetland_q10s(wetland_options(data.frame(SoilQ10 = 1.8))); q2 <- wetland_q10s(wetland_options(data.frame(ForestedSoilQ10 = 2.4)))
+expect("the Q10s handed to the climate stages: methane, the emergent wetland flows, and the forested wetland soil, each from its own setting",
+       identical(names(q0), c("Q10 Wetland CH4", "Q10 Wetland Flows", "Q10 Wetland Soil")) && q0[[1]] == 2.57 && q0[[2]] == 1.5 && q0[[3]] == 2 && q1[[2]] == 1.8 && q1[[3]] == 2 &&
+       q2[[2]] == 1.5 && q2[[3]] == 2.4 && all(names(q0) %in% cf$FlowGroupId) && as.numeric(cf[FlowGroupId == "Q10 Wetland Soil", Q10]) == o$ForestedSoilQ10 &&
+       grepl('column name="ForestedSoilQ10"', paste(readLines("package.xml", warn = FALSE), collapse = "\n"), fixed = TRUE))
 
 # ---- targets -------------------------------------------------------------------------------------------------------------------
 t0 <- wetland_class_targets(reg, fw)
