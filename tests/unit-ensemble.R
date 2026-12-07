@@ -59,7 +59,8 @@ expect("catalogue: the stage that reads each sheet is a Build stage (the sheet i
   x <- xml2::read_xml(file.path(pkg, "package.xml")); all(vapply(unique(S$Sheet), function(s) length(xml2::xml_find_all(x, sprintf("//transformer/dataSheet[@name='%s'][@type='Input']", s))) > 0, TRUE)) })
 
 # ---- a list that can be made ----
-base <- function(sheet, column) if (column == "ForestTypeMap") 1 else NA_real_
+# a Build with the settings the package had before 2026-12-07 (EVT types, NASA CMS ages, NLCD forest), so each line below is a change
+base <- function(sheet, column) switch(column, ForestTypeMap = 1, StandAgeSource = 1, ForestDefinition = 1, NA_real_)
 P <- ens_plan(rows(list("TreeMap ages", "StandAgeSource", 2), list("USFS types", "ForestTypeMap", 2),
                    list("Low forest", "ForestDefinition", 2), list("Low forest", "CanopyThreshold", 25)), S, base)
 expect("plan: one entry per member, in the order of the list", identical(vapply(P, function(p) p$name, ""), c("TreeMap ages", "USFS types", "Low forest")))
@@ -95,22 +96,24 @@ expect("allowed: a line with no setting beside the member's real lines is passed
 
 # ---- the named sets (defaults/ensemble/member-sets.csv) ----
 sets <- ens_set_names(pkg); all_sets <- utils::read.csv(file.path(pkg, "defaults", "ensemble", "member-sets.csv"), stringsAsFactors = FALSE)
-expect("sets: Forest age is a set, and every set's settings are in the catalogue", "Forest age" %in% sets && all(all_sets$Setting %in% S$Key))
+fs <- "Forest stand age and cover"
+expect("sets: Forest stand age and cover is a set, and every set's settings are in the catalogue", fs %in% sets && all(all_sets$Setting %in% S$Key))
 expect("sets: a member name belongs to one set", !anyDuplicated(unique(all_sets[, c("Set", "Member")])$Member))
 expect("sets: every set can be made on a Build with the package defaults", all(vapply(sets, function(s) length(ens_plan(ens_set(pkg, s, S), S)) >= 1, TRUE)))
-age <- ens_set(pkg, "Forest age", S); P <- ens_plan(age, S)
-expect("Forest age: only settings that change stand age", all(age$Setting %in% c("StandAgeSource", "StandAgeFiaMatch", "UnknownPercentile")))
-expect("Forest age: what the Build already has is left out (the package defaults here)", !"Stand age NASA CMS" %in% age$Member && "Stand age TreeMap" %in% age$Member && length(P) == length(unique(age$Member)))
-tm <- function(sheet, column) switch(column, StandAgeSource = 2, UnknownPercentile = 50, NA_real_)   # a TreeMap-age Build that uses the 50th percentile
-age2 <- ens_set(pkg, "Forest age", S, tm)
-expect("Forest age: on another Build the other alternatives are the members", "Stand age NASA CMS" %in% age2$Member && !any(c("Stand age TreeMap", "Unknown age 50th percentile") %in% age2$Member) && "Unknown age 90th percentile" %in% age2$Member)
-expect("Forest age: every choice of its list settings is a member", all(vapply(which(S$Key %in% c("StandAgeSource", "StandAgeFiaMatch")), function(i) all(S$choices[[i]]$code %in% all_sets$Value[all_sets$Setting == S$Key[i]]), TRUE)))
+age <- ens_set(pkg, fs, S); P <- ens_plan(age, S); blk <- all_sets[all_sets$Set == fs & all_sets$Setting %in% c("ForestTypeMap", "StandAgeSource", "StandAgeFiaMatch"), ]
+expect("Forest stand age and cover: twelve members on a Build with the package defaults", length(unique(age$Member)) == 12 && length(P) == 12)
+expect("Forest stand age and cover: a type by age member names its type map, age map and matching, so it is the same Build on any Build", all(table(blk$Member) == 3) && length(unique(blk$Member)) == 7)
+expect("Forest stand age and cover: every pairing of the type and age maps is a member with matching off", { o <- blk[blk$Member %in% blk$Member[blk$Setting == "StandAgeFiaMatch" & blk$Value == 1], ]; k <- vapply(split(o, o$Member), function(m) paste(m$Value[m$Setting == "ForestTypeMap"], m$Value[m$Setting == "StandAgeSource"]), ""); setequal(k, c("3 2", "1 2", "2 2", "3 1", "1 1", "2 1")) })
+expect("Forest stand age and cover: what the Build already has is left out (the package defaults here)", identical(age$Setting[age$Member == "Age not matched to FIA"], "StandAgeFiaMatch") && sum(age$Member == "EVT type, CMS age, not matched") == 3 && identical(age$Setting[age$Member == "CMS age, matched to FIA"], "StandAgeSource"))
+tm <- function(sheet, column) switch(column, ForestTypeMap = 1, StandAgeSource = 1, FiaMatch = 1, NA_real_)   # an EVT, NASA CMS Build with ages not matched
+age2 <- ens_set(pkg, fs, S, tm)
+expect("Forest stand age and cover: on another Build the member that is that Build is not made, and no two members are the same", !"EVT type, CMS age, not matched" %in% age2$Member && length(ens_plan(age2, S, tm)) == 11)
 clim <- ens_set(pkg, "Climate response", S)
 expect("Climate response: the methods the Build does not already use are the members (package defaults: tree ring, RAP fit, Q10)",
        setequal(clim$Member, c("Forest growth Miami NPP", "Forest growth no climate", "Non-forest growth Miami NPP", "Non-forest growth no climate", "Decomposition no climate")))
 expect("Climate response: every choice of its settings is a member", all(vapply(c("ForestGrowthModel", "NonForestGrowthModel", "DecompositionModel"), function(k) all(S$choices[[match(k, S$Key)]]$code %in% all_sets$Value[all_sets$Setting == k]), TRUE)))
-expect("sets: members the list already has are left alone", !"Stand age TreeMap" %in% ens_set(pkg, "Forest age", S, have = "stand age treemap")$Member)
-expect("sets: a set the file does not have is refused, with the sets it has", says(ens_set(pkg, "Forest extent", S), "no set.*Forest age"))
+expect("sets: members the list already has are left alone", !"Stocking off" %in% ens_set(pkg, fs, S, have = "stocking off")$Member)
+expect("sets: a set the file does not have is refused, with the sets it has", says(ens_set(pkg, "Forest extent", S), "no set.*Forest stand age and cover"))
 
 # ---- the report across members (ens_measures, ens_report; tools/ensemble-report.R) ----
 cl <- data.frame(StateClassId = 1:3, Name = c("Forest: Douglas-fir Group", "Forest: Alder/Maple Group", "Water: All"), stringsAsFactors = FALSE)

@@ -197,13 +197,13 @@ namespace lucasCoreUI
             base.LoadDataFeed(dataFeed);
             // the forest type list is bound: its items carry the column's list values
             m_forest.DisplayMember = "Name"; m_forest.ValueMember = "Value";
-            m_forest.DataSource = new List<Item> { new Item { Value = 1, Name = "LANDFIRE EVT (gaps from neighbouring cells)" }, new Item { Value = 4, Name = "LANDFIRE EVT (gaps from USFS forest type groups)" }, new Item { Value = 2, Name = "USFS forest type groups" }, new Item { Value = 3, Name = "TreeMap (FIA plots)" } };
+            m_forest.DataSource = new List<Item> { new Item { Value = 1, Name = "LANDFIRE EVT (gaps from neighbouring cells)" }, new Item { Value = 4, Name = "LANDFIRE EVT (gaps from USFS forest type groups)" }, new Item { Value = 2, Name = "USFS forest type groups" }, new Item { Value = 3, Name = "TreeMap (FIA plots) (default)" } };
             this.SetComboBoxBinding(m_forest, "ForestTypeMap");
             m_age.DisplayMember = "Name"; m_age.ValueMember = "Value";
-            m_age.DataSource = new List<Item> { new Item { Value = 1, Name = "NASA CMS Forest Age 1990" }, new Item { Value = 2, Name = "TreeMap (FIA plot stand age)" } };
+            m_age.DataSource = new List<Item> { new Item { Value = 1, Name = "NASA CMS Forest Age 1990" }, new Item { Value = 2, Name = "TreeMap (FIA plot stand age) (default)" } };
             this.SetComboBoxBinding(m_age, "StandAgeSource");
             m_site.DisplayMember = "Name"; m_site.ValueMember = "Value";
-            m_site.DataSource = new List<Item> { new Item { Value = 1, Name = "None" }, new Item { Value = 2, Name = "TreeMap site class" } };
+            m_site.DataSource = new List<Item> { new Item { Value = 1, Name = "None" }, new Item { Value = 2, Name = "TreeMap site class (default)" } };
             this.SetComboBoxBinding(m_site, "SiteProductivity");
             m_grassShrub.DisplayMember = "Name"; m_grassShrub.ValueMember = "Value";
             m_grassShrub.DataSource = new List<Item> { new Item { Value = 1, Name = "None" }, new Item { Value = 2, Name = "RAP NPP (2014-2023)" } };
@@ -215,7 +215,7 @@ namespace lucasCoreUI
             m_crop.DataSource = new List<Item> { new Item { Value = 1, Name = "None" }, new Item { Value = 2, Name = "CDL x NASS (2014-2025)" } };
             this.SetComboBoxBinding(m_crop, "CropProductivity");
             m_resample.DisplayMember = "Name"; m_resample.ValueMember = "Value";
-            m_resample.DataSource = new List<Item> { new Item { Value = 1, Name = "Modal (most common 30 m class)" }, new Item { Value = 2, Name = "Area-matched (30 m class areas per secondary unit)" } };
+            m_resample.DataSource = new List<Item> { new Item { Value = 1, Name = "Modal (most common 30 m class)" }, new Item { Value = 2, Name = "Area-matched (30 m class areas per secondary unit) (default)" } };
             this.SetComboBoxBinding(m_resample, "LandCoverResampling");
             this.SetTextBoxBinding(m_resolution, "Resolution");
             this.SetTextBoxBinding(m_start, "StartYear");

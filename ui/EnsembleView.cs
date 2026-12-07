@@ -6,8 +6,8 @@
 // a setting on the card makes it one of the member's changes; putting it back to the Build's value takes it out again. So a user sees
 // every setting that is available while changing only one (user 2026-12-04, after a first layout of one line per changed setting whose
 // notes did not line up). Columns have fixed widths; a setting's note is its tooltip and shows under the card's settings when the
-// setting has the focus. Add this set fills in the members of a named set of defaults/ensemble/member-sets.csv (Forest age is the
-// first: the alternatives of each setting that changes stand age), so an ensemble is put together one source of uncertainty at a time
+// setting has the focus. Add this set fills in the members of a named set of defaults/ensemble/member-sets.csv (Forest stand age and cover is the
+// first: forest type by stand age, and one change at a time to forest extent, resampling, site productivity and stocking), so an ensemble is put together one source of uncertainty at a time
 // (user 2026-12-05).
 // The sheet (lucasCore_EnsembleMember) holds only the changes, one row per member and setting (Member, Setting, Value); a member with
 // no change yet is one row with no setting. The settings are defaults/ensemble/settings.csv, and their choices and ranges are read from
@@ -87,7 +87,7 @@ namespace lucasCoreUI
             this.SuspendLayout();
             var c = Column();
             c.Controls.Add(Note("An ensemble is a set of Builds of this study area that each start the model a different, defensible way: another stand age map, forest type map, forest threshold or carbon method. Runs of every member then give each reported number a range from the starting conditions. Each member below is a copy of this Build with one or more settings changed. Show settings lists every setting a member may change, in groups, each filled in with the value the member will run with: the package default unless this Build or the member has another, and then it is in bold with the default named beside it. Change the ones the member should differ in and leave the rest. This Build is the central member: the first card holds its own values, and a change there is a change to this Build, the same as on the setting's own page. So one Build can be set up from this page alone; the other pages say more about each setting."));
-            c.Controls.Add(Note("A set is a group of members for one source of uncertainty. Forest age has a member for each alternative of the settings that change stand age: the stand age map, matching ages to FIA plots, and the age given to stands with no known age. Choose a set and Add this set: it adds the members this Build does not already have, with every other setting as this Build has it. The page only holds the list. The member Builds are made from it by tools/new-ensemble.R. A member Build copies every stage its change does not reach from this Build's result, so run this Build first."));
+            c.Controls.Add(Note("A set is a group of members for one source of uncertainty. Forest stand age and cover has twelve members on a Build with the package defaults: every pairing of the three forest type maps with the two stand age maps, with ages not matched to FIA plots; the NASA CMS age map with matching; and one change at a time to forest extent, the tree canopy threshold, land cover resampling, site productivity and stocking. Choose a set and Add this set: it adds the members this Build does not already have, with every other setting as this Build has it. The page only holds the list. The member Builds are made from it by tools/new-ensemble.R. A member Build copies every stage its change does not reach from this Build's result, so run this Build first."));
             var r = Row(); r.Controls.Add(m_add); r.Controls.Add(m_sets); r.Controls.Add(m_standard); c.Controls.Add(r);
             c.Controls.Add(m_cards);
             c.Controls.Add(m_state);

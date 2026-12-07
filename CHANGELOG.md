@@ -11,9 +11,12 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   Build, such as the stand age map, the forest type map, the tree canopy threshold or the carbon method. Each member is a card
   that lists every setting with what the Build has, so one setting can be changed with the rest in view. Add this set
   fills in the members of a named set, a group of members for one source of uncertainty (`defaults/ensemble/member-sets.csv`).
-  The first set is Forest age: a member for each alternative of the stand age map, of matching ages to FIA plots, and of the age
-  given to stands with no known age (four members on a Build with the package defaults). More sets follow; the tool takes one
-  with `--set="Forest age"`. The settings a member may change are `defaults/ensemble/settings.csv` (twelve to start with), and
+  The first set is Forest stand age and cover, twelve members on a Build with the package defaults: every pairing of the three
+  forest type maps with the two stand age maps, with ages not matched to FIA plots (six, one of them the default with matching
+  off); the NASA CMS age map with matching on; and one change at a time from the default to forest extent (Annual NLCD alone),
+  the tree canopy threshold (20%), land cover resampling (Modal), site productivity (off) and stocking (off). The type by age
+  members give the effect of each map and how the two act together; the single changes give each effect at the default only.
+  More sets follow; the tool takes one with `--set="Forest stand age and cover"`. The settings a member may change are `defaults/ensemble/settings.csv` (twelve to start with), and
   each one's choices or range come from `package.xml`. `tools/new-ensemble.R` checks the whole list and then makes one Build
   scenario per member, a copy of the Build with only the member's settings changed, described on the scenario. It stops on a value
   outside a setting's range, a member that changes nothing, two members that are the same Build, and a setting that would not act
@@ -194,6 +197,15 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
 
 ### Changed
 
+- **Seven package defaults of a Build have changed.** Forest in the start year is Annual NLCD and tree canopy cover (was Annual
+  NLCD alone); land cover resampling is area-matched (was the most common class); the forest type map is TreeMap (was LANDFIRE
+  EVT); the stand age map is TreeMap (was NASA CMS 1990); stand age is matched to FIA plots (was not); site productivity is the
+  TreeMap site class (was none); and a forest cell's carbon follows its tree canopy cover (was the same for every cell of a type
+  and age). A new library starts with these. **A setting left blank in an existing library now means the new value**: such a
+  Build gives a different result when it is run again, so set the old choice on its page to keep the old result (Build Options,
+  Forest Cover, Stand Age). The defaults need TreeMap and tree canopy cover in the data home. The pages mark the new defaults.
+  `package.xml`, `src/forest-cover.R` (`FOREST_DEFAULTS`), `src/stand-age.R`, `src/5-initial-conditions.R`; the User Guide's
+  Build Options, Forest Cover, Stand Age and Ensemble sections.
 - **A new option in the package no longer runs every Build stage again.** A stage's record held one checksum of the package's
   defaults for every option page and data source path, so a release that added one option, or changed one default, ran every
   stage of every Build once, whether the stage used that option or not. A record now keeps the defaults of what the stage

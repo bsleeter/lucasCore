@@ -15,7 +15,7 @@ namespace lucasCoreUI
     public class ForestCoverView : LucasView
     {
         protected override string SheetName { get { return "lucasCore_ForestCoverOptions"; } }
-        private readonly Choice m_def = new Choice("ForestDefinition", 1), m_gate = new Choice("CanopyGate", 1), m_rule = new Choice("CellRule", 1), m_rec = new Choice("CanopyRecovery", 1), m_stock = new Choice("Stocking", 1);
+        private readonly Choice m_def = new Choice("ForestDefinition", 2), m_gate = new Choice("CanopyGate", 1), m_rule = new Choice("CellRule", 1), m_rec = new Choice("CanopyRecovery", 1), m_stock = new Choice("Stocking", 2);
         private readonly TextBox m_th = Box(50), m_share = Box(50), m_rth = Box(50), m_mature = Box(50);
 
         public ForestCoverView()
@@ -25,7 +25,7 @@ namespace lucasCoreUI
             d.Controls.Add(Note("Every class comes from the annual NLCD of the start year. This page sets what else starts as forest."));
             d.Controls.Add(Option(m_def, 1, "Annual NLCD"));
             d.Controls.Add(Indent(Note("A natural cell is forest when NLCD maps it as forest in the start year or in any later year (regrowing and reforesting cells are then given their own start, see Reforestation Options). NLCD maps much open western forest as shrub or grass: in 2016 it has 44% of Yellowstone's land and 66% of the Northern Sierra Nevada's as forest, where the forest inventory (FIA) has 83% and 85%.")));
-            d.Controls.Add(Option(m_def, 2, "Annual NLCD and tree canopy cover"));
+            d.Controls.Add(Option(m_def, 2, "Annual NLCD and tree canopy cover (default)"));
             d.Controls.Add(Indent(Note("As above, and a cell NLCD maps as barren, shrub or grass in the start year also starts as forest when its tree canopy cover in the start year is at or over the threshold below (USFS Science Tree Canopy Cover, 30 m, 1985 to 2023). It takes the forest type map's type and the age map's age. Needs the tree canopy cover of the start year: run a Data Download with Datasets = TreeCanopyFolder.")));
             AddGroup(Group("Forest in the start year", d));
 
@@ -59,7 +59,7 @@ namespace lucasCoreUI
             var sg = Column();
             sg.Controls.Add(Note("The growth curves give every cell of a forest type the same carbon at an age. They are FIA's average over all forest land, open stands included, so the total is about right, but an open stand starts with too much carbon and a dense one with too little."));
             sg.Controls.Add(Option(m_stock, 1, "The same for every cell of a forest type"));
-            sg.Controls.Add(Option(m_stock, 2, "By the cell's tree canopy cover"));
+            sg.Controls.Add(Option(m_stock, 2, "By the cell's tree canopy cover (default)"));
             sg.Controls.Add(Indent(Note("A forest cell's starting live and dead carbon and its growth are multiplied by its mean canopy cover in the start year over the mean of the mature forest of its type and ecodivision (kept within 0.3 to 2.5, with a mean of 1 for each type and ecodivision). Where the Build has TreeMap 2016 (Data Sources: TreeMapFolder) and the tree canopy cover of 2016, carbon follows canopy along a curve fitted to TreeMap for each forest type of the study area, which flattens where dense stands stop gaining carbon; without them it is in proportion to canopy. It multiplies with the site productivity multiplier, which is about how fast the site grows trees, not how fully they occupy it. A cell keeps its multiplier through a fire or a cut, and its carbon capacity is scaled by the same multiplier. Works with either forest definition above; needs the tree canopy cover of the start year.")));
             var ma = Row(); ma.Controls.Add(Caption("Canopy shows stocking from a stand age of (years):")); ma.Controls.Add(m_mature); ma.Controls.Add(Note("Blank = 30. A younger stand has a low canopy for its age, which its curve already holds, so it takes the multiplier of the mature forest near it. So does forest that starts in a disturbed class."));
             sg.Controls.Add(Indent(ma));
@@ -87,9 +87,9 @@ namespace lucasCoreUI
         protected override void ShowData()
         {
             ShowChoice(m_def); ShowChoice(m_gate); ShowChoice(m_rule); ShowChoice(m_rec); ShowChoice(m_stock);
-            m_mature.Text = Show(Value("StockingMatureAge")); m_mature.Enabled = IntValue("Stocking", 1) == 2;
-            m_th.Text = Show(Value("CanopyThreshold")); m_rth.Text = Show(Value("RecoveryThreshold")); m_rth.Enabled = IntValue("ForestDefinition", 1) == 2 && IntValue("CanopyRecovery", 1) == 1; m_share.Text = Show(Value("CellShare"));
-            bool on = IntValue("ForestDefinition", 1) == 2;
+            m_mature.Text = Show(Value("StockingMatureAge")); m_mature.Enabled = IntValue("Stocking", 2) == 2;
+            m_th.Text = Show(Value("CanopyThreshold")); m_rth.Text = Show(Value("RecoveryThreshold")); m_rth.Enabled = IntValue("ForestDefinition", 2) == 2 && IntValue("CanopyRecovery", 1) == 1; m_share.Text = Show(Value("CellShare"));
+            bool on = IntValue("ForestDefinition", 2) == 2;
             m_th.Enabled = on; m_share.Enabled = on && IntValue("CellRule", 1) == 1;
             foreach (RadioButton b in m_gate.Buttons) b.Enabled = on;
             foreach (RadioButton b in m_rule.Buttons) b.Enabled = on;

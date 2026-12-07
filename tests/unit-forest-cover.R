@@ -15,7 +15,7 @@ err <- function(e) inherits(try(e, silent = TRUE), "try-error")
 
 # ---- options ------------------------------------------------------------------------------------------------------------------
 o <- forest_cover_options(data.table())
-expect("options: an empty sheet is Annual NLCD, 10%, the BpS gate, half the cell", o$definition == "nlcd" && o$threshold == 10 && o$gate == "bps" && o$rule == "share" && o$recovery == "canopy" && o$recovery_threshold == 40 && o$share == 0.5)
+expect("options: an empty sheet is Annual NLCD and tree canopy cover (the default since 2026-12-07), 10%, the BpS gate, half the cell", o$definition == "canopy" && forest_cover_options(data.table(ForestDefinition = 1L))$definition == "nlcd" && o$threshold == 10 && o$gate == "bps" && o$rule == "share" && o$recovery == "canopy" && o$recovery_threshold == 40 && o$share == 0.5)
 o <- forest_cover_options(data.table(ForestDefinition = 2L, CanopyThreshold = 15L, CanopyGate = 2L, CellShare = 0.3))
 expect("options: numbers", o$definition == "canopy" && o$threshold == 15 && o$gate == "none" && o$share == 0.3)
 o <- forest_cover_options(data.table(ForestDefinition = "Annual NLCD and tree canopy cover", CanopyThreshold = NA, CanopyGate = "Only where LANDFIRE BpS is forest", CellShare = NA))
@@ -108,7 +108,7 @@ expect("stocking: each group's mature cells average 1 and stay within the cap", 
 expect("stocking: a cell's multiplier follows its canopy within its group", cor(sk$mult[1:190], cn[1:190]) > 0.99 && abs(sk$mult[201] / sk$mult[202] - cn[201] / cn[202]) < 1e-6)
 expect("stocking: young cells get none of their own, and a group too small for a mean keeps 1", all(is.na(sk$mult[191:200])) && !any(sk$own[191:200]) && all(sk$mult[401:402] == 1) && !sk$table[Group == "c", Own])
 expect("stocking: the cap holds when canopy is far from the mean, and the mean is still 1", { s2 <- stocking_multiplier(c(rep(5, 50), rep(95, 50)), rep("a", 100), rep(TRUE, 100), cap = c(0.3, 1.5)); all(s2$mult >= 0.3 & s2$mult <= 1.5) && abs(mean(s2$mult) - 1) < 1e-6 })
-expect("stocking: off by default; the mature age defaults to 30 and is checked", forest_cover_options(data.frame())$stocking == "off" && forest_cover_options(data.frame(Stocking = 2L))$stocking == "canopy" && forest_cover_options(data.frame())$mature_age == 30 &&
+expect("stocking: by canopy cover by default (since 2026-12-07); the mature age defaults to 30 and is checked", forest_cover_options(data.frame())$stocking == "canopy" && forest_cover_options(data.frame(Stocking = 1L))$stocking == "off" && forest_cover_options(data.frame())$mature_age == 30 &&
        inherits(tryCatch(forest_cover_options(data.frame(StockingMatureAge = 500)), error = function(e) e), "error"))
 set.seed(5); cc <- runif(4000, 5, 90); yy <- 120 * stocking_curve(cc, 40, 2) + rnorm(4000, 0, 4); ty <- rep(c("a", "b"), each = 2000); yy[ty == "b"] <- 1.1 * cc[ty == "b"] + rnorm(2000, 0, 3)
 sf <- stocking_fit(cc, yy, c(ty[-1], "rare"))

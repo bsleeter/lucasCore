@@ -100,10 +100,10 @@ ens_plan <- function(rows, settings, base = function(sheet, column) NA_real_) {
   out }
 
 # the named sets (defaults/ensemble/member-sets.csv: Set, Member, Setting, Value; the page's Add this set, the tool's --set): a set
-# is a group of members for one source of uncertainty, so an ensemble is put together a source at a time (user 2026-12-05; Forest
-# age is the first: every alternative of the settings that change stand age). A set names every choice, so the lines that are what
-# the Build already has are dropped here, and a member left with no line is not made. A member the list already has (by name) is
-# left alone.
+# is a group of members for one source of uncertainty, so an ensemble is put together a source at a time (user 2026-12-05; the
+# first is Forest stand age and cover, user 2026-12-07: type by age with matching off, and single changes). A
+# member's lines may name what the Build already has: those lines are dropped here, and a member left with no line is not made.
+# A member the list already has (by name) is left alone.
 ens_set_file <- function(pkg) utils::read.csv(file.path(pkg, "defaults", "ensemble", "member-sets.csv"), stringsAsFactors = FALSE, colClasses = c("character", "character", "character", "numeric"))
 ens_set_names <- function(pkg) unique(ens_set_file(pkg)$Set)
 ens_set <- function(pkg, set, settings, base = function(sheet, column) NA_real_, have = character()) {

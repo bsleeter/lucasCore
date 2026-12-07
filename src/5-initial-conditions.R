@@ -79,7 +79,7 @@ nl_files <- unlist(nl_files)
 say("Annual NLCD: %d years written (modal: each cell's most common 30 m class)", length(years))
 # Build Options: Land Cover Resampling. Area-matched replaces the modal maps with maps whose class areas equal the 30 m areas in each
 # secondary stratum unit, year by year (src/landcover-match.R); everything downstream reads these maps
-lcr <- if ("LandCoverResampling" %in% names(opt) && !is.na(opt$LandCoverResampling[1])) as.character(opt$LandCoverResampling[1]) else "1"
+lcr <- if ("LandCoverResampling" %in% names(opt) && !is.na(opt$LandCoverResampling[1])) as.character(opt$LandCoverResampling[1]) else "2"   # (blank = area-matched, the package default since 2026-12-07)
 if (lcr == "2" || grepl("^Area", lcr)) {
   source(pkg_file("src", "landcover-match.R"))
   t0 <- Sys.time(); cd <- file.path(td, "lc-counts"); dir.create(cd, showWarnings = FALSE)
@@ -119,7 +119,7 @@ N <- rast(nl_files); names(N) <- years; n0 <- N[[1]]
 progressBar()
 
 # ---- forest type (Build Options: Forest Type Map); most common forest type group of the 30 m pixels; cells with none from neighbours
-#   LANDFIRE EVT (default)   EVT 2016; where 2016 is not forest (incl. "Recently ...") the cell's other pixels, else its neighbours
+#   LANDFIRE EVT             EVT 2016; where 2016 is not forest (incl. "Recently ...") the cell's other pixels, else its neighbours
 #   LANDFIRE EVT, gaps from USFS  EVT 2016, and the USFS forest type group map where 2016 is not forest
 #   USFS forest type groups  the NFCMS regional tiles (FIA forest type group codes) that touch the study area, mosaicked
 # (EVT 2001 filled the 2016 gaps until 2026-11-01; LANDFIRE no longer publishes it. On P26's ever-forest cells either fill keeps
@@ -127,10 +127,10 @@ progressBar()
 ftg <- function(v) { v <- suppressWarnings(as.integer(v)); ifelse(!is.na(v) & v >= 100 & v <= 999, v, NA_integer_) }
 FMAPS <- c("LANDFIRE EVT (gaps from neighbouring cells)", "USFS forest type groups", "TreeMap (FIA plots)", "LANDFIRE EVT (gaps from USFS forest type groups)")   # as package.xml lists them (the sheet gives the label)
 fmap <- opt$ForestTypeMap[1]
-fmap <- if (is.null(fmap) || is.na(fmap)) FMAPS[1] else if (is.numeric(fmap)) FMAPS[fmap] else as.character(fmap)
-# Stand Age Source: NASA CMS 1990 (default), or TreeMap: each pixel's FIA plot's stand age, moved from its inventory year to the start year
+fmap <- if (is.null(fmap) || is.na(fmap)) FMAPS[3] else if (is.numeric(fmap)) FMAPS[fmap] else as.character(fmap)
+# Stand Age Source: TreeMap (the default since 2026-12-07; NASA CMS 1990 before): each pixel's FIA plot's stand age, moved from its inventory year to the start year
 asrc <- opt$StandAgeSource[1]
-asrc <- if (is.null(asrc) || is.na(asrc)) "NASA CMS" else if (is.numeric(asrc)) c("NASA CMS", "TreeMap")[asrc] else sub(" .*", "", as.character(asrc))
+asrc <- if (is.null(asrc) || is.na(asrc)) "TreeMap" else if (is.numeric(asrc)) c("NASA CMS", "TreeMap")[asrc] else sub(" .*", "", as.character(asrc))
 # TreeMap (to-do 35 with 10, src/treemap.R): its 30 m plot ids over the study area and each plot's forested condition (type, age,
 # site class), read once for the forest type and the stand age
 # Site Productivity = TreeMap site class (to-do 35 step 4): the share of each cell's TreeMap pixels in each FIA site class, for stage 8
@@ -284,7 +284,7 @@ forest <- (S >= 100 & S <= 999) | S == 91   # forest type groups (100-999); dist
 progressBar()
 
 # ---- stand age (Build Options: Stand Age Source), shifted to the start year, filled from neighbours, forest and forested wetland only
-#   NASA CMS (default)  CMS Forest Age 1990, averaged over the cell, minus (1990 - start year)
+#   NASA CMS            CMS Forest Age 1990, averaged over the cell, minus (1990 - start year)
 #   TreeMap             each 30 m pixel's FIA plot's STDAGE minus (its inventory year - start year), averaged over the cell's pixels
 #                       with an age; a plot younger than that (a stand that started after the start year) counts as unknown
 # A cell left without an age (or 0 or less: started after the start year) takes its neighbours'

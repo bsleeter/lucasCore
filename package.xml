@@ -147,18 +147,18 @@
 		<column name="EndYear" displayName="Historical End Year" dataType="Integer" defaultValue="2023" validationType="WholeNumber" validationCondition="GreaterEqual" formula1="1985"/>
 		<!-- legacy (libraries made before 2026-10-24): the projection end year is now in Projection Options (Run Settings); stages 9 and 10 still read this one when that is blank -->
 		<column name="ProjectionEndYear" displayName="Projection End Year (legacy: now in Projection > Run Settings)" dataType="Integer" isOptional="True" isVisible="False"/>
-		<column name="ForestTypeMap" displayName="Forest Type Map" dataType="Integer" validationType="List" formula1="1:LANDFIRE EVT (gaps from neighbouring cells)|2:USFS forest type groups|3:TreeMap (FIA plots)|4:LANDFIRE EVT (gaps from USFS forest type groups)" defaultValue="1"/>
+		<column name="ForestTypeMap" displayName="Forest Type Map" dataType="Integer" validationType="List" formula1="1:LANDFIRE EVT (gaps from neighbouring cells)|2:USFS forest type groups|3:TreeMap (FIA plots)|4:LANDFIRE EVT (gaps from USFS forest type groups)" defaultValue="3"/>
 		<!-- stage 5 (to-do 35 with 10): where forest stand age comes from (blank = NASA CMS, as Builds before 2026-10-30) -->
-		<column name="StandAgeSource" displayName="Stand Age Source" dataType="Integer" validationType="List" formula1="1:NASA CMS Forest Age 1990|2:TreeMap (FIA plot stand age)" defaultValue="1" isOptional="True"/>
+		<column name="StandAgeSource" displayName="Stand Age Source" dataType="Integer" validationType="List" formula1="1:NASA CMS Forest Age 1990|2:TreeMap (FIA plot stand age)" defaultValue="2" isOptional="True"/>
 		<!-- to-do 35 step 4: a growth multiplier per forest cell from its TreeMap plots' site class (blank = none) -->
-		<column name="SiteProductivity" displayName="Site Productivity" dataType="Integer" validationType="List" formula1="1:None|2:TreeMap site class" defaultValue="1" isOptional="True"/>
+		<column name="SiteProductivity" displayName="Site Productivity" dataType="Integer" validationType="List" formula1="1:None|2:TreeMap site class" defaultValue="2" isOptional="True"/>
 		<!-- to-do 39 step 5: a growth multiplier per grass and shrub cell from RAP NPP against its ecodivision x class target (blank = none) -->
 		<column name="GrassShrubProductivity" displayName="Grass and Shrub Productivity" dataType="Integer" validationType="List" formula1="1:None|2:RAP NPP (2014-2023)" defaultValue="1" isOptional="True"/>
 		<column name="CropProductivity" displayName="Cropland Productivity" dataType="Integer" validationType="List" formula1="1:None|2:CDL x NASS (2014-2025)" defaultValue="1" isOptional="True"/>
 		<!-- to-do 39 step 10: a growth multiplier per emergent wetland cell from the USGS tidal marsh NPP map against its ecodivision mean (blank = none) -->
 		<column name="TidalMarshProductivity" displayName="Tidal Marsh Productivity" dataType="Integer" validationType="List" formula1="1:None|2:USGS tidal marsh NPP (2015)" defaultValue="1" isOptional="True"/>
 		<!-- stage 5: how the 30 m Annual NLCD becomes the model grid (src/landcover-match.R; blank = modal, as Builds before 2026-10-26) -->
-		<column name="LandCoverResampling" displayName="Land Cover Resampling" dataType="Integer" validationType="List" formula1="1:Modal (most common 30 m class)|2:Area-matched (30 m class areas per secondary stratum unit)" defaultValue="1" isOptional="True"/>
+		<column name="LandCoverResampling" displayName="Land Cover Resampling" dataType="Integer" validationType="List" formula1="1:Modal (most common 30 m class)|2:Area-matched (30 m class areas per secondary stratum unit)" defaultValue="2" isOptional="True"/>
 		<!-- spatial multiprocessing (stage 1 writes the tile mask into the Build result; runs on the Build inherit it, a projection may set its own in Run Settings) -->
 		<column name="SpatialTiles" displayName="Spatial Multiprocessing Tiles (blank = none; 0 = automatic)" dataType="Integer" isOptional="True" validationType="WholeNumber" validationCondition="GreaterEqual" formula1="0"/>
 		<column name="SpatialTilesStrata" displayName="Spatial Tiles Strata (tiles are whole units of this level, which every projection Target group uses; or Grid: blocks of equal land cells, for runs with no targets)" dataType="Integer" validationType="List" formula1="1:Primary|2:Secondary|3:Tertiary|4:Grid" defaultValue="2" isOptional="True"/>
@@ -1174,14 +1174,14 @@
 	     Tree Canopy Cover) and, with the default gate, forest as their LANDFIRE BpS. 10% on BpS forest matched FIA forest area in
 	     Yellowstone, P26 and Great Dismal Swamp (2026-11-18) -->
 	<dataSheet name="ForestCoverOptions" displayName="Forest Cover" isSingleRow="True" viewClassName="lucasCoreUI.ForestCoverView" viewClassAssembly="lucasCoreUI">
-		<column name="ForestDefinition" displayName="Forest in the Start Year (blank = Annual NLCD)" dataType="Integer" validationType="List" formula1="1:Annual NLCD|2:Annual NLCD and tree canopy cover" isOptional="True" defaultValue="1"/>
+		<column name="ForestDefinition" displayName="Forest in the Start Year (blank = Annual NLCD and tree canopy cover)" dataType="Integer" validationType="List" formula1="1:Annual NLCD|2:Annual NLCD and tree canopy cover" isOptional="True" defaultValue="2"/>
 		<column name="CanopyThreshold" displayName="Tree Canopy Cover Threshold (percent; blank = 10)" dataType="Integer" isOptional="True" validationType="WholeNumber" validationCondition="Between" formula1="1" formula2="100"/>
 		<column name="CanopyGate" displayName="Where Canopy Cover Makes Forest (blank = only where LANDFIRE BpS is forest)" dataType="Integer" validationType="List" formula1="1:Only where LANDFIRE BpS is forest|2:Anywhere" isOptional="True" defaultValue="1"/>
 		<column name="CellRule" displayName="Cells That Become Forest (blank = a share of the cell's pixels)" dataType="Integer" validationType="List" formula1="1:A share of the cell's pixels|2:Area-matched" isOptional="True" defaultValue="1"/>
 		<column name="CellShare" displayName="Share of a Cell's 30 m Pixels That Must Pass (blank = 0.5)" dataType="Double" isOptional="True" validationType="Decimal" validationCondition="Between" formula1="0.01" formula2="1"/>
 		<column name="CanopyRecovery" displayName="When a Disturbed Stand Is Forest Again (blank = NLCD forest, or tree canopy cover at the threshold)" dataType="Integer" validationType="List" formula1="1:NLCD forest, or tree canopy cover at the threshold|2:NLCD forest only" isOptional="True" defaultValue="1"/>
 		<column name="RecoveryThreshold" displayName="Tree Canopy Cover Threshold for Recovery (percent; blank = 40)" dataType="Integer" isOptional="True" validationType="WholeNumber" validationCondition="Between" formula1="1" formula2="100"/>
-		<column name="Stocking" displayName="Carbon of a Forest Cell (blank = the same for every cell of a forest type)" dataType="Integer" validationType="List" formula1="1:The same for every cell of a forest type|2:By the cell's tree canopy cover" isOptional="True" defaultValue="1"/>
+		<column name="Stocking" displayName="Carbon of a Forest Cell (blank = by the cell's tree canopy cover)" dataType="Integer" validationType="List" formula1="1:The same for every cell of a forest type|2:By the cell's tree canopy cover" isOptional="True" defaultValue="2"/>
 		<column name="StockingMatureAge" displayName="Stand Age from Which Canopy Shows Stocking (yr; blank = 30)" dataType="Integer" isOptional="True" validationType="WholeNumber" validationCondition="Between" formula1="0" formula2="300"/>
 	</dataSheet>
 
@@ -1252,7 +1252,7 @@
 		<!-- user 2026-11-19 (src/stand-age.R, age_fia_match): the age maps misread a landscape's age structure (Olympic National Park: 40% of the
 		     forest under 80 years in the maps, 18% on the park's FIA plots). On: forest cells keep the map's order within their forest type and
 		     take the ages of the study area's plots at the same rank. A sheet of its own, so a library needs no update for it -->
-		<column name="FiaMatch" displayName="Match the Age Map to the Study Area's FIA Plots (blank = no)" dataType="Integer" validationType="List" formula1="1:No|2:Yes" isOptional="True" defaultValue="1"/>
+		<column name="FiaMatch" displayName="Match the Age Map to the Study Area's FIA Plots (blank = yes)" dataType="Integer" validationType="List" formula1="1:No|2:Yes" isOptional="True" defaultValue="2"/>
 		<column name="MinPlots" displayName="Fewest Plots for a Forest Type's Own Match (blank = 30)" dataType="Integer" isOptional="True" validationType="WholeNumber" validationCondition="Between" formula1="10" formula2="1000"/>
 	</dataSheet>
 	<!-- one page for both (user 2026-11-19: no reason for two pages; the ages by forest type are a manual setting) -->

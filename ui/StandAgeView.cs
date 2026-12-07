@@ -25,7 +25,7 @@ namespace lucasCoreUI
         // the FIA matching is a sheet of its own in this feed (lucasCore_StandAgeFia: FiaMatch 1 no / 2 yes, MinPlots), so a library made
         // before it needs no update (user 2026-11-19)
         private const string FIA = "lucasCore_StandAgeFia";
-        private readonly CheckBox m_fia = new CheckBox { Text = "Match the age map to the FIA plots", AutoSize = true, Margin = new Padding(3, 6, 3, 3) };
+        private readonly CheckBox m_fia = new CheckBox { Text = "Match the age map to the FIA plots (on by default)", AutoSize = true, Margin = new Padding(3, 6, 3, 3) };
         private readonly TextBox m_minPlots = Box(50);
         private DataSheet FiaSheet { get { return this.DataFeed.GetDataSheet(FIA); } }
 
@@ -102,7 +102,7 @@ namespace lucasCoreUI
             m_pct.Text = Show(Value("UnknownPercentile")); m_year.Text = Show(Value("AgeRasterYear"));
             object f = Value("AgeRasterFile"); m_file.Text = f == DBNull.Value ? "" : Convert.ToString(f);
             m_pct.Enabled = IntValue("UnknownRule", 1) == 1;
-            object fm = Value(FiaSheet, "FiaMatch"); m_fia.Checked = fm != DBNull.Value && Convert.ToInt32(fm) == 2;
+            object fm = Value(FiaSheet, "FiaMatch"); m_fia.Checked = fm == DBNull.Value || Convert.ToInt32(fm) == 2;   // (blank = yes, the package default)
             m_minPlots.Text = Show(Value(FiaSheet, "MinPlots")); m_minPlots.Enabled = m_fia.Checked;
         }
     }

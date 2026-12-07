@@ -15,7 +15,7 @@
 #   --replace   delete an existing member scenario of the same name first (its results go with it)
 #   --run       run each member Build after making it, one after another, and print which stages ran and which were copied
 #   --members   take the list from a CSV (columns Member, Setting, Value) instead of the Ensemble page
-#   --set       take the list from a named set of defaults/ensemble/member-sets.csv (--set="Forest age"): its members that differ
+#   --set       take the list from a named set of defaults/ensemble/member-sets.csv (--set="Forest stand age and cover"): its members that differ
 #               from this Build, as the page's Add this set gives them
 # Do not use on a library while a run is active in it.
 # =============================================================================

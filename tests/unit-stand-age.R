@@ -74,7 +74,7 @@ expect("summary: a row per forest type and rule, with the cells and both mean ag
 
 # ---- the age map matched to the FIA plots (age_fia_options, age_fia_plots, age_quantile, age_fia_match, age_distribution) ----
 o <- age_fia_options(data.frame())
-expect("FIA options: off and 30 plots when the sheet is empty", !o$match && o$min_plots == 30L)
+expect("FIA options: on (the default since 2026-12-07) and 30 plots when the sheet is empty", o$match && o$min_plots == 30L)
 expect("FIA options: 2 and Yes turn it on, 1 and No leave it off", age_fia_options(data.frame(FiaMatch = 2))$match && age_fia_options(data.frame(FiaMatch = "Yes"))$match &&
        !age_fia_options(data.frame(FiaMatch = 1))$match && !age_fia_options(data.frame(FiaMatch = "No"))$match)
 expect("FIA options: the fewest plots is read, and under 10 is refused", age_fia_options(data.frame(FiaMatch = 2, MinPlots = 12))$min_plots == 12L && err(age_fia_options(data.frame(MinPlots = 5))))

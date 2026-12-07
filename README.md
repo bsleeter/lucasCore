@@ -68,7 +68,7 @@ lucasCore ships a starter library. An Empty Library does not work: it has no def
    path reads them.
 4. Open the **Build** scenario's properties and set, under LUCAS Core:
    - **Build Options**: cell size; secondary and tertiary strata (blank = States, Federal Lands); historical start and end years;
-     projection end year (blank = no projection; it starts the year after the historical end); Forest Type Map: LANDFIRE EVT 2016 (default; gaps from neighbouring cells or from the USFS map), USFS forest type groups, or TreeMap
+     projection end year (blank = no projection; it starts the year after the historical end); Forest Type Map: TreeMap (default), LANDFIRE EVT 2016 (gaps from neighbouring cells or from the USFS map), or USFS forest type groups
    - **Study Area**: one row per unit, from any source ("State: California", "Ecodivision: Mediterranean Mountains", "Pyrome: ...",
      "HUC8: ..."); blank = all of CONUS
    - **Climate Options**: forest growth (None / Miami NPP / Tree ring), non-forest growth, decomposition; when projecting, the

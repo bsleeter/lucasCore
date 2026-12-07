@@ -1,10 +1,31 @@
 Set,Member,Setting,Value
-Forest age,Stand age NASA CMS,StandAgeSource,1
-Forest age,Stand age TreeMap,StandAgeSource,2
-Forest age,Age not matched to FIA,StandAgeFiaMatch,1
-Forest age,Age matched to FIA,StandAgeFiaMatch,2
-Forest age,Unknown age 50th percentile,UnknownPercentile,50
-Forest age,Unknown age 90th percentile,UnknownPercentile,90
+Forest stand age and cover,Age not matched to FIA,ForestTypeMap,3
+Forest stand age and cover,Age not matched to FIA,StandAgeSource,2
+Forest stand age and cover,Age not matched to FIA,StandAgeFiaMatch,1
+Forest stand age and cover,"EVT type, age not matched",ForestTypeMap,1
+Forest stand age and cover,"EVT type, age not matched",StandAgeSource,2
+Forest stand age and cover,"EVT type, age not matched",StandAgeFiaMatch,1
+Forest stand age and cover,"USFS type, age not matched",ForestTypeMap,2
+Forest stand age and cover,"USFS type, age not matched",StandAgeSource,2
+Forest stand age and cover,"USFS type, age not matched",StandAgeFiaMatch,1
+Forest stand age and cover,"CMS age, not matched",ForestTypeMap,3
+Forest stand age and cover,"CMS age, not matched",StandAgeSource,1
+Forest stand age and cover,"CMS age, not matched",StandAgeFiaMatch,1
+Forest stand age and cover,"EVT type, CMS age, not matched",ForestTypeMap,1
+Forest stand age and cover,"EVT type, CMS age, not matched",StandAgeSource,1
+Forest stand age and cover,"EVT type, CMS age, not matched",StandAgeFiaMatch,1
+Forest stand age and cover,"USFS type, CMS age, not matched",ForestTypeMap,2
+Forest stand age and cover,"USFS type, CMS age, not matched",StandAgeSource,1
+Forest stand age and cover,"USFS type, CMS age, not matched",StandAgeFiaMatch,1
+Forest stand age and cover,"CMS age, matched to FIA",ForestTypeMap,3
+Forest stand age and cover,"CMS age, matched to FIA",StandAgeSource,1
+Forest stand age and cover,"CMS age, matched to FIA",StandAgeFiaMatch,2
+Forest stand age and cover,Forest extent Annual NLCD,ForestDefinition,1
+Forest stand age and cover,Tree canopy threshold 20%,ForestDefinition,2
+Forest stand age and cover,Tree canopy threshold 20%,CanopyThreshold,20
+Forest stand age and cover,Land cover Modal,LandCoverResampling,1
+Forest stand age and cover,Site productivity off,SiteProductivity,1
+Forest stand age and cover,Stocking off,Stocking,1
 Climate response,Forest growth tree ring,ForestGrowthModel,3
 Climate response,Forest growth Miami NPP,ForestGrowthModel,2
 Climate response,Forest growth no climate,ForestGrowthModel,1

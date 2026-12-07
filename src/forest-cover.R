@@ -26,13 +26,16 @@ FOREST_RECOVERY <- c(canopy = "NLCD forest, or tree canopy cover at the threshol
 TCC_FILE <- "science_tcc_conus_%d.tif"; TCC_YEARS <- 1985:2023
 # how much carbon a forest cell holds for its type and age (stage 8): its type's curve as it is, or scaled by the cell's canopy
 FOREST_STOCKING <- c(off = "The same for every cell of a forest type", canopy = "By the cell's tree canopy cover")
+# what a blank stands for (package.xml gives the same defaultValue): forest by NLCD and tree canopy cover, and carbon by the cell's canopy
+# cover, the package defaults since 2026-12-07 (user: the central member of the Build ensemble); before, NLCD alone and no stocking
+FOREST_DEFAULTS <- c(definition = 2L, stocking = 2L)
 
 # Forest Cover (single row; a list column reads as its number or its label; blank = the default): definition ("nlcd" or "canopy"),
 # threshold (percent canopy cover, 1-100, blank 10), gate ("bps" or "none"), share (the share of a cell's pixels that must pass,
 # blank 0.5). The canopy files are a Data Source (TreeCanopyFolder), not a setting of this sheet
 forest_cover_options <- function(x) {
   x <- data.table::as.data.table(x); g <- function(k) if (nrow(x) && k %in% names(x)) x[[k]][1] else NA
-  pick <- function(k, labels, what) { v <- g(k); if (is.na(v) || !nzchar(as.character(v))) return(names(labels)[1]); v <- as.character(v)
+  pick <- function(k, labels, what, dflt = 1L) { v <- g(k); if (is.na(v) || !nzchar(as.character(v))) return(names(labels)[dflt]); v <- as.character(v)
     i <- if (v %in% as.character(seq_along(labels))) as.integer(v) else match(v, labels)
     if (is.na(i)) stop(sprintf("Forest Cover: %s is '%s'; use %s", what, v, paste(labels, collapse = " or ")), call. = FALSE); names(labels)[i] }
   th <- suppressWarnings(as.numeric(g("CanopyThreshold"))); if (is.na(th)) th <- 10
@@ -46,8 +49,8 @@ forest_cover_options <- function(x) {
   if (rt < 1 || rt > 100) stop(sprintf("Forest Cover: Recovery Threshold is %s; give 1 to 100 (percent)", rt), call. = FALSE)
   ma <- suppressWarnings(as.numeric(g("StockingMatureAge"))); if (is.na(ma)) ma <- 30
   if (ma < 0 || ma > 300) stop(sprintf("Forest Cover: Stocking Mature Age is %s; give 0 to 300 (years)", ma), call. = FALSE)
-  list(definition = pick("ForestDefinition", FOREST_DEFINITION, "Forest in the Start Year"), threshold = th, gate = pick("CanopyGate", FOREST_GATE, "Where"), rule = pick("CellRule", FOREST_CELL_RULE, "Cells That Become Forest"), recovery = pick("CanopyRecovery", FOREST_RECOVERY, "Recovery"), recovery_threshold = rt, share = sh,
-       stocking = pick("Stocking", FOREST_STOCKING, "Stocking"), mature_age = ma) }
+  list(definition = pick("ForestDefinition", FOREST_DEFINITION, "Forest in the Start Year", FOREST_DEFAULTS[["definition"]]), threshold = th, gate = pick("CanopyGate", FOREST_GATE, "Where"), rule = pick("CellRule", FOREST_CELL_RULE, "Cells That Become Forest"), recovery = pick("CanopyRecovery", FOREST_RECOVERY, "Recovery"), recovery_threshold = rt, share = sh,
+       stocking = pick("Stocking", FOREST_STOCKING, "Stocking", FOREST_DEFAULTS[["stocking"]]), mature_age = ma) }
 
 # the cells tree canopy makes forest. One element per cell:
 #   nlcd    the start-year NLCD class        share   the share of the cell's 30 m pixels that pass the rule (NA = none read)

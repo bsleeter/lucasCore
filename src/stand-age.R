@@ -107,10 +107,10 @@ AGE_CLASSES <- c(0, 20, 40, 80, 120, 160, 200, 250, 300, Inf)
 AGE_CLASS_LABELS <- c("1-20", "21-40", "41-80", "81-120", "121-160", "161-200", "201-250", "251-300", "Over 300")
 age_class <- function(a) AGE_CLASS_LABELS[cut(a, AGE_CLASSES, labels = FALSE)]
 
-# Stand Age: FIA (single row): match (TRUE / FALSE) and min_plots (blank 30, at least 10)
+# Stand Age: FIA (single row): match (TRUE / FALSE; blank = TRUE, the package default since 2026-12-07) and min_plots (blank 30, at least 10)
 age_fia_options <- function(x) {
   x <- data.table::as.data.table(x); g <- function(k) if (nrow(x) && k %in% names(x)) x[[k]][1] else NA
-  v <- as.character(g("FiaMatch")); on <- !is.na(v) && (v %in% c("2", "Yes", "TRUE", "-1") || startsWith(v, "Yes"))
+  v <- as.character(g("FiaMatch")); on <- is.na(v) || !nzchar(v) || v %in% c("2", "Yes", "TRUE", "-1") || startsWith(v, "Yes")
   n <- suppressWarnings(as.integer(g("MinPlots"))); if (is.na(n)) n <- 30L
   if (n < 10L) stop(sprintf("Stand Age: FIA: the fewest plots is %d; give at least 10", n), call. = FALSE)
   list(match = on, min_plots = n) }
