@@ -53,3 +53,4 @@ Q10 Wetland Flows,"Temperature response of what an emergent wetland's litter and
 Emission: Wetland CH4,Methane from emergent wetlands in C,,
 Emission: Wetland CH4 (CO2e),Methane from emergent wetlands in CO2e,,
 Emission: Wetland Methane Source CO2,"CO2 from the wetland pools that also release methane, in C: soil and root litter, and in forested wetlands the forest floor (the flows a marsh salinity or methane uncertainty multiplier adjusts)",,
+Q10 Soil Flows,Temperature response of CO2 release from upland soil (BG Slow),,

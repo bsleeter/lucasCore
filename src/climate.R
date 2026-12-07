@@ -28,6 +28,7 @@
 
 WETLAND_GROWTH <- c("None", "Miami NPP", "Temperature", "Temperature and Miami NPP")   # Climate Options: Wetland Growth, 1 to 4
 TIDAL_MARSH_CLASS <- "Wetland: Estuarine Emergent"
+SOIL_Q10_GROUP <- "Q10 Soil Flows"   # the upland soil's CO2 flow (Emission: BG Slow -> Atmosphere): a multiplier only when the soil's Q10 is not 1
 # the flow groups and model of each climate effect, from Climate Options; None effects dropped
 climate_flows <- function(co, stage, q10 = NULL) {   # q10: fixed Q10s by flow group that replace the table's (Wetland Methane)
   choice <- function(v, labels) { v <- v[1]; if (is.null(v) || is.na(v)) return(NA_character_)
@@ -45,6 +46,12 @@ climate_flows <- function(co, stage, q10 = NULL) {   # q10: fixed Q10s by flow g
   for (g in intersect(names(q10), fm$FlowGroupId)) if (!is.na(q10[[g]]) && !isTRUE(all.equal(as.numeric(fm[FlowGroupId == g, Q10]), q10[[g]]))) { say("%s: Q10 %s set by the scenario (Wetland Methane; the package value is %s)", g, format(q10[[g]]), fm[FlowGroupId == g, Q10]); fm[FlowGroupId == g, Q10 := as.character(q10[[g]])] }
   old <- !is.na(fm$Q10) & !fm$FlowGroupId %in% fg
   if (any(old)) { say("Not in this library (it predates them), so no multiplier: %s", paste(fm$FlowGroupId[old], collapse = "; ")); fm <- fm[!old] }
+  # the upland soil (BG Slow): Q10 1 in the CBM table, so no multiplier; with another Q10 (Climate Options: Q10 of soil, or the Dead
+  # Organic Matter Parameters) its CO2 flow follows temperature through Q10 Soil Flows, a group libraries from before 2.6 lack
+  dpt <- read_dom_parameters(); options(lucas.dom.parameters = dpt); qs <- unique(dpt[Pool == "BG Slow", Q10])
+  if (all(qs == 1)) fm <- fm[FlowGroupId != SOIL_Q10_GROUP]
+  else if (model[["Decomposition"]] == "Q10") { say("Soil (BG Slow) Q10 %s: the upland soil's CO2 release follows each year's temperature (%s)", paste(format(qs), collapse = ", "), SOIL_Q10_GROUP)
+    if (!SOIL_Q10_GROUP %in% fg) fail("The soil has a Q10 of %s, but this library has no flow group %s to carry its temperature response: update the library to this lucasCore (open it in Studio), or run tools/sync-library.R", paste(format(qs), collapse = ", "), SOIL_Q10_GROUP) }
   check(stage, "every climate flow group exists", all(fm$FlowGroupId %in% fg), paste(setdiff(fm$FlowGroupId, fg), collapse = "; "))
   fm[, Model := model[Role]]
   say("Climate Options: forest growth = %s; non-forest growth = %s; wetland growth = %s; decomposition = %s", model[["ForestGrowth"]], model[["NonForestGrowth"]], model[["WetlandGrowth"]], model[["Decomposition"]])
@@ -99,7 +106,8 @@ climate_draw_rap_values <- function(cf, sid, ar, s, pl, ta) { i <- match(sid, cf
 climate_params <- function(fm, P, stage, state_class_file = NULL) {
   # Q10s from Carbon Assumptions: Dead Organic Matter Parameters (to-do 21; package default = CBM-CFS3's). The pools of one climate flow
   # group must share a Q10; where ecodivision rows give a group a different Q10, it is a raster on the model grid (P holds stratum ids).
-  dpt <- read_dom_parameters(); stl <- stsim_list("Stratum")
+  dpt <- getOption("lucas.dom.parameters"); if (is.null(dpt)) dpt <- read_dom_parameters()   # (climate_flows read them)
+  stl <- stsim_list("Stratum")
   pool_of <- c(`0` = "AG Very Fast", `1` = "BG Very Fast", `2` = "AG Fast", `3` = "BG Fast", `4` = "AG Medium", `5` = "AG Slow", `6` = "BG Slow",
                `7` = "Snag Stem", `8` = "Snag Branch", `9` = "Snag Stem", `10` = "Snag Branch")
   q_at <- function(pools, st) { x <- dpt[!is.na(StratumId) & StratumId %in% st & Pool %in% pools]; x <- rbind(x, dpt[is.na(StratumId) & Pool %in% setdiff(pools, x$Pool)])

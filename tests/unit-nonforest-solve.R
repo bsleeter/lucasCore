@@ -108,9 +108,9 @@ check("flow order: each CH4 flow at the order of its pool's CO2 emission (flows 
       all(o4(c("Decay: AG Very Fast -> BG Slow", "Decay Emergent: BG Very Fast -> BG Slow")) < o4(g4$co2[["soil"]])) && o4("Emission: BG Slow -> Atmosphere (Wetland)") == o4(g4$shared_soil))
 wv <- function(ft, g) as.numeric(mg(ft)[FlowGroupId == g, Value])
 WCO2 <- "Emission: Wetland Methane Source CO2"   # the group a marsh salinity multiplier adjusts (stage 8)
-check("each emergent CO2 flow is in every group its shared counterpart is in but a Q10 group (the same weights), plus the wetland CO2 group and the one wetland Q10 group; the shared soil emission has no Q10",
+check("each emergent CO2 flow is in every group its shared counterpart is in but a Q10 group (the same weights), plus the wetland CO2 group and the one wetland Q10 group; the shared soil emission is in Q10 Soil Flows alone",
       all(vapply(names(g4$co2), function(k) { w <- mg(g4$co2[[k]])$FlowGroupId; s <- grep("^Q10", mg(g4$shared[[k]])$FlowGroupId, value = TRUE, invert = TRUE); own <- c(WCO2, NF_EMERGENT_Q10)
-        setequal(setdiff(w, own), s) && all(own %in% w) && all(vapply(s, function(g) wv(g4$co2[[k]], g) == wv(g4$shared[[k]], g), TRUE)) }, TRUE)) && !any(grepl("^Q10", mg(g4$shared_soil)$FlowGroupId)) &&
+        setequal(setdiff(w, own), s) && all(own %in% w) && all(vapply(s, function(g) wv(g4$co2[[k]], g) == wv(g4$shared[[k]], g), TRUE)) }, TRUE)) && identical(grep("^Q10", mg(g4$shared_soil)$FlowGroupId, value = TRUE), "Q10 Soil Flows") &&   # (a multiplier only when the soil's Q10 is not 1: src/climate.R)
       identical(g4$soil_q10, NF_EMERGENT_Q10))
 check("each CH4 flow: in its pool's total loss, in the carbon groups as carbon (1) and the CO2e groups as methane (33.5), in Q10 Wetland CH4 and no other Q10 group",
       all(vapply(names(g4$ch4), function(k) { ft <- g4$ch4[[k]]; pool <- c(soil = "BG Slow ->", litter = "BG Very Fast ->")[[k]]

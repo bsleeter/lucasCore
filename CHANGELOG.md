@@ -65,6 +65,21 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   Continental 61); an ecodivision on the national fit takes each draw's national fit, which is tight. A draw keeps the
   package's aridity range. The sample (`dev/nonforest/04-rap-climate-sample.csv`) was made again from the RAP window
   crops kept on disk and gives the package's fit exactly. `climate_draw_rap_values` in `src/climate.R`.
+- **The Q10 base values are on the Climate Options page, and the soil can be given a temperature response.** A new group,
+  Decomposition Q10, has three numbers (1 to 5; blank = the Dead Organic Matter Parameters table): litter and duff (the
+  aboveground very fast and slow pools, 2.65 in the table), dead wood and roots (down wood, snags and root litter, 2.0)
+  and soil (the belowground slow pool, 1: no response). Each replaces the Q10 of its pools in every ecodivision, in both
+  places a Q10 acts: Carbon Flows sets a pool's decay rate at the ecodivision's temperature with it, and Climate
+  Multipliers and Projection Climate its yearly response. The values are CBM-CFS3's and come without an error, so they are
+  settings an ensemble member can change, and the Ensemble page has a third set, Decomposition response: Q10 1.4 for
+  litter and dead wood, Q10 3.0 for both, and a soil Q10 of 2.0. With a soil Q10 above 1 the upland soil's CO2 release
+  follows each year's temperature through a new flow group, *Q10 Soil Flows* (`Emission: BG Slow -> Atmosphere`); at 1,
+  the default, no multiplier is written and nothing changes. A library gains the three columns, the group and its
+  membership when it is updated; one without the group stops with a message when the soil Q10 is not 1. The soil's
+  default stays 1: forested wetland soil already has 2.0 for its yearly response, and upland soil stays at CBM's value until
+  2.0 has been tested in a hot or a cold region and under a warming projection. The grassland, shrubland and wetland rate tables are fitted in the package and do not change with these
+  settings, though the yearly multipliers reach their flows as before. `src/shared.R` (`DOM_Q10_SETTINGS`,
+  `dom_q10_override`, `read_dom_parameters`), `src/climate.R`, `tests/unit-q10.R`. User Guide section 3.4.
 - **The climate response methods are settings an ensemble member can change, with a set for them.** Forest growth (Tree
   ring, Miami NPP, None), non-forest growth (RAP fit, Miami NPP, None), wetland growth and decomposition (Q10, None) join
   the settings of `defaults/ensemble/settings.csv`, with *Non-forest draws in the run*, and the Ensemble page has a second

@@ -13,3 +13,8 @@ Climate response,Non-forest growth Miami NPP,NonForestGrowthModel,2
 Climate response,Non-forest growth no climate,NonForestGrowthModel,1
 Climate response,Decomposition Q10,DecompositionModel,2
 Climate response,Decomposition no climate,DecompositionModel,1
+Decomposition response,Decomposition Q10 low,LitterQ10,1.4
+Decomposition response,Decomposition Q10 low,DeadWoodQ10,1.4
+Decomposition response,Decomposition Q10 high,LitterQ10,3
+Decomposition response,Decomposition Q10 high,DeadWoodQ10,3
+Decomposition response,Soil Q10 2.0,SoilQ10,2

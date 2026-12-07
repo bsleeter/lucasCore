@@ -374,7 +374,13 @@ read_dom_parameters <- function() {
   def <- read_default("cbm", "dom-parameters.csv")[, .(StratumId = NA_character_, Pool, BaseDecayRate = as.numeric(BaseDecayRate),
           ReferenceTemperature = as.numeric(ReferenceTemperature), Q10 = as.numeric(Q10), ShareEmitted = as.numeric(ShareEmitted), TransferToBGSlow = as.numeric(TransferToBGSlow))]
   x <- as.data.table(datasheet(scn, ds("DomParameter"), optional = TRUE, lookupsAsFactors = FALSE))
-  if (!nrow(x)) { say("Dead Organic Matter Parameters: none in this scenario (no Carbon Assumptions dependency) - the package default (CBM-CFS3)"); return(def) }
+  # Climate Options: the Q10 base values, which replace the table's for their pools in every ecodivision (blank = the table)
+  qo <- tryCatch(as.list(read_ds("ClimateOptions", cols = names(DOM_Q10_SETTINGS))), error = function(e) NULL)   # (a library from before them: none)
+  qo <- tryCatch(dom_q10_override(qo), error = function(e) fail("%s", conditionMessage(e)))
+  put_q10 <- function(t) { for (k in names(qo)) { p <- DOM_Q10_SETTINGS[[k]]$pools
+      say("Climate Options: %s Q10 %s for %s (the table has %s)", DOM_Q10_SETTINGS[[k]]$what, format(qo[[k]]), paste(p, collapse = ", "), paste(unique(format(t[Pool %in% p, Q10])), collapse = " and "))
+      t[Pool %in% p, Q10 := qo[[k]]] }; t }
+  if (!nrow(x)) { say("Dead Organic Matter Parameters: none in this scenario (no Carbon Assumptions dependency) - the package default (CBM-CFS3)"); return(put_q10(def)) }
   pl <- def$Pool; if (is.numeric(x$Pool)) x[, Pool := pl[Pool]]
   x <- x[, .(StratumId = as.character(StratumId), Pool = as.character(Pool), BaseDecayRate = as.numeric(BaseDecayRate), ReferenceTemperature = as.numeric(ReferenceTemperature),
              Q10 = as.numeric(Q10), ShareEmitted = as.numeric(ShareEmitted), TransferToBGSlow = as.numeric(TransferToBGSlow))]
@@ -385,7 +391,18 @@ read_dom_parameters <- function() {
   say("Dead Organic Matter Parameters: %d rows from Carbon Assumptions; %s", nrow(x), if (nrow(d)) paste0("differing from the package default: ",
       paste(sprintf("%s%s (rate %.4g, ref %.1f C, Q10 %.3g, emitted %.3g)", ifelse(is.na(d$StratumId), "", paste0(d$StratumId, " / ")), d$Pool, d$BaseDecayRate,
                     d$ReferenceTemperature, d$Q10, d$ShareEmitted), collapse = "; ")) else "the package default")
-  x }
+  put_q10(x) }
+# the Q10 base values of Climate Options (uncertainty plan, work package 5: a member of an ensemble can change them): each replaces
+# the Q10 of its pools, the pools of one climate flow group (defaults/climate/flow-multipliers.csv), so a group keeps one Q10
+DOM_Q10_SETTINGS <- list(LitterQ10 = list(what = "litter and duff", pools = c("AG Very Fast", "AG Slow")),
+                         DeadWoodQ10 = list(what = "dead wood and roots", pools = c("BG Very Fast", "AG Fast", "BG Fast", "AG Medium", "Snag Stem", "Snag Branch")),
+                         SoilQ10 = list(what = "soil", pools = "BG Slow"))
+# the settings given (a named list of numbers; none = an empty list); stops outside 1 to 5
+dom_q10_override <- function(co) { out <- list()
+  for (k in names(DOM_Q10_SETTINGS)) { v <- if (is.null(co) || is.null(co[[k]]) || !length(co[[k]])) NA_real_ else suppressWarnings(as.numeric(co[[k]][1])); if (is.na(v)) next
+    if (v < 1 || v > 5) stop(sprintf("Climate Options: the Q10 of %s is %s; give a number from 1 to 5, or leave it blank", DOM_Q10_SETTINGS[[k]]$what, format(v)), call. = FALSE)
+    out[[k]] <- v }
+  out }
 
 # Carbon Assumptions - Growth Inputs (to-do 29): the package's forest type crosswalk and merchantable carbon density with the scenario's
 # rows (from its Carbon Assumptions dependency) laid over them (src/growth.R growth_inputs); logs what differs from the package

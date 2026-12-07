@@ -544,6 +544,13 @@ namespace lucasCoreUI
             AddColumn(store, "lucasCore_GrowthOptions", "FiaDraws", "INTEGER");          // (src/growth-draws.R: blank = no draws; the four FIA Draws sheets are new tables)
             AddColumn(store, "lucasCore_CarbonOptions", "NonForestDraws", "INTEGER");
             AddColumn(store, "lucasCore_ClimateOptions", "ResponseDraws", "INTEGER");    // (src/nonforest-draws.R: grass and shrub rate draws in the run; blank = none)
+            // the Q10 base values on the Climate Options page (blank = the Dead Organic Matter Parameters table), and the flow group
+            // that carries the upland soil's yearly temperature response when its Q10 is not 1 (defaults/stsim, defaults/stockflow)
+            AddColumn(store, "lucasCore_ClimateOptions", "LitterQ10", "DOUBLE");
+            AddColumn(store, "lucasCore_ClimateOptions", "DeadWoodQ10", "DOUBLE");
+            AddColumn(store, "lucasCore_ClimateOptions", "SoilQ10", "DOUBLE");
+            AddNamed(store, "stsim_FlowGroup", "FlowGroupId", "Q10 Soil Flows", "Description", "Temperature response of CO2 release from upland soil (BG Slow)", false);
+            AddMembership(store, "Emission: BG Slow -> Atmosphere", "Q10 Soil Flows", "1");
         }
 
         // ---- 1.5 (wetland methane, 2026-11): wetland classes release part of what their soil and litter emit as CH4 (src/flows.R,

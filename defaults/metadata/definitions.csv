@@ -186,3 +186,4 @@ FlowType,Emission Emergent: BG Very Fast -> Atmosphere,"Annual release of root l
 FlowType,Emission Emergent: AG Very Fast -> Atmosphere,"Annual release of aboveground litter carbon to the atmosphere as CO2 by decomposition in an emergent wetland.",
 FlowType,Decay Emergent: BG Very Fast -> BG Slow,"Annual movement of root litter carbon into the soil in an emergent wetland.",
 FlowGroup,Q10 Wetland Flows,"What an emergent wetland's litter and soil lose other than methane, soil export and burial, grouped to carry one temperature response (Q10 1.5 unless the Build set another value). Not a quantity to report.",
+FlowGroup,Q10 Soil Flows,"The upland soil CO2 flow, grouped to carry its temperature response when the soil Q10 is not 1 (Climate Options). Not a quantity to report.",
