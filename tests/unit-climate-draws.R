@@ -47,6 +47,10 @@ for (n in names(stubs)) assign(n, stubs[[n]], envir = e)
 expect("blank means none; a number is read; outside 1 to 100 stops", is.na(e$climate_draws_n(list())) && is.na(e$climate_draws_n(data.frame(ResponseDraws = NA))) &&
        identical(e$climate_draws_n(data.frame(ResponseDraws = 5)), 5L) && inherits(try(e$climate_draws_n(list(ResponseDraws = 0)), silent = TRUE), "try-error") &&
        inherits(try(e$climate_draws_n(list(ResponseDraws = 101)), silent = TRUE), "try-error"))
+# stages 7 and 11 give climate_flows only the columns of CLIMATE_EFFECT_COLS: the number of draws must be among them
+s7 <- rd("src/7-climate-multipliers.R"); s11 <- rd("src/11-projection-climate.R")
+expect("stages 7 and 11 read the number of draws with the climate effects", "ResponseDraws" %in% e$CLIMATE_EFFECT_COLS &&
+       grepl('climate_flows(read_ds("ClimateOptions", cols = CLIMATE_EFFECT_COLS)', s7, fixed = TRUE) && grepl('climate_flows(read_ds("ClimateOptions", cols = CLIMATE_EFFECT_COLS)', s11, fixed = TRUE))
 cf <- e$climate_draw_coefs(D, 3, ids)
 expect("the coefficients of a draw are the table's rows of that draw, in the order of the strata asked for", length(cf) == 3 &&
        isTRUE(all.equal(cf[[2]]$bp, D[Draw == 2][match(ids, Id), PrecipCoef])) && isTRUE(all.equal(cf[[3]]$bt, D[Draw == 3][match(ids, Id), TempCoef])))
