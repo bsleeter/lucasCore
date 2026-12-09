@@ -100,7 +100,8 @@ saveDatasheet(S, data.frame(SummaryOutputSC = TRUE, SummaryOutputSCTimesteps = 1
 ev <- ye - yh
 saveDatasheet(S, data.frame(RasterOutputSC = TRUE, RasterOutputSCTimesteps = ev, RasterOutputAge = TRUE, RasterOutputAgeTimesteps = ev), "stsim_OutputOptionsSpatial")
 saveDatasheet(S, data.frame(SummaryOutputST = TRUE, SummaryOutputSTTimesteps = 1L, SummaryOutputFL = TRUE, SummaryOutputFLTimesteps = 1L,
-                            AvgSpatialOutputST = TRUE, AvgSpatialOutputSTTimesteps = ev, AvgSpatialOutputFL = FALSE), "stsim_OutputOptionsStockFlow")
+                            AvgSpatialOutputST = TRUE, AvgSpatialOutputSTTimesteps = ev, AvgSpatialOutputFL = FALSE,
+                            SpatialOutputST = TRUE, SpatialOutputSTTimesteps = ev), "stsim_OutputOptionsStockFlow")   # every iteration's stock maps too (src/iteration-stock-maps.R)
 stages <- levels(datasheet(S, "core_Pipeline", lookupsAsFactors = TRUE, optional = TRUE)$StageNameId)
 st <- grep("ST-Sim|stsim", stages, value = TRUE, ignore.case = TRUE)[1]
 if (legacy && !"9 - Projection Transitions" %in% stages) stop("this library has no stage 9 (made before it existed): make the library from a current starter")

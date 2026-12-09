@@ -766,6 +766,16 @@ if (length(np_rows)) { np <- rbindlist(np_rows)[, .(Multiplier, StratumId, State
 if (!is.null(stock_out)) tryCatch({ write_ds(stock_out$table, "OutputForestStocking"); write_ds(stock_out$maps, "OutputForestStockingMap") }, error = function(e) say("Forest Stocking tables not written (%s): reopen the library in SyncroSim Studio so it adds them", conditionMessage(e)))
 if (!is.null(cap_out)) tryCatch({ write_ds(cap_out$maps, "OutputCarbonCapacityMap"); write_ds(cap_out$type, "OutputCarbonCapacityType"); write_ds(cap_out$summary, "OutputCarbonCapacity") },
   error = function(e) say("Carbon capacity tables not written (%s): reopen the library in SyncroSim Studio so it adds the tables", conditionMessage(e)))
+# Stock type maps of every iteration, every year, in a run on this result (src/iteration-stock-maps.R): the package defaults have
+# them on; this is for a Build on a Stock-Flow Definitions scenario made before they did. The flow filter is saved with the other two
+# (a scenario's own output sheets stand in for the dependency's).
+source(pkg_file("src", "iteration-stock-maps.R"))
+iso <- iteration_stock_output(datasheet(scn, "stsim_OutputOptionsStockFlow", optional = TRUE, lookupsAsFactors = FALSE), datasheet(scn, "stsim_OutputFilterStocks", optional = TRUE, lookupsAsFactors = FALSE))
+if (iso$changed) { iff <- as.data.frame(datasheet(scn, "stsim_OutputFilterFlows", optional = TRUE, lookupsAsFactors = FALSE)); iff <- iff[, setdiff(names(iff), c("OutputFilterFlowsId", "ScenarioId")), drop = FALSE]
+  saveDatasheet(scn, iso$filter, "stsim_OutputFilterStocks"); if (nrow(iff)) saveDatasheet(scn, iff, "stsim_OutputFilterFlows"); saveDatasheet(scn, iso$options, "stsim_OutputOptionsStockFlow")
+  say("Stock-Flow Output: switched on the maps of every iteration, every year, for %d stock types (the Stock-Flow Definitions this Build depends on had them off); a run on this result keeps them", sum(iso$filter$Spatial))
+} else if (nrow(iso$options)) say("Stock-Flow Output: the stock maps of every iteration are on (%d stock groups, every %s year(s)); a run on this result keeps them", sum(iteration_stock_yes(iso$filter$Spatial)), format(iso$options$SpatialOutputSTTimesteps[1])) else
+  say("Stock-Flow Output: no options in this scenario (stage 0 not run and no Stock-Flow Definitions dependency), so the stock maps of every iteration are not switched on")
 progressBar()
 finish_checks()
 stage_done()

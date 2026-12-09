@@ -178,9 +178,18 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   and its stocks averaged over iterations. When the historical run kept the stock maps of every iteration for its last
   year, the Projection Setup (stage 9) now writes starting state class, age and stock maps for each iteration, so
   iteration k of the projection continues iteration k of the historical run; with FIA draws in the run that keeps each
-  draw's stocks with its rates. `tools/new-historical.R --iteration-maps` makes such a run (stock maps of every iteration
-  in the first and last year), and switches it on by itself for a Build with FIA draws in the run. A historical run
-  without those maps gives the start as before, and the log says so. Stage 9's own steps (rates, fire severity's
+  draw's stocks with its rates. Every run on a Build now keeps those maps without a setting to remember, every year: the
+  package's Stock-Flow Output has the maps of every iteration on (`defaults/stockflow/stsim_OutputOptionsStockFlow.csv`)
+  for the 16 stock types a run starts from (`stsim_OutputFilterStocks.csv`), so a run made by hand in Studio inherits
+  them from its Build, whatever its length, and the spread between iterations can be mapped at any year. The five
+  summary groups (Biomass: Total, DOM: Deadwood, DOM: Litter, DOM: Soil, Total Ecosystem) are sums of the types and are
+  mapped as averages over iterations only, as before, with the types. A Build on a Stock-Flow Definitions scenario made
+  before this gets the same from its last stage (8; `src/iteration-stock-maps.R`,
+  `tests/unit-iteration-stock-maps.R`); a Stock-Flow Output that already has the maps on is left as set.
+  `tools/new-historical.R` always sets them (with `--bookend-maps`, in the first and last year), and
+  `tools/new-projection.R` in the first and last year, as its other maps. The cost is disk space: the stock maps of a
+  run grow with its iterations. A historical run made before this, without those maps, gives the start as before, and
+  the log says so. Stage 9's own steps (rates, fire severity's
   starting ages) still read the first iteration's maps. User Guide section 6.
 - **A national growth library: the curves of many draws of the FIA plots, fitted in one run and copied by draw number.**
   Growth Curve Options has a new *Draws to fit* (1 to 100; blank = none), for a library whose job is to supply curves to
