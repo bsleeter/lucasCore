@@ -251,8 +251,21 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   for every pair of covariates. On a Kitsap test library (seven fitted surfaces, a 1930 by 2198 fitting grid) the stage went
   from 364 seconds in R to 97, and stage 9 from 95 to about 50 once its sheets' column lists were on disk.
   `tests/unit-suitability-fit.R`.
+- **Stage 7 of a Build makes its climate maps on parallel workers, with the same maps and tables.** The 1991-2020 normals
+  and each year's maps were read and made one year after another (572 of the stage's 600 seconds in a Puget Lowlands Build).
+  A worker now takes a year and reads its own PRISM files (`prism_year_fields` and `prism_normal_year` in `src/climate.R`),
+  so no year's fields are held or sent by the stage. The workers of stages 7 and 11 open the model grid from its file, so
+  their maps are the same files byte for byte as the ones made in one process.
+- **Stage 6 of a Build writes its yearly land-use and return maps side by side and sums its maps on parallel workers, with the
+  same maps, tables and log.** Each year's class-pair codes are worked out once for all its groups; the 1 / 0 maps are
+  listed as they are worked out and written by workers; the Transition Summary's areas are summed a year a worker, each
+  reading the year before's NLCD once (it was read again for every land-use map). A cut on a cell with no pathway looks for
+  its nearest receiving cells a block of distances at a time and stops when its area is placed (every such cell looked at
+  every cell within 10 km; `src/recover-area.R`, `tests/unit-recover-area.R`). The mortality rule's 30 m bands are no taller
+  than gives each worker one, and tree canopy cover has up to 40 workers. In a Puget Lowlands Build stage 6 went from 608
+  seconds in R to 349 and stage 7 from 600 to 102.
 - **More in the "time:" lines**: how long each parallel step took to start its workers, set them up and run; how many times
-  the SyncroSim console was started and for what; and, in stages 8 to 11, the seconds in each part. The environment variable
+  the SyncroSim console was started and for what; and, in stages 6 to 11, the seconds in each part. The environment variable
   `LUCAS_PROFILE=<folder>` writes an R profile of each stage there.
 - **Seven package defaults of a Build have changed.** Forest in the start year is Annual NLCD and tree canopy cover (was Annual
   NLCD alone); land cover resampling is area-matched (was the most common class); the forest type map is TreeMap (was LANDFIRE

@@ -40,4 +40,18 @@ check("two cells share one receiver up to 1; the rest is unplaced", near(x$v[cel
 # nothing lost
 x <- recover_area(blank(), rep(TRUE, 25), rep(TRUE, 25), U, blank(1), nr, nc, of)
 check("nothing lost: nothing changes", x$lost == 0 && x$placed == 0 && sum(x$v) == 0 && length(x$km) == 0)
+# the search by blocks of offsets gives what a search of every offset at once gives (the function as it was before 2026-12-09)
+whole <- function(v, can, ok, unit, room, nr, nc, offsets) {
+  from <- which(!is.na(v) & v > 0 & !can); n <- length(from); km <- vector("list", n); amt <- vector("list", n); unplaced <- 0; amount <- v[from]; v[from] <- 0
+  for (ii in seq_len(n)) { i <- from[ii]; need <- amount[ii]; r <- (i - 1L) %/% nc + 1L; cl <- (i - 1L) %% nc + 1L
+    rw <- r + offsets$dr; cc <- cl + offsets$dc; k <- which(rw >= 1L & rw <= nr & cc >= 1L & cc <= nc); j <- (rw[k] - 1L) * nc + cc[k]
+    hit <- which(ok[j] & !is.na(unit[j]) & unit[j] == unit[i] & room[j] > 0); a <- numeric(0); d <- numeric(0)
+    for (s in hit) { t <- j[s]; g <- min(need, room[t]); v[t] <- v[t] + g; room[t] <- room[t] - g; need <- need - g; a <- c(a, g); d <- c(d, offsets$km[k[s]]); if (need <= 1e-9) break }
+    km[[ii]] <- d; amt[[ii]] <- a; if (need > 1e-9) unplaced <- unplaced + need }
+  list(v = v, room = room, lost = sum(amount), placed = sum(amount) - unplaced, unplaced = unplaced, km = unlist(km), amount = unlist(amt)) }
+set.seed(7); R <- 60L; C <- 70L; N <- R * C; ofb <- recover_offsets(0.15, 3)
+for (dens in c(0.4, 0.03, 0.002)) { canb <- runif(N) < dens; ub <- sample(c(1, 2, NA), N, TRUE, c(0.6, 0.35, 0.05)); vb <- ifelse(runif(N) < 0.15, runif(N), 0); vb[is.na(ub)] <- NA; vb[sample(N, 5)] <- 1e-10
+  roomb <- pmax(0, 1 - ifelse(is.na(vb), 1, vb)) * (runif(N) < 0.7); okb <- canb & runif(N) < 0.8
+  check(sprintf("blocks of offsets: the same cells, amounts and distances as every offset at once (%g of cells can take it, %d offsets)", dens, nrow(ofb)),
+        identical(recover_area(vb, canb, okb, ub, roomb, R, C, ofb), whole(vb, canb, okb, ub, roomb, R, C, ofb))) }
 cat(sprintf("%d checks, %d failed\n", n, fails)); if (fails) quit(status = 1)

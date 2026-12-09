@@ -67,6 +67,7 @@ source(pkg_file("src", "mortality.R"))
 mo6 <- tryCatch(mortality_options(tryCatch(read_ds("MortalityOptions"), error = function(e) data.table())), error = function(e) fail("%s", conditionMessage(e)))
 mort_on <- mo6$enabled && MORT_TYPE %in% ttl$Name
 if (!mort_on) say("Drought and insect mortality: off (%s)", if (!mo6$enabled) "the Mortality page" else "this library has no Mortality: Drought and Insects type; update the library to add it")
+tm_part("pathways")
 # ---- pathways ---------------------------------------------------------------------------------------------------------
 pf <- list.files(pkg_file("defaults", "transitions", "pathways"), "[.]csv$", full.names = TRUE)
 pw <- rbindlist(lapply(pf, function(f) { x <- fread(f, colClasses = "character", na.strings = ""); setnames(x, gsub("ID", "Id", names(x)))
@@ -120,6 +121,7 @@ so <- so[ok_g & !TransitionGroupId %in% nopw]
 codes <- function(x) as.integer(strsplit(x, "|", fixed = TRUE)[[1]])
 progressBar()
 
+tm_part("land-use change from the modal annual NL")
 # ---- land-use change from the modal annual NLCD (stage 5) ----------------------------------------------------------------
 off_file <- write_raster(mask(init(P, 0), P), "Off.tif", "INT1U")
 # Each class pair belongs to one group, as in the pathways (user rule 2026-11-05: a map built from the class reached or left alone counted
@@ -132,12 +134,17 @@ layers <- list()   # one row per group and year: the multiplier file (NA when no
 lu_on <- list(); lu_twice <- 0L; land0 <- !is.na(values(P, mat = FALSE))
 held <- as.integer(values(N[[as.character(y0)]], mat = FALSE))   # the class the model holds: pairs start from it (transition-pairs.R held_next)
 NV <- setNames(lapply(as.character(y0:y1), function(k) as.integer(values(N[[k]], mat = FALSE))), y0:y1); lu_brief <- 0
+# The yearly 1 / 0 maps of this part and the next are listed as they are worked out and written side by side afterwards (2026-12-08:
+# a Puget Lowlands Build wrote some 500 of them one after another, and asked each group's pair codes of the table for every year)
+cell_jobs <- list(); cell_map <- function(on, name) { p <- file.path(TD(), name); cell_jobs[[length(cell_jobs) + 1]] <<- list(p = p, i = which(on)); p }
+cell_map_write <- function(j, a) { library(terra); a$clear(); v <- a$base; v[j$i] <- 1L; a$write(setValues(rast(rast(a$pf)), v), j$p, "INT1U"); NULL }
+lu_keys <- lapply(lu$TransitionGroupId, function(g) pairs[Group == g, From * 1000L + To])
 for (y in yrs) { a <- held; b <- NV[[as.character(y)]]; hits <- integer(length(a))
   later <- NV[as.character(intersect((y + 1):(y + LU_PERSIST), y0:y1))]; brief <- reverts(a, later)   # 3-year persistence (transition-pairs.R)
-  for (i in seq_len(nrow(lu))) { g <- lu$TransitionGroupId[i]; on0 <- land0 & pair_cells(a, b, pairs, g); on <- on0 & !brief; lu_brief <- lu_brief + sum(on0 & brief); hits <- hits + on
+  key <- a * 1000L + b; okk <- land0 & !is.na(key)   # (pair_cells of transition-pairs.R, with the year's pair codes worked out once for its groups)
+  for (i in seq_len(nrow(lu))) { g <- lu$TransitionGroupId[i]; on0 <- okk & key %in% lu_keys[[i]]; on <- on0 & !brief; lu_brief <- lu_brief + sum(on0 & brief); hits <- hits + on
     f <- NA_character_
-    if (any(on)) { v <- as.integer(on); v[!land0] <- NA_integer_
-      f <- write_raster(setValues(rast(P), v), sprintf("%s-%s_%d.tif", lu$Source[i], gsub("[^A-Za-z0-9]+", "-", sub(TYPE_SUFFIX, "", g, fixed = TRUE)), y), "INT1U") }
+    if (any(on)) f <- cell_map(on, sprintf("%s-%s_%d.tif", lu$Source[i], gsub("[^A-Za-z0-9]+", "-", sub(TYPE_SUFFIX, "", g, fixed = TRUE)), y))
     layers[[length(layers) + 1]] <- data.table(Timestep = y, TransitionGroupId = g, Source = lu$Source[i], File = f) }
   lu_twice <- lu_twice + sum(hits > 1L); lu_on[[as.character(y)]] <- which(hits > 0L); held <- held_next(held, b, hits > 0L) }
 say("Land-use change: cells whose held class differs from the %d map (changes with no pathway): %.1f km2", y1, sum(held != as.integer(values(N[[as.character(y1)]], mat = FALSE)), na.rm = TRUE) * cell_km2)
@@ -145,6 +152,7 @@ check(STAGE, "no cell is on in two land-use groups in one year", lu_twice == 0L,
 say("Land-use change: %d groups from the annual NLCD's class pairs (%d cell changes); %.1f km2 of change left out as it reversed within %d years", nrow(lu), sum(lengths(lu_on)), lu_brief * cell_km2, LU_PERSIST)
 progressBar()
 
+tm_part("post-disturbance return and conversion")
 # ---- post-disturbance return and conversion (to-do 57, user 2026-11-11: historical runs follow NLCD) ----------------------------
 # NlcdPersist: on in year y where the modal NLCD shows one of the group's classes in y - 1 and y, so a disturbed cell returns to its type
 # in the year NLCD shows it back for the second year running (the pathways allow it at any age in the window). All: on everywhere,
@@ -157,13 +165,17 @@ if (nrow(pdg)) { on_file <- NULL; pd_n <- list()
       for (y in yrs) layers[[length(layers) + 1]] <- data.table(Timestep = y, TransitionGroupId = g, Source = "All", File = on_file)
     } else { cl <- codes(pdg$Classes[i]); n <- 0
       for (y in yrs) { on <- land0 & NV[[as.character(y - 1)]] %in% cl & NV[[as.character(y)]] %in% cl; f <- NA_character_
-        if (any(on)) { v <- as.integer(on); v[!land0] <- NA_integer_; n <- n + 1
-          f <- write_raster(setValues(rast(P), v), sprintf("Persist-%s_%d.tif", gsub("[^A-Za-z0-9]+", "-", sub(TYPE_SUFFIX, "", g, fixed = TRUE)), y), "INT1U") }
+        if (any(on)) { n <- n + 1; f <- cell_map(on, sprintf("Persist-%s_%d.tif", gsub("[^A-Za-z0-9]+", "-", sub(TYPE_SUFFIX, "", g, fixed = TRUE)), y)) }
         layers[[length(layers) + 1]] <- data.table(Timestep = y, TransitionGroupId = g, Source = "NlcdPersist", File = f) }
       pd_n[[g]] <- n } }
   say("Post-disturbance: %s", paste(c(sprintf("%s on NLCD %s two years running (%d yearly maps)", names(pd_n), pdg[match(names(pd_n), TransitionGroupId), Classes], unlist(pd_n)),
                                       if (!is.null(on_file)) sprintf("%s on everywhere (the window's end decides)", paste(pdg[Source == "All", TransitionGroupId], collapse = ", "))), collapse = "; ")) }
+if (length(cell_jobs)) { base0 <- integer(length(land0)); base0[!land0] <- NA_integer_
+  par_lapply_mem(cell_jobs, cell_map_write, "Land-use and return maps", cap = max(1L, min(20L, detectCores() - 2L)),
+                 args = function(nw) list(a = list(clear = clear_syncrosim_proj, write = write_raster_at, base = base0, pf = ic$StratumFileName[1])))
+  rm(cell_jobs, base0) }
 
+tm_part("30 m disturbances")
 # ---- 30 m disturbances: fraction of each cell's 30 m pixels, one year per worker ------------------------------------------
 fire <- so[Source == "Mtbs"]; ncc <- so[Source == "NlcdClearcut"]; lfg <- so[Source == "Landfire"]; lcg <- so[Source == "Lcms"]
 # the clearcut group (for the minimum-age rule): the NLCD clearcut source, or LCMS stand-replacing tree removal
@@ -249,6 +261,7 @@ if (nrow(fire) || nrow(lfg) || nrow(lcg)) {
   check(STAGE, "30 m disturbance multipliers are between 0 and 1", nrow(dl) > 0 && max(dl$Max, na.rm = TRUE) <= 1 + 1e-6, sprintf("max %.4f", max(dl$Max, na.rm = TRUE)))
 }
 
+tm_part("clearcut from the modal annual NLCD")
 # ---- clearcut from the modal annual NLCD: the cell's class goes from forest to shrub or grass, and most of the cell did not burn
 # that year or the year before. Mapped on the same 1 km NLCD as the state class map, so a clearcut cell was forest in some year and
 # the any-year forest rule has made it a forest class: only the pathway minimum age can stop it.
@@ -262,6 +275,7 @@ if (nrow(ncc)) {
 }
 layers <- rbindlist(layers)
 
+tm_part("forest return")
 # ---- forest return, the second witness: LANDFIRE 2016 shows trees where NLCD does not (src/post-disturbance.R, user 2026-11-15) -----
 # A cell most of whose LANDFIRE 2016 pixels are a tree type, and whose forest loss (the last year NLCD shows forest, or a later
 # high-severity fire on most of the cell) came at least PD_WITNESS$min_years before 2016, is on in the Forest Return map of the year
@@ -288,6 +302,7 @@ if (FRG %in% pdg$TransitionGroupId && y0 + 1L <= PD_WITNESS$year) {
   check(STAGE, "forest return witness: years fall in the run and no cell has forest in NLCD within the guard", all(is.na(wyr) | (wyr %in% yrs & wyr <= PD_WITNESS$year)) &&
         !any(!is.na(wyr) & !is.na(lastf) & lastf > PD_WITNESS$year - PD_WITNESS$min_years), sprintf("%d cells", n_w))
 }
+tm_part("forest return by tree canopy cover")
 # ---- forest return by tree canopy cover (Forest Cover page; src/forest-cover.R; user 2026-11-18) ------------------------------------
 # With Forest in the Start Year = Annual NLCD and tree canopy cover, a disturbed forest cell is also on in the Forest Return map of the
 # year its share of pixels at the recovery threshold (the page's; with its BpS gate) has been at or over the cell share for two years
@@ -315,7 +330,7 @@ if (fo6$definition == "canopy" && fo6$recovery == "canopy" && FRG %in% pdg$Trans
     f <- file.path(a$td, sprintf("CanopyShare_%d.tif", y)); writeRaster(mask(project(p, P, method = "average"), P), f, overwrite = TRUE, datatype = "FLT4S", gdal = "COMPRESS=DEFLATE"); f }
   t0 <- Sys.time()
   cs <- par_lapply_mem(cy, function(y, a) tryCatch(canopy_year(y, a), error = function(e) stop(sprintf("tree canopy cover %d: %s", y, conditionMessage(e)), call. = FALSE)), "Tree canopy cover",
-                       cap = max(1L, min(20L, detectCores() - 2L)), init = function(cl, nw) parallel::clusterExport(cl, "canopy_year", envir = environment(canopy_year)),
+                       cap = max(1L, min(40L, detectCores() - 2L)), init = function(cl, nw) parallel::clusterExport(cl, "canopy_year", envir = environment(canopy_year)),
                        args = function(nw) list(a = list(clear = clear_syncrosim_proj, pf = ic$StratumFileName[1], E = as.vector(Ec), th = fo6$recovery_threshold, pot = potf, td = TD(), tf = as.list(tf), memfrac = 0.6 / nw)))
   sh <- setNames(lapply(cs, function(f) values(rast(unlist(f)), mat = FALSE)), cy); ry <- intersect(yrs, cy[cy - 1L >= min(cy)]); n_new <- 0L; n_maps <- 0L
   # the years a cell lost its forest: a high-severity fire or a clearcut on half or more of it. Neither of the two passing years may be one
@@ -342,6 +357,7 @@ if (fo6$definition == "canopy" && fo6$recovery == "canopy" && FRG %in% pdg$Trans
 } else if (fo6$definition == "canopy") say("Forest return: by NLCD%s (Forest Cover: Recovery is set to NLCD forest only)", if (FRG %in% pdg$TransitionGroupId) " and the LANDFIRE witness" else "")
 progressBar()
 
+tm_part("minimum harvest ages")
 # ---- minimum harvest ages, settled (user decisions 2026-10-30) -------------------------------------------------------------------
 # 1. the study area's own value: each forest type's 10th percentile of stand age at a cell's first cut (stage 5's age map, weighted by
 #    the cut share of the cell), where the type has at least Minimum Harvest Age > Minimum mapped area of such cuts (LCMS in P26 cut
@@ -423,6 +439,7 @@ for (i in seq_len(nrow(here))) with(here[i], say("  %s %s%s: %g yr (FIA %s, stud
 check(STAGE, "selection minimum ages are not above clearcut's", { cs <- here[TransitionTypeId == SEL & Basis != "Minimum Harvest Age page"]
   all(is.na(cs$AgeMin) | cs$AgeMin <= pmax(H_FLOOR, ccap(cs$Ecodivision, cs$StateClassId) - H_OFFSET) + 1e-9, na.rm = TRUE) })
 
+tm_part("stand age of stands clearcut between the")
 # ---- stand age of stands clearcut between the start year and the age map's year (src/stand-age.R; user 2026-11-18) ----------------
 # The age map shows such a stand as what grew back (CMS 1990 moved back to 1985 puts a 1988 clearcut at about 0), as it does a stand
 # that burned, which stage 5 handles from the fire perimeters. A forest cell counts as cut once its chance of a clearcut reaches one
@@ -455,6 +472,7 @@ if (ao6$unknown == "default" && nrow(cl6)) {
     for (r in unique(a6$rule[todo])) say("  %s: %d cells, mean age %.0f", AGE_RULES[[r]], sum(a6$rule[todo] == r), mean(a6$age[todo][a6$rule[todo] == r]))
   } else say("Stand age: no forest cell was clearcut in %d-%d with its age still the age map's", y0 + 1, amy6)
 }
+tm_part("harvest minimum age")
 # ---- harvest minimum age: a harvested cell is at least its pathway's minimum age at its first cut -------------------------------
 # Clearcut and selection (LCMS standrep / partial). The start age is raised so the first cut before any clearcut meets the minimum
 # (a clearcut resets the age; a later cut on the regrowing stand cannot be helped by the start age and counts as blocked if young).
@@ -485,6 +503,7 @@ if (nrow(hg)) {
   for (t in unique(cn[raise])) say("  %s: %d cells raised by %.0f years on average", sub("^Forest: ", "", t), sum(raise & cn == t), mean((req - vA)[raise & cn == t]))
 }
 
+tm_part("30 m disturbances on cells that cannot t")
 # ---- 30 m disturbances on cells that cannot take them: masked, then placed nearby (user decision 2026-11-05) ------------------------
 # The initial state class map sets which cells a transition can leave. A fraction of a cell with no pathway for the group is taken off it and
 # put on the nearest cells of the same secondary stratum unit that have a pathway, room in the year (one transition per cell per timestep) and
@@ -539,6 +558,7 @@ if (nrow(hg)) {
 }
 progressBar()
 
+tm_part("drought and insect mortality")
 # ---- drought and insect mortality (to-do 3; src/mortality.R) ---------------------------------------------------------------------
 # The 30 m rule runs from 1990 whatever the start year (a pixel has the event once), over the same aggregation blocks as the other
 # 30 m disturbances. Each cell's flagged share is then placed: by rank (cells from the top until the year's area is met, written as
@@ -570,7 +590,10 @@ if (mort_on && MORT_GROUP %in% so$TransitionGroupId) {
     tiles <- list.files(ms$ForestTypeGroupFolder, "_ForestType[.]tif$", full.names = TRUE); tiles <- Filter(function(f) !is.null(intersect(ext(rast(f)), b6$ext)), tiles)
     if (!length(tiles)) fail("Drought and insect mortality: no USFS forest type group tile covers the study area (%s): tick USFS forest type groups on the Data Download page, or switch the event off on the Mortality page", ms$ForestTypeGroupFolder)
     bt <- rast(b6$ext, resolution = 30 * b6$fact, crs = MODEL_CRS); ebv <- as.integer(values(rasterize(vect(eco6), bt, "StrtmId"), mat = FALSE))
-    step6 <- max(b6$fact, (floor(4e6 / nc6) %/% b6$fact) * b6$fact); rows6 <- seq(0, nr6 - 1, by = step6)
+    step6 <- max(b6$fact, (floor(4e6 / nc6) %/% b6$fact) * b6$fact)
+    # bands no taller than gives every worker one (2026-12-09: a Puget Lowlands Build had 15 bands for 40 workers); a pixel is judged
+    # on its own, so the bands' height changes nothing in the counts
+    step6 <- max(b6$fact, min(step6, ceiling(nr6 / max(1L, min(40L, detectCores() - 2L)) / b6$fact) * b6$fact)); rows6 <- seq(0, nr6 - 1, by = step6)
     a6m <- list(clear = clear_syncrosim_proj, E = E6, fact = b6$fact, nr = nr6, nc = nc6, step = step6, rows = rows6, ft = tiles, eco = ebv, lines = as.data.frame(ml), pj = MORT$pj, all = all_y,
                 lc = nm(f_lc, all_y), mt = nm(f_mt, all_y), tc = nm(f_tc, all_y), nl = nm(f_nl, ey - MORT$span), years = ey, out = oy, span = MORT$span, floor = MORT$floor,
                 named = MORT$named, stress = MORT$stress, burn = MORT$burn)
@@ -628,6 +651,7 @@ if (mort_on && MORT_GROUP %in% so$TransitionGroupId) {
   }
 }
 
+tm_part("change among water")
 # ---- change among water, wetland and barren (to-do 2; src/water-change.R) ---------------------------------------------------------
 # Source WaterChange. The rule runs at 30 m over the same aggregation blocks as the other 30 m sources: USGS DSWE open water says
 # whether a pixel is water each year, the annual NLCD what the land side is (and, away from wetland, the NLCD alone decides whether a pixel is water). Each cell gets the share of its pixels with each change
@@ -713,6 +737,7 @@ if (nrow(wcg)) {
   }
 }
 
+tm_part("ag contraction destinations")
 # ---- ag contraction destinations: the nearest natural state class of the start year --------------------------------------
 gates <- NULL; nv <- so[Source == "NaturalVeg"]
 if (nrow(nv)) {
@@ -728,6 +753,7 @@ if (nrow(nv)) {
   say("Ag contraction: %d types gated to %d natural classes (%d present in the study area)", nrow(gt), length(gfile), sum(unlist(gfile) != off_file))
 }
 
+tm_part("reforestation destinations")
 # ---- reforestation destinations (to-do 57 step 7): each "Reforestation: <type>" only where stage 5's ReforestType map holds that type -
 # (the group's yearly maps are the NlcdPersist ones above: on where NLCD shows forest two years running; only cells in a natural
 # non-forest class have a pathway, so these are the cells stage 5 started as their start-year class and those a fire converted)
@@ -745,6 +771,7 @@ if ("Reforestation" %in% so$TransitionGroupId) {
 }
 progressBar()
 
+tm_part("spatial multipliers")
 # ---- spatial multipliers, zero targets, checks ---------------------------------------------------------------------------
 # every group with a time-varying source has a row in every year (Off when nothing happened), Off in the start year, and Off after
 # the end year so that a projection does not inherit the last historical year
@@ -764,18 +791,26 @@ check(STAGE, "every pathway type has a time-varying multiplier or a zero target"
 
 # expected area per group and year; the area on start-year classes no type of the group can leave (land use moves on, so later-year
 # figures are indicative)
-el <- setNames(lapply(dyn, elig_cells), dyn)
 # several land-use groups share one NLCD map (a cell becoming 22 is Urbanization: Low from natural or agricultural land, Intensification:
 # Open to Low from 21), and the pathways split its cells by their class the year before; a group's area counts only the cells whose
 # prior-year modal NLCD class fits its source classes, as stage 9 does (found 2026-10-24: each sharing group was given the whole map, so
 # the summary's urbanization and intensification overstated the change by up to 3x)
 LU <- c(21:24, 81L, 82L)
 src_ids <- function(g) sid(unique(pw[TransitionTypeId %in% grp_types(g), StateClassIdSource]))
-fits_prev <- function(g, y) { s <- src_ids(g); lu <- intersect(s, LU); n <- values(N[[as.character(y - 1)]], mat = FALSE)
-  (n %in% lu) | (any(!s %in% LU) & !(n %in% LU)) }
-summ <- layers[!is.na(File), { v <- values(rast(File), mat = FALSE); v[is.na(v)] <- 0
-  if (Source %in% c("NlcdGain", "NlcdLoss", "NlcdChange")) v[!fits_prev(TransitionGroupId, Timestep)] <- 0
-  .(Area = sum(v) * cell_km2, Cells = sum(v > 0), IneligibleArea = sum(v[!el[[TransitionGroupId]]]) * cell_km2) }, by = .(Timestep, TransitionGroupId, Source)]
+# a year's maps a worker (2026-12-08: every map was read back one after another, with the year before's NLCD read from its file for
+# each land-use map: 143 of the stage's 608 seconds in a Puget Lowlands Build)
+summ_year <- function(K, a) { library(terra); library(data.table); a$clear(); n <- NULL
+  rbindlist(lapply(seq_len(nrow(K)), function(i) { g <- K$TransitionGroupId[i]; s <- a$src[[g]]; v <- values(rast(K$File[[i]]), mat = FALSE); v[is.na(v)] <- 0
+    if (K$Source[i] %in% c("NlcdGain", "NlcdLoss", "NlcdChange")) { if (is.null(n)) n <<- values(rast(a$nf[[as.character(K$Timestep[i] - 1)]]), mat = FALSE)
+      v[!((n %in% intersect(s, a$LU)) | (any(!s %in% a$LU) & !(n %in% a$LU)))] <- 0 }
+    data.table(Area = sum(v) * a$cell_km2, Cells = sum(v > 0), IneligibleArea = sum(v[!(a$vS %in% s)]) * a$cell_km2) })) }
+K <- layers[!is.na(File), .(File = list(File)), by = .(Timestep, TransitionGroupId, Source)]
+summ <- if (!nrow(K)) cbind(K[, .(Timestep, TransitionGroupId, Source)], data.table(Area = numeric(), Cells = integer(), IneligibleArea = numeric())) else {
+  ky <- split(seq_len(nrow(K)), K$Timestep); gs <- unique(K$TransitionGroupId)
+  sa <- list(clear = clear_syncrosim_proj, nf = as.list(setNames(nl$FileName[match(y0:y1, nl$Year)], y0:y1)), LU = LU, vS = vS, cell_km2 = cell_km2,
+             src = setNames(lapply(gs, src_ids), gs))
+  r <- par_lapply_mem(lapply(ky, function(i) K[i]), summ_year, "Transition summary", cap = max(1L, min(20L, detectCores() - 2L)), args = function(nw) list(a = sa))
+  cbind(K[unlist(ky), .(Timestep, TransitionGroupId, Source)], rbindlist(r))[order(unlist(ky))] }
 # a 30 m disturbance's cells with no pathway were emptied above, so the column holds what they carried before it was moved
 if (nrow(moved)) summ[moved, on = .(Timestep, TransitionGroupId), IneligibleArea := i.Lost]
 if (!is.null(age_blocked)) summ <- merge(summ, age_blocked, by = c("Timestep", "TransitionGroupId"), all.x = TRUE) else summ[, AgeBlockedArea := NA_real_]
@@ -786,6 +821,7 @@ for (i in seq_len(nrow(tot))) with(tot[i], say("%s (%s): %.0f km2 over %d years 
                                                100 * Inel / max(Area, 1e-9), if (Blocked > 0) sprintf("; %.1f%% below the minimum age", 100 * Blocked / Area) else ""))
 progressBar()
 
+tm_part("outputs")
 # ---- outputs ----------------------------------------------------------------------------------------------------------
 write_stsim(tr, "Transition")
 write_stsim(loc, "DeterministicTransition")

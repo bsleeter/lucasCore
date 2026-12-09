@@ -556,8 +556,9 @@ lattice_from <- function(s) terra::rast(nrows = s$nrows, ncols = s$ncols, xmin =
 
 # write a raster to the transfer folder (its path goes into a file column) and return the path
 TD <- function() env$TransferDirectory
-write_raster <- function(r, file, datatype = "INT4S", NAflag = NA) {
-  p <- file.path(TD(), file)
+write_raster <- function(r, file, datatype = "INT4S", NAflag = NA) write_raster_at(r, file.path(TD(), file), datatype, NAflag)
+# the same file at a full path (a parallel worker has no TD() of its own: it is given the path)
+write_raster_at <- function(r, p, datatype = "INT4S", NAflag = NA) {
   args <- list(r, p, overwrite = TRUE, datatype = datatype, gdal = c("COMPRESS=DEFLATE", "TILED=YES", if (startsWith(datatype, "FLT")) "PREDICTOR=3"))
   if (!is.na(NAflag)) args$NAflag <- NAflag
   do.call(terra::writeRaster, args)

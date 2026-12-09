@@ -241,20 +241,38 @@ climate_emitter <- function(fm, P, prm) {
 # year before the first too) and Sn its normals; Tn, Pn, nrm the normals; climate the label of the summary rows.
 climate_pack <- function(x) if (inherits(x, "SpatRaster")) terra::wrap(x) else if (is.list(x) && !is.data.frame(x)) lapply(x, climate_pack) else x
 climate_unpack <- function(x) if (inherits(x, "PackedSpatRaster")) terra::unwrap(x) else if (is.list(x) && !is.data.frame(x)) lapply(x, climate_unpack) else x
-climate_year_fields <- function(y, f) { k <- as.character(y); k1 <- as.character(y - 1)
+# Stage 7's fields are PRISM files, which a worker reads itself (fields$read = "prism": win, the window as four numbers; tmean and
+# ppt, the annual files by year; sea, NULL or the monthly files of each season by year), so no year's fields are held or sent by the
+# stage: 800 m PRISM over a large region is too much to hold for every year at once
+prism_year_fields <- function(y, f) { win <- terra::ext(f$win); cut <- function(p) terra::crop(terra::rast(p), win)
+  seas <- function(yy) sapply(names(f$sea), function(k) sum(terra::rast(lapply(f$sea[[k]][[as.character(yy)]], cut))), simplify = FALSE)
+  list(Ty = cut(f$tmean[[as.character(y)]]), Py = cut(f$ppt[[as.character(y)]]), Pl = cut(f$ppt[[as.character(y - 1)]]),
+       wy = if (is.null(f$sea)) NULL else rap_water_year(seas(y), seas(y - 1), f$Sn)) }
+# one year of the normal period, read on a worker: its annual fields and its seasons, packed to send back
+prism_normal_year <- function(y, f) { suppressPackageStartupMessages(library(terra)); win <- ext(f$win); cut <- function(p) crop(rast(p), win)
+  list(T = wrap(cut(f$tmean[[as.character(y)]])), P = wrap(cut(f$ppt[[as.character(y)]])),
+       S = if (is.null(f$sea)) NULL else sapply(names(f$sea), function(k) wrap(sum(rast(lapply(f$sea[[k]][[as.character(y)]], cut)))), simplify = FALSE)) }
+climate_year_fields <- function(y, f) { if (identical(f$read, "prism")) return(prism_year_fields(y, f)); k <- as.character(y); k1 <- as.character(y - 1)
   list(Ty = f$T[[k]], Py = f$P[[k]], Pl = f$P[[k1]], wy = if (is.null(f$S)) NULL else rap_water_year(lapply(f$S, `[[`, k), lapply(f$S, `[[`, k1), f$Sn)) }
 # (a worker sets PROJ as the stage does, clear_syncrosim_proj(): without it LOCA2's WGS84 fields went onto the NAD83 grid by another
 # datum shift, and a cell in most maps rounded the other way in the third decimal)
 climate_worker_setup <- function(b) { suppressPackageStartupMessages({ library(terra); library(data.table) }); clear_syncrosim_proj(); b <- climate_unpack(b)
+  # the model grid from its file where it has one, and every raster on that grid given the grid's own extent: a packed raster comes
+  # back with its corners a few billionths of a metre off, which the maps written from it carried (the same cell values in a file
+  # of other bytes, so a later stage took its inputs for changed)
+  if (!is.null(b$Pfile)) b$P <- rast(b$Pfile)
+  snap <- function(x) if (inherits(x, "SpatRaster")) { if (nrow(x) == nrow(b$P) && ncol(x) == ncol(b$P)) ext(x) <- ext(b$P); x } else if (is.list(x) && !is.data.frame(x)) lapply(x, snap) else x
+  b$prm <- snap(b$prm)
   assign(".climate_w", list(em = climate_emitter(b$fm, b$P, b$prm), f = b$f), envir = globalenv()); NULL }
 climate_worker_year <- function(y) { w <- get(".climate_w", envir = globalenv()); e <- w$em; f <- w$f
   e$rows <- list(); e$summ <- list(); e$draws <- list(); e$unfilled <- 0; x <- climate_year_fields(y, f)
   e$emit(y, x$Ty, x$Py, x$Pl, f$Tn, f$Pn, f$nrm, f$climate, x$wy)
   list(rows = e$rows, summ = e$summ, draws = e$draws, unfilled = e$unfilled) }
-CLIMATE_WORKER_NAMES <- c("climate_emitter", "climate_unpack", "climate_year_fields", "climate_worker_setup", "climate_worker_year", "rap_water_year", "miami", "miami_t",
-                          "climate_draw_values", "climate_draw_rap_values", "RAP_SEASONS", "write_raster", "TD", "env", "clear_syncrosim_proj")
+CLIMATE_WORKER_NAMES <- c("climate_emitter", "climate_unpack", "climate_year_fields", "prism_year_fields", "climate_worker_setup", "climate_worker_year", "rap_water_year", "miami", "miami_t",
+                          "climate_draw_values", "climate_draw_rap_values", "RAP_SEASONS", "write_raster", "write_raster_at", "TD", "env", "clear_syncrosim_proj")
 climate_emit_years <- function(em, fm, P, prm, years, fields, label) {
-  b <- climate_pack(list(fm = fm, P = P, prm = prm, f = fields))  # (the worker's function is the one defined at the top level: a function made here would be sent with this call's rasters, which took
+  pfile <- tryCatch(terra::sources(P)[1], error = function(e) ""); onfile <- !is.na(pfile) && nzchar(pfile) && file.exists(pfile)
+  b <- climate_pack(list(fm = fm, P = if (onfile) NULL else P, Pfile = if (onfile) pfile, prm = prm, f = fields))  # (the worker's function is the one defined at the top level: a function made here would be sent with this call's rasters, which took
   # as long to send to each worker as its years took to make)
   res <- par_lapply_mem(as.list(years), climate_worker_year, label,
     init = function(cl, nw) { parallel::clusterExport(cl, CLIMATE_WORKER_NAMES, envir = globalenv()); parallel::clusterCall(cl, climate_worker_setup, b); NULL })

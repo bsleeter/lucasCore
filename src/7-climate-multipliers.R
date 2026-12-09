@@ -44,26 +44,30 @@ need <- unique(c(y0 - 1, years, 1991:2020))
 miss <- need[!file.exists(pf("tmean", need)) | !file.exists(pf("ppt", need))]
 if (length(miss)) fail("PRISM %s annual tmean or ppt missing under %s/%s for %s: rerun the Data Download with PrismFolder", pres, src$PrismFolder, pdir, paste(miss, collapse = ", "))
 win <- climate_window(P)
-cut <- function(f) crop(rast(f), win)
-Tn <- mean(rast(lapply(1991:2020, function(y) cut(pf("tmean", y))))); Pn <- mean(rast(lapply(1991:2020, function(y) cut(pf("ppt", y)))))
 say("PRISM: %s grid (%s) %d-%d; normal = mean of 1991-2020 of the same files", pres, pdir, y0 - 1, y1)
 em <- climate_emitter(fm, P, prm)
-nrm <- climate_normals(Tn, Pn); Pl <- cut(pf("ppt", y0 - 1))
-# RAP fit: October-September water years from PRISM monthly precipitation on the same grid (the Data Download fetches them)
-wyp <- NULL
-if ("RAP fit" %in% fm$Model) {
+# the files a worker reads (src/climate.R prism_year_fields): the annual fields by year and, for RAP fit, the October-September water
+# year's months by season, from PRISM monthly precipitation on the same grid (the Data Download fetches them)
+ally <- unique(c(y0 - 1, years, 1991:2020)); rap <- "RAP fit" %in% fm$Model
+pfl <- list(read = "prism", win = as.vector(win), tmean = setNames(pf("tmean", ally), ally), ppt = setNames(pf("ppt", ally), ally), sea = NULL)
+if (rap) {
   mf <- function(y, m) prism_monthly(src$PrismFolder, pres, "ppt", y, m)
   wy_files <- function(y) c(mf(y - 1, 10:12), mf(y, 1:9))
   sea_files <- function(y, k) if (k == "ond") mf(y - 1, RAP_SEASONS[[k]]) else mf(y, RAP_SEASONS[[k]])
   wneed <- unique(c(y0 - 1, years, 1991:2020)); wmiss <- unlist(lapply(wneed, function(y) { f <- wy_files(y); basename(f[!file.exists(f)]) }))
   if (length(wmiss)) fail("RAP fit: PRISM %s monthly precipitation missing under %s/%s (%d files, e.g. %s): rerun the Data Download with PrismFolder", pres, src$PrismFolder, sub("^annual", "monthly", pdir), length(wmiss), paste(head(wmiss, 3), collapse = ", "))
-  seas <- function(y) sapply(names(RAP_SEASONS), function(k) sum(rast(lapply(sea_files(y, k), cut))), simplify = FALSE)
-  NS <- lapply(1991:2020, seas); Sn <- sapply(names(RAP_SEASONS), function(k) mean(rast(lapply(NS, `[[`, k))), simplify = FALSE); rm(NS)
-  wyp <- seas(y0 - 1)
-  say("RAP fit: water-year precipitation (October-September) by season from PRISM monthly, %d-%d; normals = water years 1991-2020", y0 - 1, y1) }
-for (y in years) { Ty <- cut(pf("tmean", y)); Py <- cut(pf("ppt", y))
-  wy <- NULL; if (!is.null(wyp)) { Sy <- seas(y); wy <- rap_water_year(Sy, wyp, Sn); wyp <- Sy }
-  em$emit(y, Ty, Py, Pl, Tn, Pn, nrm, "PRISM", wy); Pl <- Py }
+  pfl$sea <- sapply(names(RAP_SEASONS), function(k) setNames(lapply(ally, sea_files, k = k), ally), simplify = FALSE) }
+# the 1991-2020 normals, a year a worker (2026-12-08: the normal's 420 files were read one after another, then each year's fields and
+# maps one year after another: 572 of the stage's 600 seconds in a Puget Lowlands Build), and the years' maps a year a worker
+tm_part("normals")
+nres <- par_lapply_mem(as.list(1991:2020), prism_normal_year, "PRISM normals", init = function(cl, nw) { parallel::clusterCall(cl, function(f) { f(); NULL }, clear_syncrosim_proj); NULL }, args = function(nw) list(pfl))
+Tn <- mean(rast(lapply(nres, function(r) unwrap(r$T)))); Pn <- mean(rast(lapply(nres, function(r) unwrap(r$P))))
+Sn <- if (rap) sapply(names(RAP_SEASONS), function(k) mean(rast(lapply(nres, function(r) unwrap(r$S[[k]])))), simplify = FALSE); rm(nres)
+nrm <- climate_normals(Tn, Pn)
+if (rap) say("RAP fit: water-year precipitation (October-September) by season from PRISM monthly, %d-%d; normals = water years 1991-2020", y0 - 1, y1)
+tm_part("the years' maps")
+climate_emit_years(em, fm, P, prm, years, c(pfl, list(Sn = Sn, Tn = Tn, Pn = Pn, nrm = nrm, climate = "PRISM")), "Historical climate maps")
+tm_part("checks and outputs")
 progressBar()
 
 # ---- checks ---------------------------------------------------------------------------------------------------------
