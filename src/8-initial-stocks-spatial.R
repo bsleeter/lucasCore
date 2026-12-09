@@ -76,6 +76,7 @@ if (nrow(sp) && "LastDisturbanceUnburned" %in% names(sp) && any(!is.na(sp$LastDi
 last <- ifelse(postfire, "Fire: High Severity [Type]", "Forest Harvest: Forest Clearcut [Type]")
 say("Last disturbance: %.1f%% of land cells post-fire, the rest post-clearcut", 100 * mean(postfire[land]))
 progressBar()
+tm_part("pools by class")
 # ---- pools by class -----------------------------------------------------------------------------------------------------
 out <- matrix(0, ncell(P), nrow(st), dimnames = list(NULL, st$StockTypeId)); src_of <- rep(NA_character_, ncell(P))
 # forest: stage 4 curves
@@ -111,6 +112,7 @@ put_multipliers_save <- function() {
   # (an output sheet reads back empty until the stage ends, so the rows cannot be checked here; tests/unit-agriculture.R checks the
   # code path, and a run's result holds them)
   check(STAGE, "each productivity multiplier has one Flow Spatial Multiplier row a year and flow group", !anyDuplicated(new[, .(if ("Iteration" %in% names(new)) Iteration else NA, if ("Timestep" %in% names(new)) Timestep else NA, FlowGroupId, FlowMultiplierTypeId)]) && all(file.exists(new$MultiplierFileName))) }
+tm_part("site productivity")
 # ---- Site Productivity (Build Options; to-do 35, docs/treemap-plan.md) ------------------------------------------------------
 # A forest cell's growth multiplier = sum over FIA site classes of the share of its TreeMap pixels in the class (stage 5) x its forest
 # type x ecodivision's multiplier for the class (stage 2). It becomes the Site Productivity flow spatial multiplier on forest growth,
@@ -147,6 +149,7 @@ if (site_on) {
   fg <- "Net Growth Forest: Total"; if (!fg %in% stsim_list("FlowGroup")$Name) fail("Site Productivity: flow group '%s' not found", fg)
   put_multiplier("Site Productivity", fg, write_raster(setValues(rast(P), ifelse(land, mult, NA)), "SiteProductivity.tif", "FLT4S"))
 }
+tm_part("forest stocking")
 # ---- Forest stocking (Forest Cover page; src/forest-cover.R, stocking_multiplier; user 2026-11-19) ----------------------------------
 # A mature forest cell's starting live and dead carbon and its growth are scaled by its mean tree canopy cover over the mean of the
 # mature cells of its forest type and ecodivision. It multiplies with the site productivity multiplier and goes into the same flow
@@ -208,6 +211,7 @@ if (fo8$stocking == "canopy") {
   stock_out <- list(table = stb8,
                     maps = data.table(StockingFileName = write_raster(setValues(rast(P), ifelse(land, eff, NA)), "ForestStocking.tif", "FLT4S"), CanopyFileName = write_raster(setValues(rast(P), ifelse(land, cmean, NA)), "MeanTreeCanopy.tif", "FLT4S"), MatureAge = fo8$mature_age))
 }
+tm_part("class tables")
 # class tables: by class (and age for forested wetland, and ecodivision where the table has a StratumID column)
 lt_of <- function(x) { setnames(x, gsub("ID$", "Id", names(x)))
   x[, `:=`(Value = as.numeric(Value), AgeMin = suppressWarnings(as.integer(AgeMin)))][StateAttributeTypeId %in% st$Attribute] }
@@ -282,6 +286,7 @@ if (any(isD)) {
       paste(unique(shr), collapse = ", "), mean(was))
   vS[isD] <- vS[isD] + 2000L; cname[isD] <- d_name
 }
+tm_part("grass and shrub productivity")
 # ---- Grass and Shrub Productivity (Build Options; to-do 39 step 5) ---------------------------------------------------------
 # The grass and shrub counterpart of Site Productivity: a cell's growth multiplier = its RAP herbaceous + shrub NPP (mean of
 # RAP_YEARS, the years the class targets were sampled from) / its ecodivision x class target NPP (defaults/stockflow/
@@ -312,9 +317,11 @@ if (gs_on) {
   isGS <- land & cname %in% unique(tg$StateClassId)
   # the 30 m mean over the years, herb + shrub, treed pixels out, then each cell's mean of the pixels left
   r0 <- rast(rf[1]); win <- project(as.polygons(ext(P) + 1000, crs = crs(P)), crs(r0))
-  acc <- NULL; for (f in rf) { r <- classify(crop(rast(f), win, snap = "out"), cbind(65535, NA)); acc <- if (is.null(acc)) r else acc + r }
-  acc <- acc / length(rf) / 1000   # Mg C/ha/yr
-  herb <- acc[[1]] + acc[[2]] + acc[[3]]; herb <- mask(herb, acc[[4]] > herb, maskvalues = 1)
+  # by bands of rows on parallel workers (src/rap-herb.R; 2026-12-08: the years summed one after another over the whole window were 57 of
+  # the stage's 160 seconds in a Kitsap test Build). The same pixel values
+  source(pkg_file("src", "rap-herb.R")); rw <- rap_window(rf, win); rwa <- rw[c("files", "row0", "col0", "ncols")]
+  herb <- setValues(rw$grid, unlist(par_lapply_mem(rw$bands, function(b, a) tryCatch(rap_herb_band(b, a), error = function(e) stop(sprintf("RAP NPP rows from %d: %s", b[1], conditionMessage(e)), call. = FALSE)),
+    "Grass and shrub NPP", init = function(cl, nw) parallel::clusterExport(cl, c("rap_herb_band", "RAP_NODATA"), envir = environment(rap_herb_band)), args = function(nw) list(rwa)), use.names = FALSE))
   vN <- values(project(herb, P, method = "average"), mat = FALSE)
   tnpp <- tg$NPP[match(paste(sname, cname), paste(tg$StratumId, tg$StateClassId))]
   gmult <- rep(1, ncell(P)); use <- isGS & !is.na(vN) & !is.na(tnpp) & tnpp > 0
@@ -334,6 +341,7 @@ if (gs_on) {
   fg <- "Net Growth Non Forest: Total"; if (!fg %in% stsim_list("FlowGroup")$Name) fail("Grass and Shrub Productivity: flow group '%s' not found", fg)
   put_multiplier("Grass and Shrub Productivity", fg, write_raster(setValues(rast(P), ifelse(land, gmult, NA)), "GrassShrubProductivity.tif", "FLT4S"))
 }
+tm_part("tidal marsh productivity")
 # ---- Tidal Marsh Productivity (Build Options; to-do 39 step 10, user 2026-11-08: "recalibrate and use the map for pattern") ----
 # The emergent wetland counterpart: the USGS tidal marsh NPP map (Woltz et al. 2023, 30 m, 2015; Data Sources: TidalMarshNppFolder).
 # An estuarine emergent cell's multiplier = the mean NPP of the map's estuarine (EEM) pixels in the cell / the map's mean for its
@@ -374,6 +382,7 @@ if (tm_on) {
   fg <- "Net Growth Wetland: Total"; if (!fg %in% stsim_list("FlowGroup")$Name) fail("Tidal Marsh Productivity: flow group '%s' not found", fg)
   put_multiplier("Tidal Marsh Productivity", fg, write_raster(setValues(rast(P), ifelse(land, tmult, NA)), "TidalMarshProductivity.tif", "FLT4S"))
 }
+tm_part("marsh salinity")
 # ---- Marsh salinity (2026-11-16): the methane of estuarine emergent cells by salinity zone ---------------------------------------
 # Salinity is the largest source of difference in tidal marsh methane (saline marsh about 0.01 Mg C/ha/yr as CH4, oligohaline over 1),
 # and the class's regional target (defaults/stockflow/emergent-wetland-regions.csv) is one blend for a whole coast. The model has no
@@ -436,6 +445,7 @@ if (any(isEE) && (!"Marsh Salinity" %in% stsim_list("FlowMultiplierType")$Name |
     srows <- rbind(srows, it, data.table(Iteration = length(q) + 1L, FlowGroupId = SAL_FG, FlowMultiplierTypeId = "Marsh Salinity", MultiplierFileName = maps(p0, "_central"))); say("Marsh salinity: %d uncertainty draws, a pair of maps for each of iterations 1 to %d; the cells' mean methane target runs %.3f to %.3f Mg C/ha/yr across them (%.3f at the targets)", length(q), length(q), min(tm), max(tm), mean(p0$m * base)) }
   if (!is.null(srows)) put_multiplier("Marsh Salinity", rows = srows)
 }
+tm_part("organic soil")
 # ---- Organic soil (to-do 53: the Peat stock) -------------------------------------------------------------------------------------
 # Each cell's share of organic soil: the mean over its 10 m gNATSGO map units of their percent of Histosol components (Data Source
 # HistosolFile). A cell with any share starts DOM: Peat at its gNATSGO soil above its class's soil (set below, after the soil step;
@@ -450,6 +460,7 @@ if (!is.null(hf) && length(hf) && !is.na(hf) && nzchar(hf) && file.exists(hf)) {
   for (i in seq_len(min(nrow(os), 8))) with(os[i], say("  %s: %d of %d cells at least half organic (mean share %.2f)", cls, Organic, Cells, Mean))
 } else say("Organic soil: no HistosolFile in the Data Sources (run a Data Download with it), so no cell starts with peat")
 
+tm_part("cropland productivity")
 # ---- Cropland Productivity (Build Options; to-do 39 step 6, user 2026-11-07) -------------------------------------------------
 # The agriculture counterpart: each 30 m Cropland Data Layer pixel of CDL_YEARS takes its county's NASS growth of its crop group
 # (defaults/stockflow/ag-county-crop-npp.csv: the 1985-2023 mean, yields converted with USDA Tech. Bull. 1939 coefficients;
@@ -489,13 +500,20 @@ if (cp_on) {
   r0 <- rast(cf[1]); win <- project(as.polygons(ext(P) + 1000, crs = crs(P)), crs(r0)); g30 <- crop(r0, win, snap = "out")
   # counties on the 30 m window, and each county's ecodivision (its most common one on the model grid) for the fallback
   co <- vect(cs$CountiesFile); co <- crop(project(co, crs(r0)), win); co$k <- seq_len(nrow(co))
-  ck <- rasterize(co, g30, "k"); vC <- values(project(rasterize(co, P, "k"), P, method = "near"), mat = FALSE)
+  vC <- values(project(rasterize(co, P, "k"), P, method = "near"), mat = FALSE)
   ce <- data.table(k = vC, e = sname)[!is.na(k) & !is.na(e), .N, by = .(k, e)][order(-N)][, .SD[1], by = k]
   # every (county, CDL code) pair's growth (src/cropland.R), then each year's pixels averaged onto the model grid
   lk <- tryCatch(cdl_lookup(co$GEOID, ce$e[match(co$k, ce$k)], xw, cg, eg, rg), error = function(e) fail("Cropland Productivity: %s", conditionMessage(e)))
   acc <- matrix(0, ncell(P), 3); nyr <- rep(0, ncell(P))
-  for (f in cf) { r30 <- crop(rast(f), win, snap = "out")
-    vm <- values(project(c(cdl_npp(r30, ck, lk, "NPP"), cdl_npp(r30, ck, lk, "AG"), cdl_npp(r30, ck, lk, "Harvest")), P, method = "average"))
+  # a year a worker (2026-12-08: three seconds a year one after another, 34 of the stage's 160 in a Kitsap test Build); the years are
+  # added here in their order, as before
+  cdl_year <- function(f, a) { win <- terra::unwrap(a$win); r30 <- terra::crop(terra::rast(f), win, snap = "out")
+    ck <- terra::rasterize(terra::unwrap(a$co), terra::crop(terra::rast(a$first), win, snap = "out"), "k")
+    terra::values(terra::project(cdl_npp(r30, ck, a$lk, c("NPP", "AG", "Harvest")), lattice_from(a$P), method = "average")) }
+  cya <- list(win = wrap(win), co = wrap(co), first = cf[1], lk = lk, P = lattice_spec(P))
+  for (vm in par_lapply_mem(cf, function(f, a) tryCatch(cdl_year(f, a), error = function(e) stop(sprintf("Cropland Data Layer %s: %s", basename(f), conditionMessage(e)), call. = FALSE)), "Cropland Data Layer years",
+                            init = function(cl, nw) { parallel::clusterExport(cl, c("cdl_year", "cdl_npp", "lattice_from"), envir = environment(cdl_npp)); parallel::clusterCall(cl, function() { library(terra); library(data.table); NULL }) },
+                            args = function(nw) list(cya))) {
     ok <- !is.na(vm[, 1]); acc[ok, ] <- acc[ok, ] + vm[ok, ]; nyr <- nyr + ok }
   vN <- ifelse(nyr > 0, acc[, 1] / nyr, NA); vR <- ifelse(nyr > 0 & acc[, 2] > 0, acc[, 3] / acc[, 2], NA)
   tnpp <- cn$NPP[match(paste(sname, cname), paste(cn$StratumId, cn$StateClassId))]
@@ -592,6 +610,7 @@ if (cp_on) {
   } else say("Crop mix: no California county in the study area (or no annual NLCD table); no Crop Mix multiplier")
 }
 progressBar()
+tm_part("soil")
 # ---- soil: gNATSGO where the class's belowground slow is 0 -----------------------------------------------------------------
 pre_soil8 <- out   # the pools before the soil steps (FIA draws in the run, below)
 So <- crop(rast(src$SoilCarbonFile), project(as.polygons(ext(P) + 3000, crs = crs(P)), crs(rast(src$SoilCarbonFile))))
@@ -616,6 +635,7 @@ if (any(hp)) {
 } else say("Peat: no cell starts with peat (no Histosol components, or no gNATSGO soil above the class's)")
 out[!land, ] <- NA
 progressBar()
+tm_part("carbon capacity")
 # ---- Carbon carrying capacity (src/capacity.R; user 2026-11-18) ---------------------------------------------------------------
 # What each cell would hold in live biomass, dead wood and litter under its potential natural vegetation and natural fire regime, as a
 # yardstick for the runs (Run Figures, Compare Runs). Forest: the natural-regime mean of its type's stock curve (stage 4) at its return
@@ -654,6 +674,7 @@ if (!all(CAPACITY_GROUPS %in% stsim_list("StockGroup")$Name)) say("Carbon capaci
                                     StartStockFileName = wr(cb$start, "CarbonCapacityStartStock.tif"), LiveFileName = wr(cb$live, "CarbonCapacityLive.tif"), ForestShareFileName = wr(cb$forest_share, "CarbonCapacityForestShare.tif")),
                   type = cb$type, summary = cb$summary)
 }
+tm_part("checks and outputs")
 # ---- checks, summary, outputs -----------------------------------------------------------------------------------------
 check(STAGE, "every land cell has every pool, none negative", !anyNA(out[land, ]) && all(out[land, ] >= 0), sprintf("%d NA, %d negative", sum(is.na(out[land, ])), sum(out[land, ] < 0, na.rm = TRUE)))
 soil_j <- which(st$StockTypeId %in% c("DOM: Belowground Slow", "Deep Soil", "DOM: Peat"))   # soil = BG Slow + Deep Soil + Peat
@@ -667,6 +688,7 @@ say("Initial carbon: %.2f Pg C (live %.2f, dead organic matter %.2f, soil %.2f);
     tot, sum(d$live) * cell_ha / 1e9, sum(d$dom) * cell_ha / 1e9, sum(d$soil) * cell_ha / 1e9,
     mean(d[!is.na(S) & S >= 100 & S <= 999, live]), mean(d[!is.na(S) & S >= 100 & S <= 999, dom]), mean(d[!is.na(S) & S >= 100 & S <= 999, soil]))
 files <- vapply(seq_len(nrow(st)), function(j) write_raster(setValues(rast(P), out[, j]), sprintf("%s.tif", gsub("[^A-Za-z0-9]+", "-", st$StockTypeId[j])), "FLT4S"), "")
+tm_part("draws in the run")
 # ---- FIA draws in the run (Growth Curve Options; uncertainty plan, work package 4) ---------------------------------------------
 # Iteration k of a run starts from the stocks of draw k: the forest cells' pools from that draw's spin-up (stage 4, FIA Draws: Initial
 # Stock Curves) in place of the Build's own, scaled by the same site productivity and stocking multipliers, then the same soil and peat

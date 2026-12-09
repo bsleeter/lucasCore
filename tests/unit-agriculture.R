@@ -68,6 +68,15 @@ expect("crop tables carry aboveground growth and harvest, harvest <= aboveground
 source(file.path(pkg, "src", "cropland.R")); lk <- cdl_lookup(c("06095", "41051"), c("Mediterranean", "Marine"), xw, cg, eg, rg)$tab
 expect("cdl_lookup: Solano almonds take the county reports, Oregon almonds are left out; fallow is 0",
        isTRUE(lk[k == 1 & code == 75, NPP] > 0) && is.na(lk[k == 2 & code == 75, NPP]) && all(lk[code == 61, c(NPP, AG, Harvest)] == 0))
+# cdl_npp finds each pixel's row once (2026-12-08): the pixel values of the two classify() calls a layer it replaced
+expect("cdl_npp: the pixel values of the classify it replaced, one layer or three", { lkl <- cdl_lookup(c("06095", "41051"), c("Mediterranean", "Marine"), xw, cg, eg, rg)
+  set.seed(8); g <- terra::rast(nrows = 40, ncols = 50, xmin = 0, xmax = 1500, ymin = 0, ymax = 1200, crs = "EPSG:5070")
+  r <- terra::setValues(g, sample(c(0, 1, 5, 24, 36, 61, 75, 111, 141, 176, 225, 250, NA), 2000, TRUE)); ckr <- terra::setValues(g, sample(c(1, 2, NA), 2000, TRUE, c(0.45, 0.45, 0.1)))
+  was <- function(what) { r1 <- terra::classify(r, cbind(setdiff(0:255, lkl$codes), NA)); v <- lkl$tab[[what]]; ok <- !is.na(v)
+    terra::values(terra::classify(ckr * 1000 + r1, cbind(lkl$tab$k[ok] * 1000 + lkl$tab$code[ok], v[ok]), others = NA), mat = FALSE) }
+  eq <- function(a, b) identical(is.na(a), is.na(b)) && identical(a[!is.na(a)], b[!is.na(b)])
+  three <- terra::values(cdl_npp(r, ckr, lkl, c("NPP", "AG", "Harvest"))); one <- terra::values(cdl_npp(r, ckr, lkl), mat = FALSE)
+  sum(!is.na(one)) > 300 && sum(is.na(one)) > 300 && eq(one, was("NPP")) && eq(three[, 1], was("NPP")) && eq(three[, 2], was("AG")) && eq(three[, 3], was("Harvest")) })
 expect("CDL codes are unique and fallow is a group", !anyDuplicated(xw$Code) && "Fallow" %in% xw$Group)
 expect("county GEOIDs keep their leading zeros", all(nchar(cg$GEOID) == 5))
 px <- paste(readLines(file.path(pkg, "package.xml")), collapse = "\n")

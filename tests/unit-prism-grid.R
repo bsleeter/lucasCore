@@ -48,7 +48,7 @@ col <- 'name="PrismGrid"[^>]*isOptional="True"[^>]*formula1="1:800 m\\|2:4 km"[^
 expect("package.xml: PRISM Grid on Climate Options and on the Data Download options, optional, default 800 m", lengths(regmatches(px, gregexpr(col, px))) == 2)
 sheet <- function(tr) { m <- regmatches(px, regexpr(sprintf('(?s)<transformer name="%s".*?</transformer>', tr), px, perl = TRUE)); grepl('<dataSheet name="ClimateOptions" type="Input"/>', m, fixed = TRUE) }
 expect("stages 2, 3 and 7 take Climate Options as an input", sheet("GrowthCurves") && sheet("CarbonFlows") && sheet("ClimateMultipliers"))
-pick <- 'prism_pick(src$PrismFolder, prism_choice(read_ds("ClimateOptions")$PrismGrid))'
+pick <- 'prism_pick(src$PrismFolder, prism_choice(read_ds("ClimateOptions", cols = "PrismGrid")$PrismGrid))'
 expect("stages 2, 3 and 7 read the grid chosen", all(vapply(c("src/2-growth-curves.R", "src/3-carbon-flows.R", "src/7-climate-multipliers.R"), function(f) grepl(pick, rs(f), fixed = TRUE) && grepl('pkg_file("src", "prism.R")', rs(f), fixed = TRUE), TRUE)))
 expect("stage 7 names no grid of its own", !grepl("us_25m|us25m|us_30s|us30s", gsub("#[^\n]*", "", rs("src/7-climate-multipliers.R"))))
 expect("both pages offer the choice with the same values and default", all(vapply(c("ui/ClimateOptionsView.cs", "ui/DataDownloadView.cs"), function(f) { u <- rs(f)

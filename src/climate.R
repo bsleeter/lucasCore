@@ -195,22 +195,26 @@ climate_emitter <- function(fm, P, prm) {
   # RAP_SEASONS), Sn their 1991-2020 normals, Pn the water-year normal, Pl last water year's rain
   e$emit <- function(y, Ty, Py, Pl, Tn, Pn, nrm, climate, wy = NULL) {
     tr <- NULL   # the tree-ring terms, made once a year for every forest flow group
+    # a field put on the model grid once a year (2026-12-08): the temperature anomaly is the same field for the tree-ring term, RAP fit
+    # and every Q10 group that has a map, and two groups with the same Q10 or the same model ask for the same field. Each was
+    # filled, reprojected and masked again for every group: stage 7 of a Kitsap test Build spent 50 of its 160 seconds there
+    memo <- list(); tg <- function(key, x, fill = 1) { if (is.null(memo[[key]])) memo[[key]] <<- to_grid(x, fill); memo[[key]] }
     for (j in seq_len(nrow(fm))) { g <- fm$FlowGroupId[j]; md <- fm$Model[j]
       r <- if (md == "Tree ring") { cf <- prm$coef[[md]]
-        if (is.null(tr)) tr <- list(pr = to_grid(Py / Pn), pl = to_grid(Pl / Pn), ta = to_grid(Ty - Tn, fill = 0))
+        if (is.null(tr)) tr <- list(pr = to_grid(Py / Pn), pl = to_grid(Pl / Pn), ta = tg("dT", Ty - Tn, fill = 0))
         max(1 + cf$bp * (tr$pr - 1) + cf$bl * (tr$pl - 1) + cf$bt * tr$ta, 0)
       } else if (md == "RAP fit") { cf <- prm$coef[[md]]
         if (is.null(wy)) stop("RAP fit needs water-year precipitation (emit(wy = ...))")
         ar <- max(min(to_grid(log(wy$Pn / 500), fill = 0), cf$amax), cf$amin)
         s <- lapply(names(RAP_SEASONS), function(k) to_grid((wy$S[[k]] - wy$Sn[[k]]) / wy$Pn, fill = 0)); names(s) <- names(RAP_SEASONS)
-        pl <- to_grid(wy$Pl / wy$Pn - 1, fill = 0); ta <- to_grid(Ty - Tn, fill = 0); rp <- list(ar = ar, s = s, pl = pl, ta = ta)   # (rp: kept for the draws)
+        pl <- to_grid(wy$Pl / wy$Pn - 1, fill = 0); ta <- tg("dT", Ty - Tn, fill = 0); rp <- list(ar = ar, s = s, pl = pl, ta = ta)   # (rp: kept for the draws)
         max(1 + (cf$ond + cf$ond_a * ar) * s$ond + (cf$jfm + cf$jfm_a * ar) * s$jfm + (cf$amj + cf$amj_a * ar) * s$amj + cf$jas * s$jas +
               (cf$bl + cf$bl_a * ar) * pl + cf$bt * ta, 0)
-      } else if (md == "Miami NPP") { forest <- fm$Role[j] %in% c("ForestGrowth", "WetlandGrowth"); to_grid(miami(Ty, Py, forest) / nrm[[if (forest) "forest" else "nonforest"]])   # marsh: the smaller of the temperature and precipitation terms, as forest
-      } else if (md == "Temperature") { to_grid(miami_t(Ty) / miami_t(Tn))
-      } else if (md == "Temperature and Miami NPP") { rm <- to_grid(miami(Ty, Py, TRUE) / nrm$forest)
-        if (is.null(prm$tidal)) rm else { rt <- to_grid(miami_t(Ty) / miami_t(Tn)); x <- ifel(prm$tidal == 1, rt, rm); attr(x, "unfilled") <- max(attr(rm, "unfilled"), attr(rt, "unfilled")); x }
-      } else { q <- prm$q10[[g]]; if (inherits(q, "SpatRaster")) q^(to_grid(Ty - Tn, fill = 0) / 10) else to_grid(q^((Ty - Tn) / 10)) }   # Q10 by ecodivision: a raster
+      } else if (md == "Miami NPP") { forest <- fm$Role[j] %in% c("ForestGrowth", "WetlandGrowth"); tg(if (forest) "miami forest" else "miami nonforest", miami(Ty, Py, forest) / nrm[[if (forest) "forest" else "nonforest"]])   # marsh: the smaller of the temperature and precipitation terms, as forest
+      } else if (md == "Temperature") { tg("miami t", miami_t(Ty) / miami_t(Tn))
+      } else if (md == "Temperature and Miami NPP") { rm <- tg("miami forest", miami(Ty, Py, TRUE) / nrm$forest)
+        if (is.null(prm$tidal)) rm else { rt <- tg("miami t", miami_t(Ty) / miami_t(Tn)); x <- ifel(prm$tidal == 1, rt, rm); attr(x, "unfilled") <- max(attr(rm, "unfilled"), attr(rt, "unfilled")); x }
+      } else { q <- prm$q10[[g]]; if (inherits(q, "SpatRaster")) q^(tg("dT", Ty - Tn, fill = 0) / 10) else tg(paste("q10", paste(sprintf("%.17g", q), collapse = " ")), q^((Ty - Tn) / 10)) }   # Q10 by ecodivision: a raster
       if (!is.null(attr(r, "unfilled"))) e$unfilled <- max(e$unfilled, attr(r, "unfilled"))
       r <- round(r, 3)
       f <- write_raster(r, sprintf("%s_%d.tif", gsub("[^A-Za-z0-9]+", "-", g), y), "FLT4S")

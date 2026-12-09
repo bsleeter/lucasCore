@@ -37,7 +37,11 @@ cdl_lookup <- function(geoid, eco, xw, cg, eg, rg = NULL) {
   list(tab = tab, codes = codes) }
 
 # r: one CDL year cropped to the window; ck: county index (position in geoid) on the same 30 m grid; lk: cdl_lookup()'s list
+# what: one or more of them, a layer each. A pixel's row of the table is found once, by its county and code, for every layer asked
+# (2026-12-08; until then each layer was two terra::classify() calls over a table of every county x code pair, 14 s of stage 8 in a
+# Kitsap test Build). A code outside the table, a pixel outside the counties and a pair without a value are NA, as before
 cdl_npp <- function(r, ck, lk, what = "NPP") {
-  r <- terra::classify(r, cbind(setdiff(0:255, lk$codes), NA))
-  v <- lk$tab[[what]]; ok <- !is.na(v)
-  terra::classify(ck * 1000 + r, cbind(lk$tab$k[ok] * 1000 + lk$tab$code[ok], v[ok]), others = NA) }
+  nk <- max(lk$tab$k, 0L); code <- terra::values(r, mat = FALSE); code[code < 0 | code > 255] <- NA
+  i <- code * nk + terra::values(ck, mat = FALSE)   # the pair's place in a table of 256 codes x nk counties (code 0 first)
+  out <- terra::rast(ck, nlyrs = length(what)); names(out) <- what
+  terra::setValues(out, vapply(what, function(w) { lut <- rep(NA_real_, 256 * nk); lut[lk$tab$code * nk + lk$tab$k] <- lk$tab[[w]]; lut[i] }, numeric(length(i)))) }

@@ -1985,6 +1985,7 @@
 		<dataSheet name="CarbonCurve" type="Input"/>
 		<dataSheet name="OutputDecayCalibration" type="Input"/>
 		<dataSheet name="stsim_FlowMultiplier" type="Input"/>
+		<dataSheet name="stsim_FlowPathway" type="Input"/>
 		<dataSheet name="DrawCarbonCurve" type="Input"/>
 		<dataSheet name="GrowthOptions" type="Input"/>
 		<dataSheet name="InitialStockCurve" type="Output"/>

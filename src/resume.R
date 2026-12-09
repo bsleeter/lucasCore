@@ -121,6 +121,16 @@ rs_path_sig <- function(p) { if (is.na(p) || !file.exists(p)) return("missing")
   f <- if (dir.exists(p)) list.files(p, recursive = TRUE, full.names = TRUE) else {   # a file with its companions (.shp: .dbf, .shx, ...)
     stem <- sub("[.][^.]*$", "", basename(p)); a <- list.files(dirname(p), full.names = TRUE); a[startsWith(basename(a), paste0(stem, ".")) | a == p] }
   i <- file.info(f); digest::digest(paste(basename(f), i$size, as.numeric(i$mtime))[order(f)], algo = "md5") }
+# A folder whose files the stage was given by name (src/prism.R: src_note) is signed by those files alone, each by its path in the
+# folder, size and date: the record lists them (files), and a later Build looks at the same ones. Any other source is signed whole,
+# as is every source of a record written before 8 December 2026 (no files in it), so such a record still holds.
+rs_slash <- function(p) sub("/+$", "", gsub("\\", "/", p, fixed = TRUE))
+rs_used_in <- function(p) { if (is.na(p) || !dir.exists(p) || !exists(".src_files")) return(character()); f <- rs_slash(ls(.src_files, all.names = TRUE)); root <- paste0(rs_slash(p), "/")
+  sort(unique(substring(f, nchar(root) + 1)[startsWith(tolower(f), tolower(root))])) }
+rs_files_sig <- function(p, rel) { i <- file.info(file.path(p, rel)); digest::digest(paste(rel, i$size, as.numeric(i$mtime)), algo = "md5") }
+rs_source <- function(column, path) { rel <- rs_used_in(path)
+  if (length(rel)) list(column = column, path = path, files = rel, sig = rs_files_sig(path, rel)) else list(column = column, path = path, sig = rs_path_sig(path)) }
+rs_source_sig <- function(s) if (length(s$files)) rs_files_sig(s$path, s$files) else rs_path_sig(s$path)
 rs_rel <- function(p) { root <- paste0(normalizePath(env$PackageDirectory, winslash = "/", mustWork = FALSE), "/"); p <- normalizePath(p, winslash = "/", mustWork = FALSE)
   ifelse(startsWith(tolower(p), tolower(root)), substring(p, nchar(root) + 1), NA_character_) }
 rs_code_sig <- function(rel) vapply(rel, function(r) { p <- file.path(env$PackageDirectory, r)
@@ -152,7 +162,7 @@ rs_changed <- function(rec) {
     if (is.null(d)) d <- tryCatch(as.data.frame(rs_datasheet(prj, ds("DataSource"), lookupsAsFactors = FALSE, optional = TRUE)), error = function(e) NULL)
     if (is.null(d)) return("Data Sources could not be read")
     for (k in names(rec$set)) if (!identical(rs_set_value(d, k), rec$set[[k]])) return(sprintf("Data Sources > %s changed", k)) }
-  for (s in rec$sources) if (!identical(rs_path_sig(s$path), s$sig)) return(sprintf("the data source %s changed (%s)", s$column, s$path))
+  for (s in rec$sources) if (!identical(rs_source_sig(s), s$sig)) return(sprintf("the data source %s changed (%s)", s$column, s$path))
   # the file answers for a sheet when the record holds its rows as the file had them and the names behind the ids are the same
   fast <- !is.null(rec$defs) && identical(rec$defs, tryCatch(rs_defs(), error = function(e) NULL)); .rs$nfast <- 0L; .rs$nslow <- 0L
   for (r in rec$reads) {
@@ -195,8 +205,8 @@ rs_find_files <- function(rec, id) { seen <- list(); out <- list()
   list(files = out) }
 
 # write a record's sheets into this result and log its lines; NULL when done, else why not
-rs_replay <- function(rec, id) {
-  ff <- rs_find_files(rec, id); if (!is.null(ff$missing)) return(sprintf("its file %s is no longer there", ff$missing))
+rs_replay <- function(rec, id) { tr <- Sys.time(); on.exit(.tm$copy <- .tm$copy + tm_secs(tr))   # (the copy is not part of the looking: stage_begin)
+  ff <-rs_find_files(rec, id); if (!is.null(ff$missing)) return(sprintf("its file %s is no longer there", ff$missing))
   W <- rec$writes
   for (f in ff$files) { d <- file.path(TD(), "reuse", f$write); dir.create(d, recursive = TRUE, showWarnings = FALSE); to <- file.path(d, f$base)
     if (!file.exists(to) && !file.copy(f$from, to, copy.date = TRUE)) return(sprintf("its file %s could not be copied", f$base))
@@ -205,8 +215,8 @@ rs_replay <- function(rec, id) {
     STAGE, id, if (is.null(rec$ran)) "" else sprintf(" on %s", rec$ran), length(W), if (length(W) == 1) "" else "s"))
   for (l in rec$log) rsyncrosim::updateRunLog(l)
   .rs$replaying <- TRUE
-  for (w in W) do.call(rsyncrosim::saveDatasheet, c(list(scn, w$data, w$name), w$args))
-  m <- as.numeric(difftime(Sys.time(), .rs$t0, units = "mins")); rs_write_record(rec, sprintf("Reused from result %d", id), m)
+  for (w in W) { t <- Sys.time(); do.call(rsyncrosim::saveDatasheet, c(list(scn, w$data, w$name), w$args)); tm_call("save", list(scn, w$name), t) }
+  m <-as.numeric(difftime(Sys.time(), .rs$t0, units = "mins")); rs_write_record(rec, sprintf("Reused from result %d", id), m)
   rsyncrosim::updateRunLog(sprintf("%s: copied in %.1f min (%.1f of them checking that nothing changed: %d tables read from the library file, %d through SyncroSim)",
                                    STAGE, m, .rs$tcheck, .rs$nfast, .rs$nslow))
   NULL }
@@ -259,17 +269,19 @@ stage_begin <- function() {
   done <- tryCatch(rs_reuse(), error = function(e) {
     if (isTRUE(.rs$replaying)) fail("%s: copying the stage from an earlier result stopped part way (%s). Tick Build Options > Rebuild every stage and run again", STAGE, conditionMessage(e))
     rsyncrosim::updateRunLog(sprintf("%s runs: no earlier result could be looked at (%s)", STAGE, conditionMessage(e))); FALSE })
-  if (isTRUE(done)) quit(save = "no", status = 0)
+  .tm$look <- max(0, tm_secs(.rs$t0) - .tm$copy)
+  if (isTRUE(done)) { tm_report(); quit(save = "no", status = 0) }
   .rs$reads <- list(); .rs$defaults <- list(); .rs$set <- list(); .rs$keep <- list(); .rs$writes <- list(); .rs$written <- character(); .rs$log <- character(); .rs$ok <- TRUE; .rs$on <- TRUE; invisible() }
 
-stage_done <- function() { if (!isTRUE(.rs$on)) return(invisible()); .rs$on <- FALSE
+stage_done <- function() { on.exit(tm_report()); if (!isTRUE(.rs$on)) return(invisible()); .rs$on <- FALSE
   if (!.rs$ok) { rsyncrosim::updateRunLog(sprintf("%s: no record for a later Build to reuse (%s)", STAGE, .rs$why)); return(invisible()) }
   tryCatch({
-    rel <- rs_rel(unique(c(rs_script(), file.path(env$PackageDirectory, "src", c("shared.R", "resume.R", "datahome.R")), .rs$files))); rel <- sort(unique(rel[!is.na(rel)]))
-    rec <- list(version = RS_VERSION, stage = STAGE, ran = format(Sys.time(), "%d %b %Y"), result = rs_me(), defaults = unname(.rs$defaults), defs = tryCatch(rs_defs(), error = function(e) NULL),
-                files = as.list(rs_code_sig(rel)),
-                sources = lapply(.home_cov$read, function(x) list(column = x$DataSource, path = x$Path, sig = rs_path_sig(x$Path))),
+    rel <- rs_rel(unique(c(rs_script(), file.path(env$PackageDirectory, "src", c("shared.R", "resume.R", "datahome.R", "sheet-read.R")), .rs$files))); rel <- sort(unique(rel[!is.na(rel)]))
+    tk <- function(what, x) { t <- Sys.time(); force(x); .tm$close[[what]] <- tm_secs(t); x }   # the parts of closing the record, each timed for the "time:" lines
+    rec <- list(version = RS_VERSION, stage = STAGE, ran = format(Sys.time(), "%d %b %Y"), result = rs_me(), defaults = unname(.rs$defaults), defs = tk("definitions", tryCatch(rs_defs(), error = function(e) NULL)),
+                files = tk("package files", as.list(rs_code_sig(rel))),
+                sources = tk("data sources", lapply(.home_cov$read, function(x) rs_source(x$DataSource, x$Path))),
                 set = .rs$set, reads = unname(.rs$reads), writes = .rs$writes, kept = .rs$keep, log = .rs$log)
-    rs_write_record(rec, "Ran", as.numeric(difftime(Sys.time(), .rs$t0, units = "mins"))) },
+    tk("writing it", rs_write_record(rec, "Ran", as.numeric(difftime(Sys.time(), .rs$t0, units = "mins")))) },
     error = function(e) rsyncrosim::updateRunLog(sprintf("%s: no record for a later Build to reuse (%s)", STAGE, conditionMessage(e))))
   invisible() }

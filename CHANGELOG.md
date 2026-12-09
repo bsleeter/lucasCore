@@ -213,6 +213,31 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
 
 ### Changed
 
+- **Build stages spend far less time reading.** A read through SyncroSim starts its console, several seconds a sheet whatever
+  its size, and reads were about half of a Build's time. A stage now reads a sheet once and keeps it for the rest of the stage,
+  and its ordinary reads come straight from the library file, giving the rows SyncroSim's export gives (same names for lookups,
+  same row order, same digits); any other read goes through SyncroSim as before. The nine stages of a Kitsap test Build, each run
+  alone, went from 42 minutes to 25, and every stage wrote the same tables. The environment variable `LUCAS_DIRECT_READS=0` turns
+  the direct reads off, and `=check` reads both ways and logs a sheet that differs. `src/sheet-read.R`,
+  `tests/unit-sheet-read.R`, `tests/unit-stage-time.R`.
+- **Each Build stage logs where its time went.** Lines starting "time:" at the end of a stage give the seconds in R, in opening
+  the SyncroSim session, in looking for an earlier result to copy, in sheet reads and saves, to each progress step, and in closing
+  the stage's record, with the sheets that took longest.
+- **A stage's record signs only the PRISM files the stage read**, not every file of the PRISM folder. Listing a home's 27,000
+  PRISM files with their sizes and dates could take a stage four minutes, at its start and again at its end. PRISM files a stage
+  does not read (another year, the other grid) no longer run it again. Records written before this still hold; they are checked
+  the old way. `tests/unit-resume.R`.
+- **Stages 5, 7 and 8 do the same raster work in less time**, with the same maps and tables. Stage 5's parallel workers were
+  slow to set up (each sent a settings object back, and was sent the empty model grid as 132 MB): 146 of the stage's 253 seconds
+  in a Kitsap test Build. Stage 7 puts a climate field on the model grid once a year, not once for every flow group that uses it.
+  Stage 8 reads the RAP years by bands of rows on parallel workers (`src/rap-herb.R`) and the Cropland Data Layer years a worker
+  each. With the reads above, the nine stages run alone went from 42 minutes to about 17. `tests/unit-rap-herb.R`,
+  `tests/unit-agriculture.R`.
+- **Saves no longer start the SyncroSim console once a stage has run.** The column lists SyncroSim gives for a sheet are kept in
+  a file beside R's temporary folder, for the package version and SyncroSim in use, and the next stage reads them from there.
+- **More in the "time:" lines**: how long each parallel step took to start its workers, set them up and run; how many times
+  the SyncroSim console was started and for what; and, in stage 8, the seconds in each part. The environment variable
+  `LUCAS_PROFILE=<folder>` writes an R profile of each stage there.
 - **Seven package defaults of a Build have changed.** Forest in the start year is Annual NLCD and tree canopy cover (was Annual
   NLCD alone); land cover resampling is area-matched (was the most common class); the forest type map is TreeMap (was LANDFIRE
   EVT); the stand age map is TreeMap (was NASA CMS 1990); stand age is matched to FIA plots (was not); site productivity is the
@@ -250,6 +275,8 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
 
 ### Fixed
 
+- **Stage 4 can run on its own.** Its inputs did not list the flow pathways stage 3 writes, so a scenario that ran stage 4 alone on
+  top of a Build result stopped with "no transition-triggered flow pathways".
 - **Wetland Methane's uncertainty draws wrote no factors in a library with a Barren class.** In Carbon Flows the step that
   writes the barren cells' litter decay reused the name of the emergent wetland methane budgets, so the uncertainty draws
   that follow found no region for any class and wrote no methane or CO2 factors for the palustrine emergent and forested

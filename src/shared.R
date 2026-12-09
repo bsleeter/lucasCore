@@ -20,21 +20,136 @@ ds  <- function(name) paste0(PKG, "_", name)
 # datasheet reads retry: the console occasionally fails a read with "Object reference not set to an instance of an object"
 # (rs_datasheet is the read itself; datasheet() also notes it for the Build's reuse of stages, src/resume.R)
 .rs <- new.env(); .rs$on <- FALSE; .rs$ok <- TRUE; .rs$files <- character(); .rs$md5 <- new.env(); .rs$written <- character()
+# ---- where a stage's time goes (branch build-speed, 2026-12-08) -----------------------------------------------------------------
+# Every stage logs one "time:" entry at its end (tm_report): the seconds R took to start and load its packages, to open the SyncroSim
+# session, to look for an earlier result to copy, in sheet reads and saves through rsyncrosim (each starts the SyncroSim console,
+# seconds a call whatever the sheet's size), in keeping the record for a later Build, and between the stage's progress steps. A read
+# counts as a repeat when the stage had read that sheet of that object before. The lines are not part of the stage's record, so a
+# copied stage logs its own time, not the time of the run it was copied from.
+.tm <- new.env(); .tm$t0 <- Sys.time(); .tm$start <- proc.time()[["elapsed"]]; .tm$calls <- list(); .tm$steps <- numeric(); .tm$note <- 0; .tm$look <- 0; .tm$copy <- 0; .tm$session <- 0; .tm$done <- FALSE; .tm$kept <- new.env(); .tm$hits <- 0L
+tm_secs <- function(t) as.numeric(difftime(Sys.time(), t, units = "secs"))
+# For the developer: with the environment variable LUCAS_PROFILE set to a folder, a stage writes R's sampling profile of itself there
+# (<script>-<process id>.out, read with summaryRprof()), to see where the stage's own time goes
+if (nzchar(Sys.getenv("LUCAS_PROFILE"))) tryCatch({ options(keep.source = TRUE); dir.create(Sys.getenv("LUCAS_PROFILE"), showWarnings = FALSE, recursive = TRUE)
+  Rprof(file.path(Sys.getenv("LUCAS_PROFILE"), sprintf("%s-%d.out", sub("[.]R$", "", basename(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1]))), Sys.getpid())), interval = 0.05, line.profiling = TRUE)
+  .tm$prof <- TRUE }, error = function(e) NULL)
+tm_call <- function(kind, a, t) { s <- tm_secs(t)
+  cl <- tryCatch(rs_call(a), error = function(e) list()); nm <- cl$name; nm <- if (is.character(nm) && length(nm) == 1 && !is.na(nm)) nm else "(several sheets)"
+  sc <- tryCatch(rs_scope(cl$ssimObject), error = function(e) NA_character_); if (length(sc) != 1 || is.na(sc)) sc <- "?"
+  .tm$calls[[length(.tm$calls) + 1]] <- list(kind = kind, name = nm, scope = sc, secs = s); invisible() }
+tm_lines <- function(stage, calls, steps, start, session, look, note, total, hits = 0L) {
+  cl <- if (length(calls)) data.table::rbindlist(calls) else data.table::data.table(kind = character(), name = character(), scope = character(), secs = numeric())
+  rd <- cl[kind == "read"]; sv <- cl[kind == "save"]; rp <- duplicated(rd[, .(scope, name)])
+  out <- sprintf("%s time: %.0f s in R (start and packages %.0f, SyncroSim session %.0f, looking for an earlier result %.0f); %d sheet reads %.0f s, %d of them repeats %.0f s; %d more reads answered from a sheet already read; %d saves %.0f s; record keeping %.0f s",
+                 stage, total, start, session, look, nrow(rd), sum(rd$secs), sum(rp), sum(rd$secs[rp]), hits, nrow(sv), sum(sv$secs), note)
+  if (length(steps)) out <- c(out, sprintf("%s time: seconds to each progress step %s", stage, paste(sprintf("%.0f", steps), collapse = ", ")))
+  if (nrow(cl)) { top <- cl[, .(n = .N, secs = sum(secs)), by = .(kind, name)][order(-secs)][seq_len(min(.N, 8))]
+    out <- c(out, sprintf("%s time: most seconds in %s", stage, paste(sprintf("%s %s %.0f s (%d)", top$kind, sub("^(stsim|lucasCore)_", "", top$name), top$secs, top$n), collapse = "; "))) }
+  out }
+tm_report <- function() { if (isTRUE(.tm$done)) return(invisible()); .tm$done <- TRUE; if (isTRUE(.tm$prof)) Rprof(NULL)
+  tryCatch({ st <- if (exists("STAGE")) STAGE else "stage"
+    tm_part(); for (l in c(tm_parts_line(st, .tm$parts), tm_lines(st, .tm$calls, .tm$steps, .tm$start, .tm$session, .tm$look, .tm$note, .tm$start + tm_secs(.tm$t0), .tm$hits))) rsyncrosim::updateRunLog(l)
+    if (exists("sheet_meta_save", mode = "function")) sheet_meta_save(); rs_meta_save()
+    if (length(.tm$cmds)) { cm <- do.call(rbind, .tm$cmds); cm <- cm[order(-cm[, "secs"]), , drop = FALSE]
+      rsyncrosim::updateRunLog(sprintf("%s time: the SyncroSim console was started %d times, %.0f s: %s", st, sum(cm[, "n"]), sum(cm[, "secs"]), paste(sprintf("%s %d (%.0f s)", rownames(cm), cm[, "n"], cm[, "secs"]), collapse = "; "))) }
+    rsyncrosim::updateRunLog(sprintf("%s time: %d of the sheet reads were from the library file; %d column lists answered from one already asked%s", st, .tm$direct, .tm$meta_hits,
+                                     if (length(.tm$close)) sprintf("; closing its record for a later Build: %s", paste(sprintf("%s %.0f s", names(.tm$close), unlist(.tm$close)), collapse = ", ")) else "")) },
+           error = function(e) NULL); invisible() }
+# a progress step marks the time (the stages call progressBar() between their parts)
+progressBar <- function(...) { a <- list(...); if (!length(a) || identical(a$type, "step")) .tm$steps <- c(.tm$steps, .tm$start + tm_secs(.tm$t0)); rsyncrosim::progressBar(...) }
+# a part of a stage, timed: tm_part("name") starts one and ends the one before; the log gets the seconds in each (2026-12-08)
+.tm$parts <- list(); .tm$part <- NULL
+tm_part <- function(name = NULL) { now <- proc.time()[["elapsed"]]; if (!is.null(.tm$part)) .tm$parts[[.tm$part$name]] <- sum(.tm$parts[[.tm$part$name]], now - .tm$part$t)
+  .tm$part <- if (is.null(name)) NULL else list(name = name, t = now); invisible() }
+tm_parts_line <- function(stage, parts) if (length(parts)) sprintf("%s time: seconds in each part: %s", stage, paste(sprintf("%s %.0f", names(parts), unlist(parts)), collapse = "; "))
 # cols: the columns the caller uses. It is given those columns only, and a Build stage then depends on them alone (src/resume.R):
 # a change to another column of the sheet does not run the stage again
 datasheet <- function(..., cols = NULL) { r <- rs_datasheet(...)
   if (!is.null(cols) && is.data.frame(r)) r <- r[, intersect(names(r), cols), drop = FALSE]
-  if (isTRUE(.rs$on)) tryCatch(rs_note_read(list(...), r, cols), error = function(e) rs_off(conditionMessage(e))); r }
-rs_datasheet <- function(...) { for (k in 1:3) { r <- tryCatch(rsyncrosim::datasheet(...), error = function(e) e)
-    if (!inherits(r, "error")) return(r)
+  if (isTRUE(.rs$on)) { t <- Sys.time(); tryCatch(rs_note_read(list(...), r, cols), error = function(e) rs_off(conditionMessage(e))); .tm$note <- .tm$note + tm_secs(t) }; r }
+# Read once (branch build-speed, 2026-12-08): a read through rsyncrosim starts the SyncroSim console several times, about 8 seconds
+# a sheet whatever its size (stage 3 on a Kitsap test library: 44 reads, 339 of its 737 seconds, 12 of them of a sheet it had read).
+# A sheet read once is therefore kept for the life of the stage's process, by the object it was read from, its name and the other
+# arguments of the read (cols is not one: the whole sheet is kept, and each caller is given its columns). A save of a sheet through
+# saveDatasheet() below drops what was kept of it, so a read after a write is a read again.
+rs_key <- function(a) tryCatch({ cl <- rs_call(a); nm <- cl$name; if (!is.character(nm) || length(nm) != 1 || is.na(nm)) return(NULL)
+  sc <- rs_scope(cl$ssimObject); if (length(sc) != 1 || is.na(sc)) return(NULL); ex <- cl$extra; if (length(ex) && !is.null(names(ex))) ex <- ex[order(names(ex))]
+  paste(sc, nm, digest::digest(ex, algo = "md5"), sep = "|") }, error = function(e) NULL)
+rs_forget <- function(name) { k <- ls(.tm$kept, all.names = TRUE); if (length(k) && is.character(name)) rm(list = k[vapply(strsplit(k, "|", fixed = TRUE), `[`, "", 2) %in% name], envir = .tm$kept); invisible() }
+rs_datasheet <- function(...) { a <- list(...); key <- rs_key(a)
+  if (!is.null(key) && exists(key, envir = .tm$kept, inherits = FALSE)) { .tm$hits <- .tm$hits + 1L; return(get(key, envir = .tm$kept, inherits = FALSE)) }
+  t <- Sys.time()
+  r <- rs_direct(a)   # (from the library file when it is a plain read: below)
+  if (!is.null(r)) { .tm$direct <- .tm$direct + 1L; tm_call("read", a, t); if (!is.null(key)) assign(key, r, envir = .tm$kept); return(r) }
+  for (k in 1:3) { r <- tryCatch(rsyncrosim::datasheet(...), error = function(e) e)
+    if (!inherits(r, "error")) { tm_call("read", a, t); if (!is.null(key) && is.data.frame(r)) assign(key, r, envir = .tm$kept); return(r) }
     if (k < 3) { message("datasheet read failed (", conditionMessage(r), "); retrying"); Sys.sleep(3 * k) } }
   stop(r) }
+# Read from the library file (2026-12-08, src/sheet-read.R): the plain read every stage makes - one sheet of a scenario, project or
+# library, lookupsAsFactors = FALSE, no argument but optional - is answered from the SQLite file as rsyncrosim would answer it, with
+# no start of the console. NULL (any other read, a sheet the file cannot answer for, an error) reads through rsyncrosim as before.
+# The environment variable LUCAS_DIRECT_READS=0 turns it off; =check reads both ways, gives rsyncrosim's and logs a sheet that differs.
+.tm$direct <- 0L
+rs_direct <- function(a) { mode <- Sys.getenv("LUCAS_DIRECT_READS", "1"); if (identical(mode, "0")) return(NULL)
+  r <- tryCatch({ cl <- rs_call(a); nm <- cl$name; ex <- cl$extra; obj <- cl$ssimObject
+    if (!is.character(nm) || length(nm) != 1 || is.na(nm) || is.null(names(ex)) && length(ex) || !all(names(ex) %in% c("optional", "lookupsAsFactors")) || !identical(ex$lookupsAsFactors, FALSE)) return(NULL)
+    k <- class(obj)[1]; if (!k %in% c("Scenario", "Project", "SsimLibrary")) return(NULL)
+    if (!exists("sheet_read", mode = "function")) source(file.path(env$PackageDirectory, "src", "sheet-read.R"))
+    f <- rsyncrosim::filepath(obj); ss <- rsyncrosim::session(obj); ns <- asNamespace("rsyncrosim"); cmd <- get("command", envir = ns); dfs <- get(".dataframeFromSSim", envir = ns)
+    if (is.null(.tm$meta_key)) { con <- DBI::dbConnect(RSQLite::SQLite(), f, flags = RSQLite::SQLITE_RO); pk <- tryCatch(DBI::dbGetQuery(con, "select * from core_Package"), finally = DBI::dbDisconnect(con))
+      sig <- function(p) { i <- file.info(p); paste(i$size, as.numeric(i$mtime)) }   # the packages of the library and their versions, this package's sheets, and the console
+      .tm$meta_key <- list(pk, sig(file.path(env$PackageDirectory, "package.xml")), sig(file.path(rsyncrosim::filepath(ss), "SyncroSim.Console.exe"))) }
+    meta <- sheet_meta(nm, .tm$meta_key, function(n) dfs(cmd(c("list", "columns", "csv", paste0("lib=", f), paste0("sheet=", n)), ss)), function() dfs(cmd(c("list", "datasheets", "csv", "includesys", paste0("lib=", f)), ss)))
+    sheet_read(f, nm, if (k == "Scenario") rsyncrosim::scenarioId(obj) else NA, if (k == "SsimLibrary") NA else rsyncrosim::projectId(obj), meta, optional = isTRUE(ex$optional)) },
+    error = function(e) { if (is.null(.tm$direct_err)) { .tm$direct_err <- TRUE; message("a sheet was not read from the library file (", conditionMessage(e), "); read through SyncroSim") }; NULL })
+  if (is.null(r) || !identical(mode, "check")) return(r)
+  x <- tryCatch(do.call(rsyncrosim::datasheet, a), error = function(e) NULL); if (is.data.frame(x)) { y <- x; rownames(y) <- NULL
+    if (!identical(y, r)) tryCatch(rsyncrosim::updateRunLog(sprintf("read check: %s read from the library file differs from SyncroSim's (%s)", rs_call(a)$name, paste(utils::head(as.character(all.equal(y, r)), 3), collapse = "; "))), error = function(e) NULL) }
+  NULL }
+# Column lists asked once (2026-12-08): around the one export of a read, rsyncrosim asks the SyncroSim console for the sheet's column
+# list three more times (and for the list of datasheets, per lookup column, when lookups are factors), each a start of the console.
+# Those lists are the package's structure, which does not change while a stage runs, so the answer to each such question is kept for
+# the life of the stage's process and rsyncrosim's own command() is given it back. Only "list columns" and "list datasheets" of a
+# library are kept: nothing that names a scenario or project, and no export, import or run.
+rs_meta_tokens <- function(args) if (is.list(args) && !is.null(names(args))) names(args) else sub("=.*$", "", sub("^--", "", as.character(unlist(args))))
+rs_meta_keep <- function(args) { k <- rs_meta_tokens(args); "list" %in% k && any(c("columns", "datasheets") %in% k) && !any(c("sid", "pid", "export", "import", "run") %in% k) }
+rs_meta_once <- function(args) { k <- rs_meta_tokens(args); k1 <- setdiff(k, "csv"); (identical(k1, "version") || identical(k1, "installed") || ("list" %in% k && "packages" %in% k)) && !any(c("sid", "pid", "export", "import", "run", "add", "remove", "create", "delete", "install", "uninstall") %in% k) }
+.tm$meta <- new.env(); .tm$meta_hits <- 0L; .tm$once <- list()
+# The kept answers also go to a file beside the R session's temporary folder, read by the next stage, so only the first Build after
+# a new version asks at all. The file is for the library's packages and their versions, this package's package.xml and the console
+# program; an answer is kept by the question without the library's path (the lists are the packages', not the library's).
+rs_meta_key <- function(args) digest::digest(if (is.list(args) && !is.null(names(args))) args[names(args) != "lib"] else { a <- as.character(unlist(args)); a[!grepl("^(--)?lib=", a)] }, algo = "md5")
+rs_meta_file <- function() { e <- rsyncrosim::ssimEnvironment(); sig <- function(p) { i <- file.info(p); paste(i$size, as.numeric(i$mtime)) }
+  con <- DBI::dbConnect(RSQLite::SQLite(), e$LibraryFilePath, flags = RSQLite::SQLITE_RO); pk <- tryCatch(DBI::dbGetQuery(con, "select * from core_Package"), finally = DBI::dbDisconnect(con))
+  file.path(dirname(tempdir()), sprintf("lucasCore-console-lists-%s.rds", digest::digest(list(pk, sig(file.path(e$PackageDirectory, "package.xml")), sig(file.path(e$ProgramDirectory, "SyncroSim.Console.exe"))), algo = "md5"))) }
+rs_meta_load <- function() { if (!is.null(.tm$meta_file)) return(invisible()); .tm$meta_file <- tryCatch(rs_meta_file(), error = function(e) NA_character_); .tm$meta_new <- FALSE
+  x <- if (!is.na(.tm$meta_file) && file.exists(.tm$meta_file)) tryCatch(readRDS(.tm$meta_file), error = function(e) NULL)
+  for (k in names(x)) if (is.character(x[[k]]) && !exists(k, envir = .tm$meta, inherits = FALSE)) assign(k, x[[k]], envir = .tm$meta); invisible() }
+rs_meta_save <- function() { if (!isTRUE(.tm$meta_new) || is.null(.tm$meta_file) || is.na(.tm$meta_file)) return(invisible())
+  tryCatch({ t <- paste0(.tm$meta_file, ".", Sys.getpid()); old <- if (file.exists(.tm$meta_file)) tryCatch(readRDS(.tm$meta_file), error = function(e) NULL)   # (another stage may have written since)
+    saveRDS(utils::modifyList(if (is.list(old)) old else list(), as.list(.tm$meta, all.names = TRUE)), t); if (!file.rename(t, .tm$meta_file)) unlink(t); .tm$meta_new <- FALSE }, error = function(e) NULL); invisible() }
+tryCatch(local({ ns <- asNamespace("rsyncrosim"); cmd0 <- get("command", envir = ns)
+  cmd <- function(args, session = NULL, program = "SyncroSim.Console.exe", wait = TRUE, progName = NULL) {
+    key <- if (isTRUE(wait) && identical(program, "SyncroSim.Console.exe") && isTRUE(tryCatch(rs_meta_keep(args), error = function(e) FALSE))) tryCatch({ rs_meta_load(); rs_meta_key(args) }, error = function(e) NULL)
+    if (!is.null(key) && exists(key, envir = .tm$meta, inherits = FALSE)) { .tm$meta_hits <- .tm$meta_hits + 1L; return(get(key, envir = .tm$meta, inherits = FALSE)) }
+    # SyncroSim's version and the installed packages are asked three to six times as a stage opens its session: once is kept, for
+    # this process only (a stage installs nothing)
+    once <- if (is.null(key) && isTRUE(wait) && identical(program, "SyncroSim.Console.exe") && isTRUE(tryCatch(rs_meta_once(args), error = function(e) FALSE))) digest::digest(list(args, if (!is.null(session)) tryCatch(rsyncrosim::filepath(session), error = function(e) NULL)), algo = "md5")
+    if (!is.null(once) && !is.null(.tm$once[[once]])) { .tm$meta_hits <- .tm$meta_hits + 1L; return(.tm$once[[once]]) }
+    t <- Sys.time(); out <- cmd0(args, session = session, program = program, wait = wait, progName = progName); if (!is.null(once) && is.character(out)) .tm$once[[once]] <- out
+    tryCatch({ k <- rs_meta_tokens(args); k <- paste(utils::head(k[!k %in% c("lib", "csv", "force", "sheet", "file", "sid", "pid", "includepk", "valsheets", "extfilepaths", "colswithdata", "allprops", "includesys")], 2), collapse = " ")
+      .tm$cmds[[k]] <- c(n = 1, secs = tm_secs(t)) + if (is.null(.tm$cmds[[k]])) c(n = 0, secs = 0) else .tm$cmds[[k]] }, error = function(e) NULL)   # (every start of the console, by what was asked, for the "time:" lines)
+    if (!is.null(key) && is.character(out) && length(out) > 1) { assign(key, out, envir = .tm$meta); .tm$meta_new <- TRUE }   # a header and rows: an answer, not a message
+    out }
+  unlockBinding("command", ns); assign("command", cmd, envir = ns); lockBinding("command", ns) }), error = function(e) message("column lists are not kept: ", conditionMessage(e)))
 
 # the running scenario and environment (namespaced: terra also exports project())
+.tm$t <- Sys.time()
 env <- rsyncrosim::ssimEnvironment()
 lib <- suppressWarnings(rsyncrosim::ssimLibrary())
 scn <- rsyncrosim::scenario()
 prj <- rsyncrosim::project()
+.tm$session <- tm_secs(.tm$t)
 
 # stop with a message SyncroSim shows in the run log; log a line
 fail <- function(...) stop(sprintf(...), call. = FALSE)
@@ -44,8 +159,8 @@ is_wetland_forest <- function(x) !is.na(x) & grepl("^Wetland: .+ Group$", x)   #
 # (a Build stage keeps the lines it logs and the sheets it writes: a later Build that reuses the stage repeats them, src/resume.R)
 updateRunLog <- function(...) { if (isTRUE(.rs$on)) .rs$log <- c(.rs$log, paste0(...)); rsyncrosim::updateRunLog(...) }
 saveDatasheet <- function(ssimObject, data, name = NULL, ...) {
-  w <- if (isTRUE(.rs$on)) tryCatch(rs_note_write(ssimObject, data, name, list(...)), error = function(e) { rs_off(conditionMessage(e)); NULL }) else NULL
-  r <- rsyncrosim::saveDatasheet(ssimObject, data, name, ...)
+  t <- Sys.time(); w <- if (isTRUE(.rs$on)) tryCatch(rs_note_write(ssimObject, data, name, list(...)), error = function(e) { rs_off(conditionMessage(e)); NULL }) else NULL
+  .tm$note <- .tm$note + tm_secs(t); rs_forget(name); t <- Sys.time(); r <- rsyncrosim::saveDatasheet(ssimObject, data, name, ...); tm_call("save", list(ssimObject, name), t)
   if (!is.null(w)) { .rs$writes[[length(.rs$writes) + 1]] <- w; .rs$written <- union(.rs$written, name) }; invisible(r) }
 say  <- function(...) updateRunLog(sprintf(...))
 
@@ -427,6 +542,10 @@ model_lattice <- function(ecodiv, res) {
   # the cells (999.9 m), which moves every boundary cell
   r <- terra::rast(terra::vect(ecodiv), res = res); terra::crs(r) <- MODEL_CRS; r
 }
+# the lattice for a parallel worker: what defines it, and the same raster made from that (wrap() of a raster with no values still
+# carries a value for every cell)
+lattice_spec <- function(L) list(nrows = terra::nrow(L), ncols = terra::ncol(L), ext = as.vector(terra::ext(L)), crs = terra::crs(L))
+lattice_from <- function(s) terra::rast(nrows = s$nrows, ncols = s$ncols, xmin = s$ext[["xmin"]], xmax = s$ext[["xmax"]], ymin = s$ext[["ymin"]], ymax = s$ext[["ymax"]], crs = s$crs)
 
 # write a raster to the transfer folder (its path goes into a file column) and return the path
 TD <- function() env$TransferDirectory
@@ -549,9 +668,9 @@ par_lapply_mem <- function(X, fun, label, cap = 20, init = function(cl, nw) NULL
   nw <- par_workers(length(X), cap); fg <- attr(nw, "free_gb"); nw <- as.integer(nw)
   say("%s: %d parallel workers (%s)", label, nw, if (is.na(fg)) "free memory unknown" else sprintf("%.1f GB free memory", fg))
   repeat {
-    cl <- parallel::makeCluster(nw)
-    r <- tryCatch({ init(cl, nw); do.call(parallel::parLapply, c(list(cl, X, fun), args(nw))) }, error = function(e) e, finally = parallel::stopCluster(cl))
-    if (!inherits(r, "error")) return(r)
+    t0 <- Sys.time(); cl <- parallel::makeCluster(nw); t1 <- Sys.time(); t2 <- t1
+    r <- tryCatch({ init(cl, nw); t2 <- Sys.time(); do.call(parallel::parLapply, c(list(cl, X, fun), args(nw))) }, error = function(e) e, finally = parallel::stopCluster(cl))
+    if (!inherits(r, "error")) { sc <- function(a, b) as.numeric(difftime(b, a, units = "secs")); say("%s: workers started in %.0f s, set up in %.0f s, ran in %.0f s", label, sc(t0, t1), sc(t1, t2), sc(t2, Sys.time())); return(r) }
     if (nw <= 1L || !grepl("bad_alloc|cannot allocate|out of memory|memory exhausted", conditionMessage(r), ignore.case = TRUE)) stop(r)
     nw2 <- max(1L, nw %/% 2L); say("%s: out of memory on %d workers (%s); running again on %d", label, nw, conditionMessage(r), nw2); nw <- nw2 } }
 

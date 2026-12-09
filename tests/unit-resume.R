@@ -79,6 +79,18 @@ expect("data source: the same file gives the same signature", s0 == rs_path_sig(
 writeLines("another table, longer", file.path(dirname(d1), "a.dbf")); expect("data source: a file's companion counts", s0 != rs_path_sig(d1))
 g0 <- rs_path_sig(dirname(d1)); invisible(put("src", "b.tif", "new year")); expect("data source: a file added to a folder counts", g0 != rs_path_sig(dirname(d1)))
 expect("data source: a path that is not there", rs_path_sig(file.path(tmp, "none")) == "missing" && rs_path_sig(NA_character_) == "missing")
+# a folder the stage was given files of by name (src/prism.R) is signed by those files alone
+source(file.path(pkg, "src", "prism.R")); pz <- dirname(dirname(dirname(put("prism/annual-us30s/tmean", "prism_tmean_us_30s_1990.tif", "1990")))); invisible(put("prism/annual-us30s/tmean", "prism_tmean_us_30s_1991.tif", "1991"))
+r0 <- rs_source("PrismFolder", pz); expect("data source: a folder with no file asked for by name is signed whole", is.null(r0$files) && identical(r0$sig, rs_path_sig(pz)) && identical(rs_source_sig(r0), r0$sig))
+invisible(prism_annual(pz, "800 m", "tmean", 1990)); r1 <- rs_source("PrismFolder", pz)
+expect("data source: a folder is signed by the files the stage was given", identical(r1$files, "annual-us30s/tmean/prism_tmean_us_30s_1990.tif") && identical(rs_source_sig(r1), r1$sig) && r1$sig != r0$sig)
+invisible(put("prism/annual-us30s/tmean", "prism_tmean_us_30s_1992.tif", "a new year")); writeLines("1991, written again and longer", file.path(pz, "annual-us30s", "tmean", "prism_tmean_us_30s_1991.tif"))
+expect("data source: a file added or changed that the stage did not use leaves its record holding", identical(rs_source_sig(r1), r1$sig) && !identical(rs_source_sig(r0), r0$sig))
+writeLines("1990, written again and longer", file.path(pz, "annual-us30s", "tmean", "prism_tmean_us_30s_1990.tif")); expect("data source: a change to a file the stage used counts", !identical(rs_source_sig(r1), r1$sig))
+r2 <- rs_source("PrismFolder", pz); invisible(file.remove(file.path(pz, "annual-us30s", "tmean", "prism_tmean_us_30s_1990.tif"))); expect("data source: a used file that is gone counts", !identical(rs_source_sig(r2), r2$sig))
+expect("data source: a file source is signed as before, whatever was noted", is.null(rs_source("EcodivisionFile", d1)$files) && identical(rs_source("EcodivisionFile", d1)$sig, rs_path_sig(d1)))
+expect("data source: the record and the check use the new signature", grepl("function(x) rs_source(x$DataSource, x$Path)", paste(readLines(file.path(pkg, "src", "resume.R"), warn = FALSE), collapse = "\n"), fixed = TRUE) &&
+       grepl("if (!identical(rs_source_sig(s), s$sig))", paste(readLines(file.path(pkg, "src", "resume.R"), warn = FALSE), collapse = "\n"), fixed = TRUE))
 
 # ---- the library file read directly (a made-up SQLite library) ----
 if (requireNamespace("RSQLite", quietly = TRUE)) {
