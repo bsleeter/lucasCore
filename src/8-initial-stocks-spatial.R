@@ -512,7 +512,7 @@ if (cp_on) {
     terra::values(terra::project(cdl_npp(r30, ck, a$lk, c("NPP", "AG", "Harvest")), lattice_from(a$P), method = "average")) }
   cya <- list(win = wrap(win), co = wrap(co), first = cf[1], lk = lk, P = lattice_spec(P))
   for (vm in par_lapply_mem(cf, function(f, a) tryCatch(cdl_year(f, a), error = function(e) stop(sprintf("Cropland Data Layer %s: %s", basename(f), conditionMessage(e)), call. = FALSE)), "Cropland Data Layer years",
-                            init = function(cl, nw) { parallel::clusterExport(cl, c("cdl_year", "cdl_npp", "lattice_from"), envir = environment(cdl_npp)); parallel::clusterCall(cl, function() { library(terra); library(data.table); NULL }) },
+                            init = function(cl, nw) { parallel::clusterExport(cl, c("cdl_year", "cdl_npp", "lattice_from", "clear_syncrosim_proj"), envir = environment(cdl_npp)); parallel::clusterCall(cl, function() { library(terra); library(data.table); clear_syncrosim_proj(); NULL }) },   # (PROJ as the stage has it)
                             args = function(nw) list(cya))) {
     ok <- !is.na(vm[, 1]); acc[ok, ] <- acc[ok, ] + vm[ok, ]; nyr <- nyr + ok }
   vN <- ifelse(nyr > 0, acc[, 1] / nyr, NA); vR <- ifelse(nyr > 0 & acc[, 2] > 0, acc[, 3] / acc[, 2], NA)

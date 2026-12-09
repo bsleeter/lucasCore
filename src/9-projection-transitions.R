@@ -57,6 +57,7 @@ if (build_grid && !own_tiles && build_tiles != 1L) { tiles <- 0L
   say("Spatial tiles: the Build's tiles are a grid, which is for runs with no targets; this projection uses whole Secondary units (Run Settings sets its own)") }
 say("Projection %d-%d, %d iterations; each year draws a historical year from %d-%d (seed %d)", min(pyrs), pend, nit, rs, re, seed)
 
+tm_part("the rules")
 # ---- the rules ----------------------------------------------------------------------------------------------------------
 pt <- read_ds("ProjectionTransition")
 if (!nrow(pt)) { pt <- read_default("projection", "transitions.csv"); src_rules <- "defaults/projection/transitions.csv"
@@ -78,6 +79,7 @@ bad <- pt[Method == "Target" & !StrataLevel %in% c("Primary", "Secondary", "Tert
 bad <- pt[Method == "Probability" & (is.na(UnitSource) | !nzchar(UnitSource))]; if (nrow(bad)) fail("Projection Transitions: a Probability group needs Rate Units: %s", paste(bad$TransitionGroupId, collapse = "; "))
 say("Rules from %s: %s", src_rules, paste(pt[, sprintf("%d %s", .N, Method[1]), by = Method]$V1, collapse = ", "))
 
+tm_part("stage 6's maps, the grid, the strata")
 # ---- stage 6's maps, the grid, the strata ---------------------------------------------------------------------------------
 ic <- as.data.table(datasheet(scn, "stsim_InitialConditionsSpatial", optional = TRUE, lookupsAsFactors = FALSE))
 if (!nrow(ic) || is.na(ic$StateClassFileName[1])) fail("no state class map: run stages 1, 5 and 6 first")
@@ -85,6 +87,7 @@ P <- rast(ic$StratumFileName[1]); S2 <- rast(ic$SecondaryStratumFileName[1]); S3
 home_coverage(P)   # Data Sources read from the home folder must hold the study area (shared.R)
 land <- !is.na(values(P, mat = FALSE)); vS <- values(S, mat = FALSE); vS0 <- vS   # vS0: the Build's start-year classes, kept when a hand-over replaces S (Reforestation's history needs them)
 
+tm_part("mode 2")
 # ---- mode 2: a stand-alone projection starts from a historical run's final maps (Projection Start) ----------------------------
 # The historical run (a result scenario in this library, made with tools/new-historical.R --historical-only --bookend-maps) gives the
 # state class and age of its first iteration in the historical end year, and one map per stock type ("<type> [Type]" stock groups);
@@ -262,6 +265,7 @@ unit_map <- function(name) { if (is.null(unit_maps[[name]])) { s <- rows[[name]]
 gap <- if (any(!is.na(pt$ExcludeGap) & nzchar(pt$ExcludeGap))) unit_map("GAP Status") else NULL
 progressBar()
 
+tm_part("the draws")
 # ---- the draws -----------------------------------------------------------------------------------------------------------
 # Reforestation (to-do 57 step 8; user 2026-11-12: the recent years' rate): its own sampling set draws from the last Recent Years
 # (Reforestation Options, default 10) of the reference period, since the CONUS rate falls by decade (about 610 to 170 kha a year)
@@ -273,6 +277,7 @@ sched <- rbindlist(lapply(seq_along(sets), function(i) { set.seed(seed * 1000L +
 check(STAGE, "every draw is a reference year", all(sched$HistoricalYear %in% ref))
 say("Sampling sets: %s", paste(sprintf("%s (%s)", sets, vapply(sets, function(s) paste(pt[SamplingSet == s, .N], "groups"), "")), collapse = "; "))
 
+tm_part("targets")
 # ---- targets ------------------------------------------------------------------------------------------------------------
 # spatial multiprocessing (user decision 2026-10-23): tiles are whole units of one of the build's three strata levels (Projection
 # Options, Spatial Tiles Strata; the layer itself is chosen in Build Options), and a target must not be split between tiles, so every
@@ -495,8 +500,10 @@ for (i in seq_len(nrow(tg))) { g <- tg$TransitionGroupId[i]; L <- tg$StrataLevel
       if (length(ex)) sprintf("; %.0f%% of eligible land allowed (not GAP %s)", 100 * share, paste(ex, collapse = ", ")) else "") }
 progressBar()
 
+tm_part("fire")
 # ---- fire (method 1): the pyrome's burned fraction x slope selectivity, the drawn year's severity mix, perimeter fire sizes -----------
 fire_rows <- pt[Method == "Probability" & TransitionGroupId == fire_g]; fire_sd <- data.table(); fire_out <- list(ign = NA_character_)
+tm_part("fire method 3")
 # ---- fire method 3: whole lucasFireC2F seasons, one-way (user decision 2026-10-23). Each projection year and iteration draws a
 # season of a C2F run (its per-burn effects table: season, 1-based cell of the C2F grid, MTBS-style class 1-4); each severity type
 # gets the season's burned fraction of every model cell (classes 1-2 low, 3 medium, 4 high; a cell burned twice in a season keeps
@@ -646,6 +653,7 @@ if (nrow(fire_rows) && fire_m < 3) { g <- fire_g; ms <- mem[[g]]; u <- unit_map(
       g, nrow(fd), rs, re, fire_rows$UnitSource[1], median(fd$Acres) * 0.40468564224, max(fd$Acres) * 0.40468564224, max(n), 100 * mean(n == 1)) }
 progressBar()
 
+tm_part("probabilities")
 # ---- probabilities --------------------------------------------------------------------------------------------------------
 pg <- pt[Method == "Probability" & TransitionGroupId != fire_g]; prob_files <- list()
 for (i in seq_len(nrow(pg))) { g <- pg$TransitionGroupId[i]; u <- unit_map(pg$UnitSource[i]); el <- elig(g); units <- sort(unique(u[el]))
@@ -670,6 +678,7 @@ for (i in seq_len(nrow(pg))) { g <- pg$TransitionGroupId[i]; u <- unit_map(pg$Un
                            MinArea = apply(ua, 1, min), MaxArea = apply(ua, 1, max), AllowedShare = 1)
   say("%s: rate by %s (%d units), mean %.2f km2/yr over %d-%d; %d distinct years drawn", g, pg$UnitSource[i], length(units), sum(rowMeans(ua)), rs, re, uniqueN(dr$HistoricalYear)) }
 
+tm_part("drought and insect mortality")
 # ---- drought and insect mortality (to-do 3 phase 2; src/mortality.R) --------------------------------------------------------
 # How much: blocks of consecutive reference years (the projection's Mortality page: block length, its own reference years), one drawn year for every
 # unit; a unit is an ecodivision's softwood class, and the drawn year gives it the share of its open forest that had the event, as a
@@ -799,6 +808,7 @@ if (MORT_GROUP %in% unique(sm$TransitionGroupId)) {
 }
 progressBar()
 
+tm_part("spatial multiprocessing tiles")
 # ---- spatial multiprocessing tiles: whole units of the tile strata level (every Target group uses it, enforced above) -----------
 if (tiles > 1) {
   lvls <- unique(c(tile_lvl, tg$StrataLevel))
@@ -815,6 +825,7 @@ if (tiles > 1) {
   say("Spatial tiles: one job, replacing the Build's %s tiles", if (build_tiles == 0L) "automatic" else build_tiles)
 }
 
+tm_part("outputs")
 # ---- outputs ----------------------------------------------------------------------------------------------------------
 fire_all <- if (nrow(fire_rows)) c(fire_g, mem[[fire_g]]) else character()   # fire group and members: all rows rewritten (per iteration)
 handled <- unique(c(pt[Method != "None", TransitionGroupId], unlist(mem[tg$TransitionGroupId], use.names = FALSE), fire_all))
@@ -829,6 +840,7 @@ cov <- if (length(new_tt)) rbindlist(new_tt, fill = TRUE)[, .(n = uniqueN(paste(
 check(STAGE, "every Target group has a target in every iteration and projection year", all(cov$n == nexp), paste(cov[n != nexp, TransitionGroupId], collapse = "; "))
 check(STAGE, "every Probability group has a map in every iteration and projection year",
       all(vapply(c(pg$TransitionGroupId, fire_all), function(g) nrow(sm_out[TransitionGroupId == g & Timestep > y1 & !is.na(MultiplierFileName)]) == if (fire_clim && g %in% fire_all && !(!is.null(sev_b$sm) && g %in% sev_b$sm$TransitionGroupId)) nit else nexp, TRUE)))
+tm_part("forest management")
 # ---- forest management (user 2026-11-13: "changes/improved forest management ... change the target areas for clearcut and
 # selection ..., increase the minimum harvest age"; old forest by a maximum age) ------------------------------------------------
 # src/forest-management.R: each Forest Management row moves a share of clearcut to selection and of selection to light selection,
@@ -860,6 +872,7 @@ if (!is.null(fm_rows)) {
     Row, Where, StartYear, EndYear, ClearcutBefore, ClearcutAfter, SelectionBefore, SelectionAfter, LightSelectionAfter, ClearcutAges, SelectionAges, Note))
   check(STAGE, "forest management: every harvest type has a target in every projection year", all(fm$targets[Timestep > y1, uniqueN(Timestep), by = TransitionGroupId]$V1 == length(pyrs)))
 }
+tm_part("fuel treatments")
 # ---- fuel treatments (user 2026-11-13: "Next is Fuel Treatments"; "Lets go with the severity shift") ----------------------------
 # src/fuel-treatments.R: each Fuel Treatments row is an area a year (or a budget) of a treatment in its years and place, on upland
 # forest; for a wildfire in a treated cell, the severity shift by years since the treatment (multipliers on the severity types keyed
@@ -902,6 +915,7 @@ if (!is.null(ft_rows)) {
   say("Fuel Treatments: severity multipliers by years since treatment: %s", paste(ft$effects[, sprintf("%s %s %s x%.2f", sub("^Fuel Treatment: ", "", Treatment), Severity, Years, Multiplier)], collapse = "; "))
   check(STAGE, "fuel treatments: every treatment type has a target in every projection year", all(ft$targets[Timestep > y1, uniqueN(Timestep), by = TransitionGroupId]$V1 == length(pyrs)))
 }
+tm_part("management actions")
 # ---- management actions (to-do 58; user 2026-11-13: "Start with replanting, salvage and site prep on a dedicated page") -------------
 # Each Management Actions row is an area a year on the disturbed forest classes (src/management.R), in its years and strata. Its types
 # keep stage 6's zero target elsewhere: every management type's targets are written on one set of strata keys (the tile level, and
@@ -918,6 +932,7 @@ if (!is.null(mg)) {
   check(STAGE, "management: every management type has a target in every projection year", all(mg$targets[Timestep > y1, uniqueN(Timestep), by = TransitionGroupId]$V1 == length(pyrs)))
   write_ds(mg$summary, "OutputManagementAction")
 }
+tm_part("transition attributes")
 # ---- transition attributes: management costs and harvest timber revenue (ST-Sim sums them over what a run does; Output Options >
 # Tabular: Transition attributes). Timber revenue goes on every projection, baselines included, so a run that harvests less shows the
 # revenue it gives up (Compare Runs, Compare Cost Summary). Earlier rows of these types (a rerun) are replaced
@@ -939,6 +954,7 @@ if (!is.null(mg_av)) { rng <- "DistributionType" %in% names(mg_av) && any(!is.na
   say("Management Actions: costs and revenue (USD per %s, central%s): %s", sub("s$", "", au), if (rng) "; a range sampled per iteration" else "",
       paste(mg_av[, .(v = if (min(Value) == max(Value)) sprintf("%.0f", Value[1]) else sprintf("%.0f-%.0f", min(Value), max(Value))), by = .(a = sub("^Management (Cost|Revenue): ", "", TransitionAttributeTypeId))][, paste(a, v)], collapse = "; ")) }
 if (nrow(av) || !is.null(mg_av) || !is.null(fm_rev) || !is.null(ft_av)) write_stsim(rbind(av, mg_av, fm_rev, ft_av, fill = TRUE), "TransitionAttributeValue")
+tm_part("post-disturbance return and conversion")
 # ---- post-disturbance return and conversion (to-do 57): on everywhere from the historical end + 1; a disturbed class's return chance
 # by its age (years since the disturbance): 0 below ReturnAgeMin, then ReturnProbability a year to the window's end (post-disturbance-
 # settings.csv), divided by the mean of the live forest adjacency multiplier where stage 10 applies it (post-disturbance-adjacency.csv),
@@ -992,6 +1008,7 @@ if (!is.null(tmv) || !is.null(fire_tmv) || !is.null(mg_tmv) || !is.null(fm_tmv) 
   if (nrow(old_tmv) && "TransitionMultiplierTypeId" %in% names(old_tmv) && length(fire_all)) old_tmv <- old_tmv[!(!is.na(TransitionMultiplierTypeId) & TransitionMultiplierTypeId %in% SEV_TYPES)]   # (severity patches' and the reburn rule's rows: rewritten, or removed with them off)
   write_stsim(rbind(old_tmv, tmv, fire_tmv, mg_tmv, fm_tmv, ft_tmv, mort_tmv9, fire_tmv9, sev_tmv9, fill = TRUE), "TransitionMultiplierValue") }
 write_stsim(sm_out, "TransitionSpatialMultiplier")
+tm_part("drought and insect mortality")
 # ---- drought and insect mortality: patch sizes, and spread from recent die-off (the rows of other groups are kept) ---------------
 keep9 <- function(name, drop) { x <- as.data.table(datasheet(scn, paste0("stsim_", name), optional = TRUE, lookupsAsFactors = FALSE)); had <- nrow(x) > 0
   if (had) x <- x[!drop(x)]; list(x = x[, setdiff(names(x), c(paste0(name, "Id"), "ScenarioId")), with = FALSE], had = had) }
@@ -1066,3 +1083,4 @@ if (length(dm_out)) write_ds(rbindlist(dm_out), "OutputLandUseDemand")
 say("Projection inputs: %d target rows, %d multiplier rows", nrow(tt_out), nrow(sm_out))
 progressBar()
 finish_checks()
+tm_report()

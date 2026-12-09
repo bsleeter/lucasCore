@@ -134,7 +134,8 @@ tryCatch(local({ ns <- asNamespace("rsyncrosim"); cmd0 <- get("command", envir =
     if (!is.null(key) && exists(key, envir = .tm$meta, inherits = FALSE)) { .tm$meta_hits <- .tm$meta_hits + 1L; return(get(key, envir = .tm$meta, inherits = FALSE)) }
     # SyncroSim's version and the installed packages are asked three to six times as a stage opens its session: once is kept, for
     # this process only (a stage installs nothing)
-    once <- if (is.null(key) && isTRUE(wait) && identical(program, "SyncroSim.Console.exe") && isTRUE(tryCatch(rs_meta_once(args), error = function(e) FALSE))) digest::digest(list(args, if (!is.null(session)) tryCatch(rsyncrosim::filepath(session), error = function(e) NULL)), algo = "md5")
+    once <- if (is.null(key) && isTRUE(wait) && program %in% c("SyncroSim.Console.exe", "SyncroSim.PackageManager.exe") && isTRUE(   # (the installed packages are asked of the package manager)
+tryCatch(rs_meta_once(args), error = function(e) FALSE))) digest::digest(list(args, program, if (!is.null(session)) tryCatch(rsyncrosim::filepath(session), error = function(e) NULL)), algo = "md5")
     if (!is.null(once) && !is.null(.tm$once[[once]])) { .tm$meta_hits <- .tm$meta_hits + 1L; return(.tm$once[[once]]) }
     t <- Sys.time(); out <- cmd0(args, session = session, program = program, wait = wait, progName = progName); if (!is.null(once) && is.character(out)) .tm$once[[once]] <- out
     tryCatch({ k <- rs_meta_tokens(args); k <- paste(utils::head(k[!k %in% c("lib", "csv", "force", "sheet", "file", "sid", "pid", "includepk", "valsheets", "extfilepaths", "colswithdata", "allprops", "includesys")], 2), collapse = " ")
@@ -391,9 +392,17 @@ run_scenario_id <- function() { id <- job_scenario_id(normalizePath(env$LibraryF
 
 # the dependency ids of the scenario being run, in priority order. A run writes into a result scenario that lists no dependencies of its
 # own (found 2026-10-30: dependency(scn) was empty inside stage 11), so they are read from its parent, the scenario the user ran
-run_dependencies <- function() {
+# Asked once a stage (2026-12-08): each lookup is two to four starts of the SyncroSim console (the scenario list, the dependencies) and
+# stage 11 asked for the same list eight times, with a new library and scenario object each time (70 starts, 83 seconds of a Kitsap
+# test run). The dependencies of the scenario being run do not change while its stage runs, so the answer, the main library's object
+# (main_lib) and each dependency's scenario object (dep_scenario) are kept for the stage's process.
+.tm$dep <- new.env()
+main_lib <- function() { if (is.null(.tm$dep$L)) .tm$dep$L <- ssimLibrary(main_library()); .tm$dep$L }
+dep_scenario <- function(id) { k <- as.character(as.integer(id)); if (is.null(.tm$dep$scn[[k]])) .tm$dep$scn[[k]] <- rsyncrosim::scenario(main_lib(), as.integer(id)); .tm$dep$scn[[k]] }
+run_dependencies <- function() { if (is.null(.tm$dep$ids)) .tm$dep$ids <- run_dependencies_ask(); .tm$dep$ids }
+run_dependencies_ask <- function() {
   d <- suppressWarnings(as.integer(rsyncrosim::dependency(scn)$ScenarioId)); if (length(d)) return(structure(d, from = "the result"))
-  me <- run_scenario_id(); L <- ssimLibrary(main_library()); s <- as.data.table(rsyncrosim::scenario(L, summary = TRUE))
+  me <- run_scenario_id(); L <- main_lib(); s <- as.data.table(rsyncrosim::scenario(L, summary = TRUE))
   p <- if ("ParentId" %in% names(s)) s[ScenarioId == me, ParentId] else NA
   if (length(p) != 1 || is.na(p)) return(structure(integer(0), from = sprintf("no parent found for result %d%s", me, if ("ParentId" %in% names(s)) "" else " (SyncroSim's scenario list has no ParentId)")))
   d <- as.data.table(rsyncrosim::dependency(rsyncrosim::scenario(L, p)))
@@ -419,9 +428,8 @@ read_capacity_maps <- function() { x <- tryCatch(read_ds("OutputCarbonCapacityMa
 # full path: a scenario that writes its own rows hides its dependencies' (stage 11's climate rows would hide the Build's Site
 # Productivity row), so it carries these over
 dependency_multipliers <- function(type) {
-  L <- ssimLibrary(main_library())
   for (id in run_dependencies()) {
-    x <- as.data.table(datasheet(rsyncrosim::scenario(L, id), "stsim_FlowSpatialMultiplier", optional = TRUE, lookupsAsFactors = FALSE))
+    x <- as.data.table(datasheet(dep_scenario(id), "stsim_FlowSpatialMultiplier", optional = TRUE, lookupsAsFactors = FALSE))
     if (nrow(x) && "FlowMultiplierTypeId" %in% names(x)) { x <- x[FlowMultiplierTypeId %in% type]
       if (nrow(x)) return(x[, MultiplierFileName := file.path(paste0(main_library(), ".data"), sprintf("Scenario-%d", id), "stsim_FlowSpatialMultiplier", basename(MultiplierFileName))][]) } }
   NULL }
@@ -441,9 +449,8 @@ keep_ic_properties <- function(scn, ic, stage) {
 # the rows of one sheet in this scenario's first dependency that has any (lookups as names), or NULL: stage 11's CO2 flow multipliers
 # carry the Build's stsim_FlowMultiplier rows over, as its climate rows carry the Site Productivity row
 dependency_rows <- function(sheet) {
-  L <- ssimLibrary(main_library())
   for (id in run_dependencies()) {
-    x <- as.data.table(datasheet(rsyncrosim::scenario(L, id), sheet, optional = TRUE, lookupsAsFactors = FALSE))
+    x <- as.data.table(datasheet(dep_scenario(id), sheet, optional = TRUE, lookupsAsFactors = FALSE))
     if (nrow(x)) return(x) }
   NULL }
 

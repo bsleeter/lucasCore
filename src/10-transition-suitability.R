@@ -74,6 +74,7 @@ NLCD_CODES <- c(11L, 12L, 21:24, 31L, 41:43, 52L, 71L, 81L, 82L, 90L, 95L)
 MIN_FIT_EVENTS <- 30L   # fewer events in the fitting region: no covariate fit, adjacency only (to-do 60)
 src <- read_data_sources(c("NlcdFolder", "FirePerimeterHistoryFile", "RoadsFile", "ElevationFile", "WuiFolder"))
 
+tm_part("covariates, per surface")
 # ---- covariates, per surface ---------------------------------------------------------------------------------------------------
 BUILTIN <- c(`Distance to developed land` = "s(lDistDev, k = 8)", `Developed share within 1 km` = "s(DevShare, k = 6)", `Housing density (census decade)` = "s(lHU, k = 6)",
              `Distance to roads` = "s(lDistRoad, k = 6)", Slope = "s(Slope, k = 6)", Elevation = "s(Elev, k = 6)", `Land cover` = "LC", `GAP status` = "GAP", County = "s(County, bs = \"re\")",
@@ -101,6 +102,7 @@ by_num <- setNames(rows, vapply(rows, function(s) as.character(s$Number), ""))
 ul <- stsim_list("SecondaryStratum"); ul[, Id := as.integer(Id)]
 progressBar()
 
+tm_part("the fitting region and the study area as")
 # ---- the fitting region and the study area as polygons --------------------------------------------------------------------
 units_poly <- function(names) { uid <- ul$Id[match(names, ul$Name)]; if (anyNA(uid)) fail("units not in the unit list: %s", paste(names[is.na(uid)], collapse = ", "))
   parts <- split(unit_native(uid), unit_source(uid))
@@ -117,6 +119,7 @@ region <- st_union(do.call(c, unname(reg_poly)))
 for (s in unique(al$Surface)) { u <- reg_units(s); say("Fitting region of %s: %s", s, if (length(u)) paste(u, collapse = ", ") else "the study area") }
 say("Study area: %s", if (nrow(sa)) paste(sa$UnitId, collapse = ", ") else "all")
 
+tm_part("the fitting grid")
 # ---- the fitting grid (NLCD 30 m lattice, aggregated to the fitting resolution) and its layer cache ---------------------------
 nl_file <- function(y) nlcd_file(src$NlcdFolder, y)
 ref <- rast(nl_file(y1)); both <- st_transform(st_union(c(st_transform(region, crs(ref)), st_transform(study, crs(ref)))), crs(ref))
@@ -226,6 +229,7 @@ if (length(lc_kinds)) { todo <- YRS[-1][!file.exists(vapply(YRS[-1], lc_c, ""))]
       r <- rast(a$f[i]); r <- crop(r, project(as.polygons(ext(a$E), crs = crs(g)), crs(r)), snap = "out"); levels(r) <- NULL
       e <- r == 9; e <- project(e, rast(ext(a$E), res = 30, crs = crs(g)), method = "near"); if (a$fact > 1) e <- aggregate(e, a$fact, "mean", na.rm = TRUE)
       writeRaster(resample(e, g, method = "near") >= 0.5, a$out[i], datatype = "INT1U", gdal = "COMPRESS=DEFLATE", overwrite = TRUE); NULL }, a = a); stopCluster(cl) } }
+tm_part("reforestation layers")
 # ---- reforestation layers (to-do 57 step 8) ---------------------------------------------------------------------------------------
 # forest distance and share by epoch (NLCD 41-43), as the agriculture ones
 if (need_for) { todo <- EPOCHS[!file.exists(vapply(EPOCHS, ep_c, "", k = "forshare"))]
@@ -289,14 +293,15 @@ patch_sizes <- function(ev, nc) { if (!length(ev)) return(integer()); ev <- sort
   repeat { old <- lab; x <- data.table(k = c(a, b), v = c(lab[b], lab[a]))[, .(v = min(v)), by = k]; lab[x$k] <- pmin(lab[x$k], x$v); lab <- lab[lab]; if (identical(lab, old)) break }
   as.integer(table(lab)) }
 
+tm_part("per surface")
 # ---- per surface: sample, fit, test, predict -----------------------------------------------------------------------------------
-cl <- makeCluster(10); on.exit(stopCluster(cl), add = TRUE)
-clusterExport(cl, c("lc_group"), envir = environment()); invisible(clusterEvalQ(cl, { library(terra); library(data.table) }))
+source(pkg_file("src", "suitability-fit.R"))
 out_sum <- list(); out_curve <- list(); out_map <- list(); adj_set <- list(); adj_mult <- list(); surf_file <- list(); patches <- list()
-std_m <- values(rast(cf("study")), mat = FALSE); gapv <- values(rast(cf("gap")), mat = FALSE)
 flick_n <- nz(so$FlickerYears, 5L)
 to_model <- function(r) { a <- project(r, P, method = "average"); mask(a, P) }
-for (sname in unique(al$Surface)) {
+CONT <- c("lDistDev", "DevShare", "lHU", "lDistRoad", "Slope", "Elev", "lDistAg", "AgShare", "Nccpi", "BpsForest", "lDistFor", "ForShare", make.names(custom$Name))
+# a surface's settings, and what to log of them when its turn comes
+surf_cfg <- function(sname) { notes <- character(); note <- function(...) notes <<- c(notes, sprintf(...))
   gs <- al[Surface == sname]; meth <- gs$Method[1]; adj <- any(gs$Adjacency)
   if (uniqueN(gs$Method) > 1) fail("Projection Allocation: surface %s has groups with different methods", sname)
   # who is eligible (Source Classes, the Target group's excluded GAP status) and what an event is (Event Classes)
@@ -311,13 +316,55 @@ for (sname in unique(al$Surface)) {
   attr_k <- if (meth == "Adjacency") c(`81` = "Pasture", `82` = "Cropland")[as.character(to[1])] else if (length(to) && all(to %in% DEV)) "Developed" else if (length(to) && all(to %in% 81:82)) "Agriculture" else NA_character_
   if (meth == "Adjacency" && (!length(sc) || length(to) != 1 || is.na(attr_k))) fail("Projection Allocation: an Adjacency surface (%s) needs Source Classes and one Event Class, 81 or 82", sname)
   if (meth == "Adjacency") adj <- TRUE
-  if (adj && is.na(attr_k)) { say("%s: adjacency applies to developed or agriculture events only - off", sname); adj <- FALSE }
+  if (adj && is.na(attr_k)) { note("%s: adjacency applies to developed or agriculture events only - off", sname); adj <- FALSE }
   share_k <- c(Developed = "DevShare", Agriculture = "AgShare")[attr_k]
   # NLCD agriculture flicker (pasture <-> grass or wetland: 45% of P26's ag expansion pixels were agriculture within 5 years): an
   # expansion event on a pixel that was in the event classes in the last N years, or a contraction event whose pixel is back in its
   # source classes within N years, is no event (and no control)
   fk <- if (length(to) && all(to %in% 81:82)) "return" else if (length(sc) && all(sc %in% 81:82)) "bounce" else NA_character_
-  if (!is.na(fk) && flick_n > 0) say("%s: agriculture flicker filter - %s within %d years dropped", sname, if (fk == "return") "re-expansion onto recent agriculture" else "contraction that reverts", flick_n)
+  if (!is.na(fk) && flick_n > 0) note("%s: agriculture flicker filter - %s within %d years dropped", sname, if (fk == "return") "re-expansion onto recent agriculture" else "contraction that reverts", flick_n)
+  list(gs = gs, meth = meth, adj = adj, sc = sc, exg = exg, lft = lft, lck = lck, rft = rft, to = to, attr_k = attr_k, share_k = share_k, fk = fk, notes = notes) }
+cfgs <- lapply(setNames(unique(al$Surface), unique(al$Surface)), surf_cfg); fit_names <- names(cfgs)[vapply(cfgs, function(k) k$meth == "Fitted", TRUE)]
+samples <- list(); fits <- list()
+if (length(fit_names)) {
+  # ---- the sample of every fitted surface: a year a worker, each reading the year's layers once for all the surfaces (2026-12-08: a
+  # surface at a time, ten workers, the same layers read again for each: 119 of the stage's 340 seconds on a Kitsap test library).
+  # A worker a year where memory allows, never fewer than the ten it had; a worker holds some tens of the fitting grid's layers
+  tm_part("surface: sample")
+  SA <- list(); terms_s <- list()
+  for (sname in fit_names) { list2env(cfgs[[sname]][c("sc", "exg", "lft", "lck", "rft", "to", "fk")], environment())
+    terms <- terms_for(sname); if (!length(terms)) fail("Suitability Covariates: no covariate is switched on for surface %s", sname)
+  a <- list(nl = setNames(vapply(YRS, nl_c, ""), YRS), lp = lapply(setNames(YRS[-1], YRS[-1]), function(y) layer_paths(y - 1)), bf = setNames(vapply((y0 - burn_w):y1, bf, ""), (y0 - burn_w):y1),
+            lf = if (!is.na(lft)) setNames(vapply(YRS[-1], lf_c, "", t = lft), YRS[-1]) else NULL, reg = reg_file(sname), gap = cf("gap"), sc = sc, nots = NOT_SOURCE, exg = exg,
+            lc = if (!is.na(lck)) setNames(vapply(YRS[-1], lc_c, ""), YRS[-1]) else NULL, kind = lck, y0 = y0, y1 = y1, fk = if (flick_n > 0) fk else NA_character_, fn = flick_n,
+            to = to, nctrl = nctrl, bw = burn_w, nc = ncol(G), patch = patch_sizes, clear = clear_syncrosim_proj, rfy = if (rft) rfy_c else NULL)
+    SA[[sname]] <- a; terms_s[[sname]] <- terms }
+  nw10 <- max(min(10L, length(YRS) - 1L), as.integer(par_workers(length(YRS) - 1L, cap = 40, gb_each = max(2, 60 * ncell(G) * 8 / 2^30))))
+  cl <- makeCluster(nw10); res_y <- tryCatch({ clusterExport(cl, c("lc_group", "suit_sample_year"), envir = globalenv()); invisible(clusterEvalQ(cl, { library(terra); library(data.table); NULL }))
+    parLapply(cl, YRS[-1], suit_sample_surfaces, A = SA) }, finally = stopCluster(cl))
+  samples <- lapply(setNames(fit_names, fit_names), function(sname) { smp <- rbindlist(lapply(res_y, function(r) r[[sname]]$d)); ps <- rbindlist(lapply(res_y, function(r) r[[sname]]$ps))
+    smp <- covs(smp[!is.na(LC) & !is.na(County) & !is.na(Slope)]); smp[, `:=`(LC = factor(LC), GAP = factor(GAP), County = factor(County))]
+    if ("Owner" %in% names(smp)) smp[, Owner := factor(Owner)]
+    list(smp = smp, ps = ps, nev = smp[Event == 1, .N]) }); rm(res_y)
+  # ---- the fits: each surface with enough events a process of its own (its fit on the years before the test years, that map's score,
+  # the fit on every year, the response curves and the map: src/suitability-fit.R). Each fit keeps the threads it had; the processes
+  # at once are held to twice the machine's cores in threads, and to free memory
+  tm_part("surface: fit, test and map")
+  nth <- min(32, detectCores() - 4); tst <- test_y > 0 && y1 - test_y > y0 + 5; jy <- c(if (tst) y1 - test_y, y1); jobs <- list()
+  for (sname in fit_names) if (samples[[sname]]$nev >= MIN_FIT_EVENTS) { c0 <- cfgs[[sname]]
+    jobs[[sname]] <- list(smp = samples[[sname]]$smp, tm = terms_s[[sname]], sname = sname, y0 = y0, y1 = y1, test_y = test_y, bw = burn_w, sc = c0$sc, nots = NOT_SOURCE, exg = c0$exg, lft = c0$lft, lck = c0$lck,
+      to = c0$to, adj = c0$adj, share_k = c0$share_k, nl = setNames(vapply(YRS, nl_c, ""), YRS), lp = lapply(setNames(jy, jy), layer_paths),
+      lf = if (!is.na(c0$lft)) setNames(vapply(YRS[-1], lf_c, "", t = c0$lft), YRS[-1]), lc = if (!is.na(c0$lck)) setNames(vapply(YRS[-1], lc_c, ""), YRS[-1]),
+      bf = setNames(vapply((y0 - burn_w):y1, bf, ""), (y0 - burn_w):y1), gap = cf("gap"), reg = reg_file(sname), study = cf("study"), cont = CONT, nthreads = nth, clear = clear_syncrosim_proj) }
+  if (length(jobs)) { t0 <- Sys.time()
+    nwj <- max(1L, min(length(jobs), as.integer(floor(2 * detectCores() / max(1, nth))), as.integer(par_workers(length(jobs), cap = length(jobs), gb_each = max(4, 120 * ncell(G) * 8 / 2^30)))))
+    cl <- makeCluster(nwj); fits <- tryCatch({ clusterExport(cl, c("lc_group", "covs", "OWNERS", "suit_fit_terms"), envir = globalenv())
+      setNames(clusterApplyLB(cl, unname(jobs), suit_fit_surface), names(jobs)) }, finally = stopCluster(cl))
+    say("Suitability fits: %d surfaces on %d parallel processes, %d threads a fit, in %.0f s", length(jobs), nwj, nth, as.numeric(difftime(Sys.time(), t0, units = "secs"))); rm(jobs) }
+}
+tm_part("per surface")
+for (sname in unique(al$Surface)) {
+  c0 <- cfgs[[sname]]; for (n in c0$notes) say("%s", n); list2env(c0[setdiff(names(c0), "notes")], environment())   # (gs, meth, adj, sc, exg, lft, lck, rft, to, attr_k, share_k, fk)
   if (meth == "Adjacency") {
     # Adjacency only (Ag Change, user decision 2026-11-05): every allowed cell weighs 1, and ST-Sim's adjacency multiplier, read from the
     # model grid's annual maps, does the placing (src/adjacency-curve.R); no covariates, no fitting region
@@ -337,34 +384,7 @@ for (sname in unique(al$Surface)) {
       Value = c(nev * res_m^2 / 1e6, 1000 * acv$Rate[1], 1000 * max(acv$Rate)), Note = sprintf("%s share within %g m, model grid, %d-%d", attr_k, adj_r, y0 + 1, y1))
     out_curve[[length(out_curve) + 1]] <- data.table(Surface = sname, Covariate = paste(attr_k, "share"), X = acv$AttributeValue, Effect = log(pmax(acv$Amount, 1e-6)))
   } else if (meth == "Fitted") {
-    terms <- terms_for(sname); if (!length(terms)) fail("Suitability Covariates: no covariate is switched on for surface %s", sname)
-    a <- list(nl = setNames(vapply(YRS, nl_c, ""), YRS), lp = lapply(setNames(YRS[-1], YRS[-1]), function(y) layer_paths(y - 1)), bf = setNames(vapply((y0 - burn_w):y1, bf, ""), (y0 - burn_w):y1),
-              lf = if (!is.na(lft)) setNames(vapply(YRS[-1], lf_c, "", t = lft), YRS[-1]) else NULL, reg = reg_file(sname), gap = cf("gap"), sc = sc, nots = NOT_SOURCE, exg = exg,
-              lc = if (!is.na(lck)) setNames(vapply(YRS[-1], lc_c, ""), YRS[-1]) else NULL, kind = lck, y0 = y0, y1 = y1, fk = if (flick_n > 0) fk else NA_character_, fn = flick_n,
-              to = to, nctrl = nctrl, bw = burn_w, nc = ncol(G), patch = patch_sizes, clear = clear_syncrosim_proj, rfy = if (rft) rfy_c else NULL)
-    res_y <- parLapply(cl, YRS[-1], function(y, a) { a$clear(); terraOptions(progress = 0, memfrac = 0.04)
-      v <- function(f) values(rast(f), mat = FALSE); inS <- function(x) if (length(a$sc)) x %in% a$sc else !(x %in% a$nots)
-      p <- v(a$nl[[as.character(y - 1)]]); q <- v(a$nl[[as.character(y)]]); g <- v(a$gap); rg <- v(a$reg)
-      burn <- Reduce(`|`, lapply((y - a$bw):y, function(k) { b <- v(a$bf[[as.character(k)]]); !is.na(b) & b > 0 }))
-      el <- which(!is.na(rg) & !is.na(p) & inS(p) & !(g %in% a$exg) & !burn)
-      # LCMS: Tree Removal, stand-replacing when NLCD shows shrub or grass that year or within two; no tree removal is a control
-      tr <- if (!is.null(a$lc)) { e <- v(a$lc[[as.character(y)]])[el]; !is.na(e) & e > 0 } else rep(FALSE, length(el))
-      isev <- if (!is.null(a$rfy)) { e <- v(a$rfy)[el]; !is.na(e) & e == y   # Reforestation: the stage 5 rule's year
-      } else if (!is.null(a$lf)) { e <- v(a$lf[[as.character(y)]])[el]; !is.na(e) & e > 0
-      } else if (!is.null(a$lc)) { sr <- Reduce(`|`, lapply(y:min(y + 2, a$y1), function(k) v(a$nl[[as.character(k)]])[el] %in% c(52, 71)))
-        if (a$kind == "standrep") tr & sr else tr & !sr
-      } else q[el] %in% a$to
-      ks <- if (is.na(a$fk)) integer() else if (a$fk == "return") max(a$y0, y - 1 - a$fn):(y - 2) else if (y < a$y1) (y + 1):min(y + a$fn, a$y1) else integer()
-      ks <- ks[ks >= a$y0 & ks <= a$y1 & (a$fk != "return" | ks <= y - 2)]
-      fl <- if (length(ks)) Reduce(`|`, lapply(ks, function(k) v(a$nl[[as.character(k)]])[el] %in% (if (a$fk == "return") a$to else a$sc))) else rep(FALSE, length(el))
-      ev <- el[isev & !fl]; ne <- el[!isev & !tr & inS(q[el])]   # controls: eligible cells that stayed within the source classes
-      set.seed(y); ctrl <- if (length(ne)) sample(ne, min(a$nctrl, length(ne))) else integer(); cells <- c(ev, ctrl)
-      d <- data.table(Year = y, Event = rep(c(1L, 0L), c(length(ev), length(ctrl))), W = rep(c(1, length(ne) / max(1, length(ctrl))), c(length(ev), length(ctrl))), LC = lc_group(p[cells]))
-      for (k in names(a$lp[[as.character(y)]])) d[[k]] <- v(a$lp[[as.character(y)]][[k]])[cells]
-      list(d = d, ps = data.table(Year = y, Cells = a$patch(ev, a$nc))) }, a = a)
-    smp <- rbindlist(lapply(res_y, `[[`, "d")); patches[[sname]] <- rbindlist(lapply(res_y, `[[`, "ps"))
-    smp <- covs(smp[!is.na(LC) & !is.na(County) & !is.na(Slope)]); smp[, `:=`(LC = factor(LC), GAP = factor(GAP), County = factor(County))]
-    if ("Owner" %in% names(smp)) smp[, Owner := factor(Owner)]
+    smp <- samples[[sname]]$smp; patches[[sname]] <- samples[[sname]]$ps   # (sampled above, for every surface at once)
     nev <- smp[Event == 1, .N]; say("%s: %d events (%.1f km2 of %d m cells) and %d controls, %d-%d", sname, nev, nev * res_f^2 / 1e6, res_f, smp[Event == 0, .N], y0 + 1, y1)
     if (nev < MIN_FIT_EVENTS) {
       # to-do 60 (user 2026-11-13: "If too few transitions occur during historical, the covariate approach should be dropped and use
@@ -390,45 +410,9 @@ for (sname in unique(al$Surface)) {
       out_sum[[length(out_sum) + 1]] <- data.table(Surface = sname, Item = "Covariates dropped: too few events to fit", Value = nev,
         Note = sprintf("events in the fitting region, %d-%d (at least %d needed); %s", y0 + 1, y1, MIN_FIT_EVENTS, fb))
     } else {
-    tm <- terms; if (nlevels(smp$GAP) < 2) tm <- setdiff(tm, "GAP"); if (nlevels(smp$County) < 2) tm <- tm[!grepl("County", tm)]; if (nlevels(smp$LC) < 2) tm <- setdiff(tm, "LC")
-    if ("Owner" %in% tm && nlevels(smp$Owner) < 2) tm <- setdiff(tm, "Owner")
-    form <- as.formula(paste("Event ~", paste(tm, collapse = " + ")))
-    # a smooth's basis cannot be larger than its covariate's distinct values in the sample (mgcv stops: "fewer unique covariate
-    # combinations than specified maximum degrees of freedom"; Lassen 150 m, Reforestation): k shrinks to the distinct values - 1,
-    # and a covariate with fewer than 4 distinct values leaves the model
-    fit_terms <- function(d, tm) { out <- character(); for (t in tm) { m <- regmatches(t, regexec("^s\\(([A-Za-z0-9_]+), k = ([0-9]+)\\)$", t))[[1]]
-        if (!length(m)) { out <- c(out, t); next }
-        u <- uniqueN(d[[m[2]]][!is.na(d[[m[2]]])]); if (u < 4) { say("%s: %s dropped (%d distinct values in the sample)", sname, m[2], u); next }
-        out <- c(out, if (u - 1 < as.integer(m[3])) sprintf("s(%s, k = %d)", m[2], u - 1L) else t) }
-      out }
-    tm <- fit_terms(smp, tm); form <- as.formula(paste("Event ~", paste(tm, collapse = " + ")))
-    fitm <- function(d) { tt <- fit_terms(d, tm); f <- if (identical(tt, tm)) form else as.formula(paste("Event ~", paste(tt, collapse = " + ")))
-      bam(f, family = binomial, data = d, weights = W / mean(W), discrete = TRUE, nthreads = min(32, detectCores() - 4)) }
-    lev <- list(LC = levels(smp$LC), GAP = levels(smp$GAP), County = levels(smp$County), Owner = if ("Owner" %in% names(smp)) levels(smp$Owner))
-    # predict over chosen cells of G from year y conditions; hold the share that adjacency carries in the run at a typical value
-    share_t <- if (adj) sprintf("s(%s, k = 6)", share_k) else NA_character_
-    hold <- if (adj && any(startsWith(tm, sprintf("s(%s,", share_k)))) median(smp[Event == 0][[share_k]], na.rm = TRUE) else NA_real_
-    pred_g <- function(m, y, cells) { lp <- layer_paths(y); n <- values(rast(nl_c(y)), mat = FALSE)[cells]; p <- rep(0, length(cells))
-      ok <- !is.na(n) & inS(n) & !(gapv[cells] %in% exg)
-      d <- data.table(LC = lc_group(n)); for (k in names(lp)) d[[k]] <- values(rast(lp[[k]]), mat = FALSE)[cells]
-      ok <- ok & !is.na(d$LC) & !is.na(d$Slope) & (as.character(d$County) %in% lev$County | !any(grepl("County", tm)))
-      d <- covs(d[ok]); if (!is.na(hold)) d[[share_k]] <- hold
-      d[, `:=`(LC = factor(LC, lev$LC), GAP = factor(GAP, lev$GAP), County = factor(County, lev$County))]
-      if ("Owner" %in% names(d)) d[, Owner := factor(Owner, lev$Owner)]
-      if (nrow(d)) p[ok] <- predict(m, d, type = "response", block.size = 5e5); p[is.na(p)] <- 0; p }
-    rnd <- FALSE   # TRUE: the fitted map did no better than random out of sample, so the surface places at random (below)
-    if (test_y > 0 && y1 - test_y > y0 + 5) { ty <- y1 - test_y
-      m1 <- fitm(smp[Year <= ty]); cells <- which(!is.na(values(rast(reg_file(sname)), mat = FALSE)))
-      pr <- pred_g(m1, ty, cells); a0 <- values(rast(nl_c(ty)), mat = FALSE)[cells]
-      hit <- if (!is.na(lft)) Reduce(`|`, lapply((ty + 1):y1, function(k) { e <- values(rast(lf_c(lft, k)), mat = FALSE)[cells]; !is.na(e) & e > 0 }))
-        else if (!is.na(lck)) Reduce(`|`, lapply((ty + 1):y1, function(k) { e <- values(rast(lc_c(k)), mat = FALSE)[cells]; t <- !is.na(e) & e > 0
-          sr <- Reduce(`|`, lapply(k:min(k + 2, y1), function(j) values(rast(nl_c(j)), mat = FALSE)[cells] %in% c(52, 71))); if (lck == "standrep") t & sr else t & !sr }))
-        else values(rast(nl_c(y1)), mat = FALSE)[cells] %in% to
-      burn <- Reduce(`|`, lapply((ty - burn_w):y1, function(k) { b <- values(rast(bf(k)), mat = FALSE)[cells]; !is.na(b) & b > 0 }))
-      el <- !is.na(a0) & inS(a0) & !(gapv[cells] %in% exg) & !burn
-      v <- data.table(p = pr[el], n = hit[el])[order(-p)][, `:=`(land = seq_len(.N) / .N, got = cumsum(n) / max(1, sum(n)))]
-      top <- vapply(c(0.01, 0.10), function(q) v[which(land >= q)[1], got], 0)
-      r <- frank(v$p); n1 <- as.numeric(sum(v$n)); n0 <- as.numeric(sum(!v$n)); aucv <- (sum(r[v$n]) - n1 * (n1 + 1) / 2) / (n1 * n0)
+    r <- fits[[sname]]; tm <- r$tm; for (n in r$notes1) say("%s", n)
+    rnd <- r$rnd   # TRUE: the fitted map did no better than random out of sample, so the surface places at random (below)
+    if (!is.null(r$test)) { ty <- r$test$ty; aucv <- r$test$auc; top <- r$test$top; n1 <- r$test$n1; for (n in r$notes2) say("%s", n)
       say("%s, out of sample (fit %d-%d, map from %d, %.1f km2 of change %d-%d): AUC %.3f; the top 1%% / 10%% of eligible land held %.0f%% / %.0f%% of it",
           sname, y0 + 1, ty, ty, n1 * res_f^2 / 1e6, ty + 1, y1, aucv, 100 * top[1], 100 * top[2])
       out_sum[[length(out_sum) + 1]] <- data.table(Surface = sname, Item = c("Test AUC", "Test share of change in the top 1% of land", "Test share of change in the top 10% of land", "Test change (km2)"),
@@ -436,31 +420,19 @@ for (sname in unique(al$Surface)) {
       # a map no better than random (AUC 0.5 or below, or no change in the test years to score it on) does not stop the setup
       # (user 2026-12-03, Alligator River selection harvest, AUC 0.478): the surface falls back to random placement among the allowed
       # cells - no covariates, no adjacency; the stage 9 map (excluded GAP status) and the patch sizes still apply
-      rnd <- !(is.finite(aucv) && aucv > 0.5)
       check(STAGE, sprintf("%s: placed by the fitted map only where it beats random placement out of sample", sname), TRUE,
             sprintf("AUC %.3f: %s", aucv, if (rnd) "no better than random, so placed at random" else "the fitted map is used"))
       if (rnd) { say("%s: the out-of-sample map does no better than random placement (AUC %.3f): covariates dropped, every allowed cell weighs 1 (random within the strata, no adjacency)", sname, aucv)
         out_sum[[length(out_sum) + 1]] <- data.table(Surface = sname, Item = "Covariates dropped: no better than random out of sample", Value = aucv,
           Note = sprintf("test AUC %.3f (random placement: 0.5); every allowed cell weighs 1, no adjacency", aucv)) } }
     if (rnd) surf <- mask(init(rast(P), 1), P) else {
-    m <- fitm(smp); sm_m <- summary(m)
-    out_sum[[length(out_sum) + 1]] <- data.table(Surface = sname, Item = c("Events (km2)", "Controls", "Deviance explained"), Value = c(nev * res_f^2 / 1e6, smp[Event == 0, .N], sm_m$dev.expl),
+    out_sum[[length(out_sum) + 1]] <- data.table(Surface = sname, Item = c("Events (km2)", "Controls", "Deviance explained"), Value = c(nev * res_f^2 / 1e6, smp[Event == 0, .N], r$dev),
       Note = c(sprintf("%d m cells, %d-%d, fitting region", res_f, y0 + 1, y1), "weighted to the unchanged land of each year", paste(tm, collapse = " + ")))
-    # response curves (others at typical unchanged-land values)
-    CONT <- c("lDistDev", "DevShare", "lHU", "lDistRoad", "Slope", "Elev", "lDistAg", "AgShare", "Nccpi", "BpsForest", "lDistFor", "ForShare", make.names(custom$Name))
-    base <- smp[Event == 0][1][rep(1, 60)]; vs <- intersect(CONT, all.vars(form))
-    for (k in vs) {
-      xs <- seq(quantile(smp[[k]], 0.01, na.rm = TRUE), quantile(smp[[k]], 0.99, na.rm = TRUE), length.out = 60); nd <- copy(base)
-      for (j in vs) nd[[j]] <- median(smp[Event == 0][[j]], na.rm = TRUE)
-      nd[[k]] <- xs; ef <- predict(m, nd, type = "link", exclude = grep("County", tm, value = TRUE))
-      out_curve[[length(out_curve) + 1]] <- data.table(Surface = sname, Covariate = k, X = if (grepl("^l", k)) expm1(xs) else xs, Effect = ef - max(ef)) }
-    # the surface from the historical end year over the study area, on the model grid
-    cells <- which(!is.na(std_m)); pv <- rep(NA_real_, ncell(G)); pv[cells] <- pred_g(m, y1, cells)
-    surf <- to_model(setValues(rast(G), pv))
-    # adjacency: the fitted share curve, scaled to 1 at its highest
-    if (adj && any(startsWith(tm, sprintf("s(%s,", share_k)))) { xs <- seq(0, 1, 0.05); nd <- smp[Event == 0][1][rep(1, length(xs))]
-      for (j in setdiff(vs, share_k)) nd[[j]] <- median(smp[Event == 0][[j]], na.rm = TRUE)
-      nd[[share_k]] <- xs; ef <- predict(m, nd, type = "link", exclude = grep("County", tm, value = TRUE)); amt <- exp(ef - max(ef))
+    # response curves (others at typical unchanged-land values), the surface from the historical end year over the study area, on the
+    # model grid, and for adjacency the fitted share curve, scaled to 1 at its highest (src/suitability-fit.R)
+    for (k in r$curves) out_curve[[length(out_curve) + 1]] <- data.table(Surface = sname, Covariate = k$Covariate, X = k$X, Effect = k$Effect)
+    surf <- to_model(setValues(rast(G), r$pv))
+    if (!is.null(r$adj)) { xs <- r$adj$xs; amt <- r$adj$amt
       for (g in gs[Adjacency == TRUE, TransitionGroupId]) { adj_set[[g]] <- data.table(TransitionGroupId = g, StateAttributeTypeId = attr_k, NeighborhoodRadius = adj_r, UpdateFrequency = adj_up)
         adj_mult[[g]] <- data.table(TransitionGroupId = g, AttributeValue = xs, Amount = round(amt, 5)) } }
     }   # (the fitted map is used)
@@ -488,6 +460,7 @@ for (sname in unique(al$Surface)) {
   progressBar()
 }
 
+tm_part("multipliers")
 # ---- multipliers: the surface times each group's stage 9 map, from the historical end + 1 --------------------------------------
 new_rows <- list()
 for (i in seq_len(nrow(al))) { g <- al$TransitionGroupId[i]
@@ -531,6 +504,7 @@ if (length(adj_set)) {
   write_stsim(rbind(keep10("TransitionAdjacencyMultiplier", mine10), rbindlist(adj_mult), fill = TRUE), "TransitionAdjacencyMultiplier")
   say("Adjacency: %s; share within %g m, updated every %d years", paste(rbindlist(adj_set)[, sprintf("%s (%s)", TransitionGroupId, StateAttributeTypeId)], collapse = ", "), adj_r, adj_up) }
 
+tm_part("patch sizes")
 # ---- patch sizes: each Target group's historical event sizes as an ST-Sim size distribution ------------------------------------
 # A patch's area in model cells (at least 1); size classes of 1, 2, 3, 5, 10, 20, 50, ... cells up to the largest patch; relative
 # amount = the number of patches in the class (ST-Sim samples event sizes from it until they sum to the target). The classes are
@@ -575,3 +549,4 @@ if (length(out_curve)) write_ds(rbindlist(out_curve), "OutputSuitabilityCurve")
 write_ds(rbindlist(out_map), "OutputSuitabilityMap")
 progressBar()
 finish_checks()
+tm_report()

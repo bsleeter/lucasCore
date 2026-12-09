@@ -28,11 +28,12 @@ opt <- read_ds("BuildOptions"); y1 <- opt$EndYear[1]
 ic <- as.data.table(datasheet(scn, "stsim_InitialConditionsSpatial", optional = TRUE, lookupsAsFactors = FALSE))
 if (!nrow(ic) || is.na(ic$StratumFileName[1])) fail("no strata rasters: this scenario must depend on a Build result")
 P <- rast(ic$StratumFileName[1])
+tm_part("dependencies")
 # ---- dependencies (2.5.1: one order for every model): the Projection Setup result listed above the Build result (add the Build, then
 # the setup), so this result carries the setup's starting maps and projections can list it on top. Without the setup, or with the Build
 # above it, the result would carry the Build's maps and restart a projection from them (Dorchester projection 84, user decision 2026-12-02)
-local({ L0 <- ssimLibrary(main_library()); deps <- run_dependencies()
-  has <- function(id, sheet) nrow(datasheet(rsyncrosim::scenario(L0, id), sheet, optional = TRUE, lookupsAsFactors = FALSE)) > 0
+local({ deps <- run_dependencies()
+  has <- function(id, sheet) nrow(datasheet(dep_scenario(id), sheet, optional = TRUE, lookupsAsFactors = FALSE)) > 0
   is_setup <- vapply(deps, function(id) has(id, ds("OutputProjectionSchedule")), TRUE)
   if (!any(is_setup)) fail(paste("add the Projection Setup result to this scenario's dependencies, after the Build result (Studio lists it on top):",
     "this result carries the setup's starting maps, which projections start from. %s"), dependency_note())
@@ -43,6 +44,7 @@ local({ L0 <- ssimLibrary(main_library()); deps <- run_dependencies()
     deps[top], paste(above, collapse = ", "), dependency_note()) })
 wopt <- wetland_settings(); fm <- climate_flows(read_ds("ClimateOptions", cols = CLIMATE_EFFECT_COLS), STAGE, wetland_q10s(wopt))   # (Carbon Assumptions: Wetland Methane)
 
+tm_part("the run")
 # ---- the run: SSP, model and replicate --------------------------------------------------------------------------------------
 pc <- as.data.table(datasheet(scn, ds("ProjectionClimate"), optional = TRUE, lookupsAsFactors = FALSE))
 gv <- function(k) if (nrow(pc) && k %in% names(pc)) pc[[k]][1] else NA
@@ -54,7 +56,7 @@ co2_choice <- co2_pick$series
 mk <- tryCatch(mortality_climate_options(tryCatch(read_ds("MortalityClimate"), error = function(e) data.table())), error = function(e) fail("%s", conditionMessage(e)))
 # a Projection Setup among the dependencies whose Mortality page hands the timing and amount to this result: its drawn blocks (the
 # schedule), its rates by year (the lookup) and the units they are for
-dep_find <- function(sheet, keep) { L <- ssimLibrary(main_library()); for (id in run_dependencies()) { z <- as.data.table(datasheet(rsyncrosim::scenario(L, id), sheet, optional = TRUE, lookupsAsFactors = FALSE))
+dep_find <- function(sheet, keep) { for (id in run_dependencies()) { z <- as.data.table(datasheet(dep_scenario(id), sheet, optional = TRUE, lookupsAsFactors = FALSE))
   if (nrow(z)) { z <- keep(z); if (nrow(z)) return(z) } }; NULL }
 ms <- list(dv = dep_find("stsim_DistributionValue", function(z) z[!is.na(DistributionTypeId) & DistributionTypeId == MORT_RATE_ALL]))
 if (!is.null(ms$dv)) { ms$sch <- dep_find(ds("OutputProjectionSchedule"), function(z) z[SamplingSet == MORT_SET])
@@ -101,6 +103,7 @@ if (nrow(fm) || mk$on || fire_analog) {
 }
 progressBar()
 
+tm_part("LOCA2 against the climate model's own 19")
 # ---- LOCA2 against the climate model's own 1991-2020 normal ---------------------------------------------------------------
 if (nrow(fm)) {
   win <- climate_window(P)
@@ -114,12 +117,12 @@ if (nrow(fm)) {
   # RAP fit: the October-September water year's rain by season from the same monthly files, against the model's own 1991-2020 normals
   SS <- NULL; if ("RAP fit" %in% fm$Model) { SS <- la("ppt_seasons", c(y1, years)); Sn <- lapply(la("ppt_seasons", 1991:2020), mean)
     say("RAP fit: water-year precipitation by season from %s monthly", label) }
-  for (y in years) { Ty <- TT[[as.character(y)]]; Py <- PP[[as.character(y)]]
-    wy <- if (is.null(SS)) NULL else rap_water_year(lapply(SS, `[[`, as.character(y)), lapply(SS, `[[`, as.character(y - 1)), Sn)
-    em$emit(y, Ty, Py, Pl, LTn, LPn, lnrm, label, wy); Pl <- Py }
+  # the years' maps on parallel workers (src/climate.R): each year from its own fields and last year's rain
+  climate_emit_years(em, fm, P, prm, years, list(T = TT, P = PP, S = SS, Sn = if (is.null(SS)) NULL else Sn, Tn = LTn, Pn = LPn, nrm = lnrm, climate = label), "Projection climate maps")
 }
 progressBar()
 
+tm_part("checks and the join with the Build's PRI")
 # ---- checks and the join with the Build's PRISM years --------------------------------------------------------------------
 if (nrow(fm)) {
   out <- climate_finish(em, fm, P, STAGE); summ <- out$summ
@@ -135,6 +138,7 @@ if (nrow(fm)) {
 }
 progressBar()
 
+tm_part("CO2 fertilization")
 # ---- CO2 fertilization (src/co2.R) ----------------------------------------------------------------------------------------
 co2 <- NULL
 if (co2_pick$build) say("CO2 fertilization: %s, set by the Build's Climate Options%s", co2_choice, if (co2_pick$page == co2_choice) " (the Climate page has the same)" else sprintf(" (this scenario's Climate page has %s, which is not used)", co2_pick$page))
@@ -174,6 +178,7 @@ if (co2_choice == "None") say("CO2 fertilization: None (growth does not respond 
 }
 progressBar()
 
+tm_part("drought and insect mortality")
 # ---- drought and insect mortality: the setup's draws placed and scaled by this run's dry periods (src/mortality.R) -----------
 # A Projection Setup whose Mortality page hands the timing and amount to this result drew the blocks of historical years and wrote the
 # rates as a lookup by the drawn year, with no values for the lookup's two variables. Here they are written to the External Variables
@@ -217,6 +222,7 @@ if (linked) {
   mcl <- list(rows = rows, summ = msum)
 }
 
+tm_part("projected fire")
 # ---- projected fire: each projection year draws its fire year among the reference years whose fire season was most like its own -----
 # (the Fire and Climate page: the analog draw of its Analog Years nearest years, blank = 10; or the setup's own draws). The index is the
 # fire season's (May-September) heat and dryness from maximum temperature and precipitation: PRISM for the reference years, this LOCA2
@@ -254,18 +260,19 @@ if (fire_linked) {
   fcl <- list(rows = fire_climate_rows(draw), summ = fsum)
 }
 
+tm_part("sea-level rise")
 # ---- sea-level rise (to-do 2, src/sea-level.R): coastal marsh drowning from NOAA's marsh migration maps -----------------------
 # The Sea Level page (blank = off). The rows go to stsim_TransitionSpatialMultiplier, which hides the Projection Setup's: the setup's
 # rows are carried over (every group but the two this writes after the historical end), so the setup must be a dependency.
 slr <- NULL
 if (slo$on) {
-  L0 <- ssimLibrary(main_library()); dep_tsm <- NULL; nlcd <- NULL
+  dep_tsm <- NULL; nlcd <- NULL
   full_path <- function(f, id, sheet) ifelse(is.na(f), NA_character_, file.path(paste0(main_library(), ".data"), sprintf("Scenario-%d", id), sheet, basename(f)))
   # the Projection Setup result: the dependency with a projection schedule (stage 9 always writes one), in either order (2.5.1: it was
   # the first with transition maps after the first projection year, which missed a setup whose maps all start that year, as when its
   # fire years come from the Projection Climate result)
   setup_id <- NA_integer_
-  for (id in run_dependencies()) { S0 <- rsyncrosim::scenario(L0, id)
+  for (id in run_dependencies()) { S0 <- dep_scenario(id)
     if (is.na(setup_id) && nrow(datasheet(S0, ds("OutputProjectionSchedule"), optional = TRUE, lookupsAsFactors = FALSE))) {
       z <- as.data.table(datasheet(S0, "stsim_TransitionSpatialMultiplier", optional = TRUE, lookupsAsFactors = FALSE))
       if (nrow(z)) { dep_tsm <- z[, MultiplierFileName := full_path(MultiplierFileName, id, "stsim_TransitionSpatialMultiplier")]; setup_id <- id } }
@@ -288,10 +295,10 @@ if (slo$on) {
   land <- !is.na(values(P, mat = FALSE)); cell_km2 <- prod(res(P)) / 1e6
   # the start-year landscape: the Build's start maps (the first dependency other than the setup with initial conditions, in either
   # order; 2.5.1: it was whichever dependency was listed first) with the record's water change up to the historical end replayed
-  b_ic <- NULL; for (id in setdiff(run_dependencies(), setup_id)) { z <- as.data.table(datasheet(rsyncrosim::scenario(L0, id), "stsim_InitialConditionsSpatial", optional = TRUE, lookupsAsFactors = FALSE))
+  b_ic <- NULL; for (id in setdiff(run_dependencies(), setup_id)) { z <- as.data.table(datasheet(dep_scenario(id), "stsim_InitialConditionsSpatial", optional = TRUE, lookupsAsFactors = FALSE))
     if (nrow(z)) { b_ic <- full_path(z$StateClassFileName[1], id, "stsim_InitialConditionsSpatial"); break } }
   v0 <- values(rast(if (!is.null(b_ic)) b_ic else ic$StateClassFileName[1]), mat = FALSE)
-  sic <- as.data.table(datasheet(rsyncrosim::scenario(L0, setup_id), "stsim_InitialConditionsSpatial", optional = TRUE, lookupsAsFactors = FALSE))
+  sic <- as.data.table(datasheet(dep_scenario(setup_id), "stsim_InitialConditionsSpatial", optional = TRUE, lookupsAsFactors = FALSE))
   if (nrow(sic)) for (k in grep("FileName$", names(sic), value = TRUE)) sic[[k]] <- full_path(sic[[k]], setup_id, "stsim_InitialConditionsSpatial")
   cur <- slr_classes_at_end(v0, dep_tsm[grepl("^WaterChange-", basename(MultiplierFileName)) & Timestep <= y1], pmap)
   # the Data Sources (recorded in Data Sources Used): the Sweet 2022 scenarios (blank = the package copy) and the region's NOAA marsh
@@ -366,6 +373,7 @@ if (slo$on) {
     check(STAGE, "sea level: the setup's transition spatial multipliers are all carried over", nrow(keep) == nrow(dep_tsm[!(TransitionGroupId %in% sgroups & Timestep > y1)])) }
 }
 
+tm_part("outputs")
 # ---- outputs: the projection years only (the Build's summary rows are not carried into this result) ------------------------
 if (nrow(out$rows) && "Climate" %in% stsim_list("FlowMultiplierType")$Name) out$rows[, FlowMultiplierTypeId := "Climate"]
 # this scenario's rows hide the Build's, so the Build's Site Productivity and Grass and Shrub Productivity multipliers (stage 8) come along
@@ -400,4 +408,5 @@ if (!is.null(slr)) { write_stsim(slr$tsm, "TransitionSpatialMultiplier"); write_
       nrow(slr$tsm), y1 + 1L, if (!is.null(slr$ic)) ", and the setup's hand-over initial conditions" else "") }
 progressBar()
 finish_checks()
+tm_report()
 progressBar(type = "end")

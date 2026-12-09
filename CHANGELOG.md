@@ -235,8 +235,24 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   `tests/unit-agriculture.R`.
 - **Saves no longer start the SyncroSim console once a stage has run.** The column lists SyncroSim gives for a sheet are kept in
   a file beside R's temporary folder, for the package version and SyncroSim in use, and the next stage reads them from there.
+- **A Projection Climate result is made in less time, with the same maps and tables.** Stage 11 asked SyncroSim for the
+  scenario list, the dependencies and the installed packages again at every lookup among its dependencies (70 starts of the
+  console, 83 seconds on a Kitsap test library); each is now asked once a stage (`main_lib`, `dep_scenario` and
+  `run_dependencies` in `src/shared.R`, which every stage shares). The years' climate maps are made on parallel workers
+  (`climate_emit_years` in `src/climate.R`), each worker with PROJ set as the stage has it. On that library the stage went from
+  200 seconds in R to 43.
+- **A Projection Setup is made in less time, with the same maps, tables and log.** Stage 10 fitted its surfaces one after
+  another; nothing of one surface is used by another. It now samples every fitted surface in one pass over the years, a worker
+  a year where memory allows, each reading the year's layers once for all the surfaces (it had ten workers and read them again
+  for each surface). The surfaces are then fitted side by side, a process each: the fit on the years before the test years,
+  that map's score, the fit on every year, the response curves and the map (`src/suitability-fit.R`). Each fit keeps the
+  threads it had; the processes at once are held to twice the machine's cores in threads and to free memory, so a smaller
+  machine runs fewer at a time. The medians of a surface's unchanged land are taken once for its response curves, not once
+  for every pair of covariates. On a Kitsap test library (seven fitted surfaces, a 1930 by 2198 fitting grid) the stage went
+  from 364 seconds in R to 97, and stage 9 from 95 to about 50 once its sheets' column lists were on disk.
+  `tests/unit-suitability-fit.R`.
 - **More in the "time:" lines**: how long each parallel step took to start its workers, set them up and run; how many times
-  the SyncroSim console was started and for what; and, in stage 8, the seconds in each part. The environment variable
+  the SyncroSim console was started and for what; and, in stages 8 to 11, the seconds in each part. The environment variable
   `LUCAS_PROFILE=<folder>` writes an R profile of each stage there.
 - **Seven package defaults of a Build have changed.** Forest in the start year is Annual NLCD and tree canopy cover (was Annual
   NLCD alone); land cover resampling is area-matched (was the most common class); the forest type map is TreeMap (was LANDFIRE

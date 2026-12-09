@@ -234,6 +234,33 @@ climate_emitter <- function(fm, P, prm) {
                                                  Max = max(v, na.rm = TRUE), NaCells = sum(is.na(v))) } }
   e }
 
+# emit() for many years on parallel workers (2026-12-08): a year's maps are made from that year's fields and last year's rain alone,
+# so the years run side by side and the parent takes their rows in year order, as the loop wrote them. Stage 11 of a Kitsap test
+# library spent 85 of its 200 seconds making 77 years of maps one year after another. fields: T and P, the annual series with a
+# layer named by year (P also the year before the first); S, NULL or the water year's rain by season (a list by RAP_SEASONS, the
+# year before the first too) and Sn its normals; Tn, Pn, nrm the normals; climate the label of the summary rows.
+climate_pack <- function(x) if (inherits(x, "SpatRaster")) terra::wrap(x) else if (is.list(x) && !is.data.frame(x)) lapply(x, climate_pack) else x
+climate_unpack <- function(x) if (inherits(x, "PackedSpatRaster")) terra::unwrap(x) else if (is.list(x) && !is.data.frame(x)) lapply(x, climate_unpack) else x
+climate_year_fields <- function(y, f) { k <- as.character(y); k1 <- as.character(y - 1)
+  list(Ty = f$T[[k]], Py = f$P[[k]], Pl = f$P[[k1]], wy = if (is.null(f$S)) NULL else rap_water_year(lapply(f$S, `[[`, k), lapply(f$S, `[[`, k1), f$Sn)) }
+# (a worker sets PROJ as the stage does, clear_syncrosim_proj(): without it LOCA2's WGS84 fields went onto the NAD83 grid by another
+# datum shift, and a cell in most maps rounded the other way in the third decimal)
+climate_worker_setup <- function(b) { suppressPackageStartupMessages({ library(terra); library(data.table) }); clear_syncrosim_proj(); b <- climate_unpack(b)
+  assign(".climate_w", list(em = climate_emitter(b$fm, b$P, b$prm), f = b$f), envir = globalenv()); NULL }
+climate_worker_year <- function(y) { w <- get(".climate_w", envir = globalenv()); e <- w$em; f <- w$f
+  e$rows <- list(); e$summ <- list(); e$draws <- list(); e$unfilled <- 0; x <- climate_year_fields(y, f)
+  e$emit(y, x$Ty, x$Py, x$Pl, f$Tn, f$Pn, f$nrm, f$climate, x$wy)
+  list(rows = e$rows, summ = e$summ, draws = e$draws, unfilled = e$unfilled) }
+CLIMATE_WORKER_NAMES <- c("climate_emitter", "climate_unpack", "climate_year_fields", "climate_worker_setup", "climate_worker_year", "rap_water_year", "miami", "miami_t",
+                          "climate_draw_values", "climate_draw_rap_values", "RAP_SEASONS", "write_raster", "TD", "env", "clear_syncrosim_proj")
+climate_emit_years <- function(em, fm, P, prm, years, fields, label) {
+  b <- climate_pack(list(fm = fm, P = P, prm = prm, f = fields))  # (the worker's function is the one defined at the top level: a function made here would be sent with this call's rasters, which took
+  # as long to send to each worker as its years took to make)
+  res <- par_lapply_mem(as.list(years), climate_worker_year, label,
+    init = function(cl, nw) { parallel::clusterExport(cl, CLIMATE_WORKER_NAMES, envir = globalenv()); parallel::clusterCall(cl, climate_worker_setup, b); NULL })
+  for (r in res) { em$rows <- c(em$rows, r$rows); em$summ <- c(em$summ, r$summ); em$draws <- c(em$draws, r$draws); em$unfilled <- max(em$unfilled, r$unfilled) }
+  invisible(em) }
+
 # the rows and summary of an emitter, with a constant 1.0 the year after the last (ST-Sim keeps the last multiplier otherwise)
 climate_finish <- function(e, fm, P, stage) {
   summ <- rbindlist(e$summ); rows <- rbindlist(e$rows, fill = TRUE); last <- max(summ$Timestep)
