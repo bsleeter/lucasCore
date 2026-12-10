@@ -2,6 +2,25 @@
 
 Changes to lucasCore by version. Version numbers follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- **Run Figures maps the spread of carbon over the iterations.** A run on a Build keeps the stock maps of every iteration
+  (2.6.0), so the spread the charts draw around a total can now be mapped cell by cell. The new figure *Spread of carbon over
+  the iterations*, after the carbon maps, shows for the run's last year (a) how much each cell's total ecosystem carbon
+  differs over the iterations (the highest iteration less the lowest, or the 95th less the 5th percentile of 20 iterations
+  or more, as in the charts), (b) the same as a share of the cell's mean, and (c, d) the same for live carbon. The spread
+  comes from chance (where fire, harvest and the other transitions fall) and, in a run on a Build with draws, from each
+  iteration's own growth and carbon values. The figure is left out for a run that kept no stock maps of each iteration
+  (`src/run-figures.R`, `it_stock_files`; `tests/unit-run-figure-spread.R`).
+
+### Fixed
+
+- **Run Figures captions no longer say a run writes no stock maps of each iteration.** The captions of *Carbon against the
+  carrying capacity* and its map said the spread of the stock could not be mapped. They now point to the new figure, or say
+  that this run kept no such maps when it was made on an earlier Build.
+
 ## 2.6.0 - 2026-12-09
 
 ### Added

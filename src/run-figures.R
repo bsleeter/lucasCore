@@ -14,7 +14,8 @@
 # A stand-alone projection is drawn with its historical run in front (find_history, join_runs): one set of figures from the start of the
 # history to the end of the projection, a dashed line where the projection starts.
 # A run of more than one iteration also gives its tables by iteration (the spread drawn around the means: itmat, itrng) and the maps of
-# every iteration, counted into the chance-of-change map figure.
+# every iteration, counted into the chance-of-change map figure; and, when the run kept the stock maps of every iteration (a run on a
+# Build from lucasCore 2.6.0), the spread of total ecosystem carbon and live carbon over the iterations, cell by cell (it_stock_files).
 # load_run(lib, rid, ...) reads the run: its tables summed in SQL (iterations averaged) and its first-iteration maps by path; maps the
 # run did not write (state class, fire or harvest transitions, total ecosystem carbon) leave their figure or panel out. Drought and
 # insect mortality (lucasCore 2.0) has a panel of Transitions per year, is a cause in the after-disturbance maps and charts, and its
@@ -137,6 +138,13 @@ load_run <- function(lib, rid) {
   hl <- q("SELECT o.Timestep, g.Name AS Grp, o.Filename FROM stsim_OutputAverageSpatialStockGroup o JOIN stsim_StockGroup g ON g.StockGroupId = o.StockGroupId
            WHERE o.ScenarioId = %d AND g.Name IN ('Biomass: Total', 'DOM: Deadwood', 'DOM: Litter') AND o.Timestep IN (%d, %d)", rid, yrs[1], yrs[2])
   hl_of <- function(y) { d <- hl[Timestep == y]; if (uniqueN(d$Grp) < 3) character() else vapply(c("Biomass: Total", "DOM: Deadwood", "DOM: Litter"), function(g) path("stsim_OutputAverageSpatialStockGroup", d[Grp == g, Filename]), "") }
+  # the stock maps of every iteration in the last year (lucasCore 2.6.0: a run on a Build writes its stock type maps for every
+  # iteration, src/iteration-stock-maps.R), and the stock types each summary group adds up: the spread of carbon figure
+  stk_it <- if (nit > 1 && dbExistsTable(con, "stsim_OutputSpatialStockGroup")) q("SELECT o.Iteration, g.Name AS Grp, o.Filename FROM stsim_OutputSpatialStockGroup o JOIN stsim_StockGroup g ON g.StockGroupId = o.StockGroupId
+           WHERE o.ScenarioId = %d AND o.Timestep = %d", rid, yrs[2]) else data.table()
+  if (nrow(stk_it)) stk_it[, File := file.path(dd, "stsim_OutputSpatialStockGroup", basename(Filename))]
+  stk_mem <- if (nrow(stk_it) && dbExistsTable(con, "stsim_StockTypeGroupMembership")) q("SELECT DISTINCT g.Name AS Grp, t.Name AS Typ FROM stsim_StockTypeGroupMembership m JOIN stsim_StockGroup g ON g.StockGroupId = m.StockGroupId
+           JOIN stsim_StockType t ON t.StockTypeId = m.StockTypeId WHERE m.ScenarioId = %d AND g.Name IN ('Total Ecosystem', 'Biomass: Total')", rid) else data.table(Grp = character(), Typ = character())
   # post-disturbance return and conversion, and reforestation (to-do 57 step 6): their yearly maps of iteration 1
   pdm <- q("SELECT o.Timestep, g.Name AS Grp, o.Filename FROM stsim_OutputSpatialTransition o JOIN stsim_TransitionGroup g ON g.TransitionGroupId = o.TransitionGroupId
            WHERE o.ScenarioId = %d AND o.Iteration = 1 AND (g.Name LIKE 'Post-disturbance: %%' OR g.Name = 'Reforestation')", rid)
@@ -150,8 +158,18 @@ load_run <- function(lib, rid) {
        carbon0 = path("stsim_OutputAverageSpatialStockGroup", te[Timestep == yrs[1], Filename]), carbon1 = path("stsim_OutputAverageSpatialStockGroup", te[Timestep == yrs[2], Filename]),
        hl0 = hl_of(yrs[1]), hl1 = hl_of(yrs[2]), age0 = path("stsim_OutputSpatialAge", agm[Timestep == yrs[1], Filename]), age1 = path("stsim_OutputSpatialAge", agm[Timestep == yrs[2], Filename]),
        age_last = if (nrow(agl)) setNames(file.path(dd, "stsim_OutputSpatialAge", basename(agl$Filename)), agl$Iteration) else character(),
-       pd =if (nrow(pdm)) pdm[, .(Timestep, Grp, File)] else NULL)
+       pd =if (nrow(pdm)) pdm[, .(Timestep, Grp, File)] else NULL, stk_it = stk_it, stk_mem = stk_mem)
 }
+# it_stock_files: the last year's maps of stock group grp by iteration (load_run's stk_it), a list named by iteration of the files to
+# add up: the group's own map where the run wrote one for each iteration (runs made before 2.6.0 with the maps switched on by hand),
+# else the maps of every stock type in the group (its membership in the run). An iteration lacking a file is left out; NULL when
+# fewer than two iterations have their maps.
+it_stock_files <- function(X, grp) { S <- X$stk_it; if (is.null(S) || !nrow(S)) return(NULL)
+  typ <- paste0(X$stk_mem[Grp == grp, Typ], " [Type]")
+  out <- lapply(split(S, S$Iteration), function(d) { own <- d[Grp == grp, File]
+    f <- if (length(own)) own[1] else if (length(typ) && all(typ %in% d$Grp)) d[Grp %in% typ, File] else character()
+    if (length(f) && all(file.exists(f))) f else NULL })
+  out <- out[!vapply(out, is.null, TRUE)]; if (length(out) < 2) NULL else out }
 
 # ---- a projection's historical run, and the two joined -------------------------------------------------------------------
 # A stand-alone projection starts from a historical run's final year (stage 9's Projection Start, in its Projection Setup result).
@@ -548,6 +566,44 @@ run_figures <- function(X, grid, sc_colours, dem, label, observed, outdir, run_n
   live_of <- function(h) if ("Biomass: Total" %in% names(h)) h[["Biomass: Total"]] else NA_character_
   carbon_maps("live_carbon_change", "Live carbon", live_of(X$hl0), live_of(X$hl1), "live biomass: stems, branches, foliage and roots")
 
+  # ---- maps: the spread of carbon over the iterations (user 2026-12-09) -------------------------------------------------------
+  # A run on a Build keeps the stock type maps of every iteration (lucasCore 2.6.0), so the spread the charts draw around a total can
+  # be mapped cell by cell: the last year's total ecosystem carbon and live carbon of each iteration, their spread (as the charts':
+  # the highest less the lowest, or the 95th less the 5th percentile of 20 iterations or more) in Mg C/ha and as a share of the
+  # cell's mean. Left out when the run did not write those maps.
+  FT <- if (has_it) it_stock_files(X, "Total Ecosystem") else NULL; FL <- if (has_it) it_stock_files(X, "Biomass: Total") else NULL
+  has_cspread <- !is.null(FT)
+  if (has_cspread) {
+    w <- which(inz)
+    cell_spread <- function(Fs) { n <- length(Fs); A <- vapply(Fs, function(fs) { v <- 0; for (f in fs) v <- v + cv(rast(f))[w]; v }, numeric(length(w)))
+      mn <- rowMeans(A)
+      sp <- if (n >= 20) { S <- matrix(A[order(row(A), A)], ncol = n, byrow = TRUE)   # (each row sorted; type 7 quantiles, as quantile())
+          qv <- function(p) { h <- (n - 1) * p + 1; l <- floor(h); S[, l] + (h - l) * (S[, min(l + 1, n)] - S[, l]) }; qv(.95) - qv(.05)
+        } else { cols <- lapply(seq_len(n), function(j) A[, j]); do.call(pmax, cols) - do.call(pmin, cols) }
+      sp[is.na(mn)] <- NA; full <- function(v) { o <- rep(NA_real_, length(inz)); o[w] <- v; o }
+      list(sp = full(sp), mn = full(mn), n = n, tg = colSums(A, na.rm = TRUE) * prod(res(el)) / 1e4 / 1e6) }
+    RMP <- colorRampPalette(c("#eef0f5", "#8c96c6", "#4d3a7f")); SB <- c(0, 1, 2, 5, 10, 20, 50, Inf)
+    how <- function(n) if (n >= 20) "95th less 5th percentile" else "highest less lowest iteration"
+    # the classes of a spread in Mg C/ha: under 0.1 (no spread to speak of), then breaks at the 10th, 25th, 50th, 75th, 90th and 98th
+    # percentile of the cells above it, rounded
+    sbrk <- function(v) { pos <- v[inz & !is.na(v) & v >= 0.1]; p <- if (length(pos)) quantile(pos, c(.1, .25, .5, .75, .9, .98), names = FALSE) else numeric()
+      b <- unique(c(0.1, ifelse(p >= 10, round(p), round(p, 1)))); b <- b[b >= 0.1]; fm <- function(x) format(x, big.mark = ",", trim = TRUE, scientific = FALSE, drop0trailing = TRUE)
+      list(brk = c(-Inf, b, Inf), lab = c(paste0("<", fm(b[1])), if (length(b) > 1) vapply(b[-length(b)], fm, ""), paste0(">", fm(b[length(b)])))) }
+    pan <- function(D, what) { s <- sbrk(D$sp); rel <- ifelse(!is.na(D$mn) & D$mn >= 1, 100 * D$sp / D$mn, NA_real_)
+      list(list(k = classed(D$sp, s$brk), cols = RMP(length(s$brk) - 1), lab = s$lab, title = sprintf("%s: spread over %d iterations (Mg C/ha)", what, D$n),
+                sub = sprintf("%s; median %.1f Mg C/ha", how(D$n), median(D$sp[inz], na.rm = TRUE))),
+           list(k = classed(rel, SB), cols = RMP(7), lab = rep("", 7), edges = c("0", "1", "2", "5", "10", "20", "50", "more"), title = sprintf("%s: spread as a share of the mean (%%)", what),
+                sub = sprintf("median %.0f%%; over 20%% on %.0f%% of the land; grey: under 1 Mg C/ha", median(rel[inz], na.rm = TRUE), 100 * mean(rel[inz] > 20, na.rm = TRUE)))) }
+    DT <- cell_spread(FT); DL <- if (!is.null(FL)) cell_spread(FL) else NULL
+    map_figure("carbon_spread", sprintf("Spread of carbon over the iterations, %d", y1), c(pan(DT, "Total ecosystem carbon"), if (!is.null(DL)) pan(DL, "Live carbon")),
+      sprintf(paste0("How much each cell's carbon in %d differs over the run's iterations, from the stock maps the run keeps of every iteration. (a) Total ecosystem carbon: %s, where %d iterations have their maps ",
+          "(their totals run from %.1f to %.1f Tg C). (b) The same as a share of the cell's mean over the iterations. %s",
+          "The iterations differ by chance, in where fire, harvest and the other transitions fall: a cell disturbed in one iteration and not in another has a wide spread. ",
+          "In a run on a Build with draws they also differ in each iteration's own growth and carbon values (FIA draws, non-forest draws, climate response draws), which widens the spread on undisturbed land as well. ",
+          "The lightest class of (a)%s is land with no spread to speak of (under 0.1 Mg C/ha); the others are set by the spread of the rest of the land.%s"),
+        y1, if (DT$n >= 20) "the 95th percentile of the iterations less the 5th" else "the highest iteration less the lowest", DT$n, min(DT$tg), max(DT$tg),
+        if (!is.null(DL)) "(c, d) The same for live carbon (stems, branches, foliage and roots). " else "", if (!is.null(DL)) " and (c)" else "", relief)) }
+
   # ---- charts: land area by cover group --------------------------------------------------------------------------------------
   ar <- copy(X$area); ar[, Group := cover_group(Class)]; ag <- ar[, .(km2 = sum(ha) / 100), by = .(Timestep, Group)]
   gr <- names(COVER_COLS)[names(COVER_COLS) %in% ag$Group]; yy <- sort(unique(ag$Timestep))
@@ -623,7 +679,7 @@ run_figures <- function(X, grid, sc_colours, dem, label, observed, outdir, run_n
       "land would carry. Soil is not counted. It is fixed at the Build's historical climate. ",
       sprintf("(a) The run's stock of the three pools against the capacity%s. (b) The stock as a share of the capacity; above 100%% the land holds more than its natural regime would keep (fire exclusion, for one). ", if (has_up) " and its upper bound, the same land at the old-growth end of its curves" else ""),
       if (has_split) sprintf("(c) The deficit (capacity less stock) by cause in %d and %d, from the run's maps: developed and farmed land; disturbed land waiting to return to its cover; and, on land in its potential cover, live biomass (for forest, stands younger or older than the natural regime's mean age; a cell's stocking is in its capacity) apart from dead wood and litter (which also follow stand age: a landscape under its natural regime holds recently burned stands, rich in dead wood, and old ones; and, in part, the disturbance the Build starts each stand after, Carbon Assumptions: Spin-up). A cause's value is net of land above its capacity; and natural grassland, shrubland and barren land whose capacity is mostly forest (forest at the start that has since converted and, when Carbon Capacity Options counts it so, land LANDFIRE BpS maps as forest potential).", y0, y1) else "",
-      if (!is.null(rk)) paste0(SPR, if (has_split) " The split by cause in (c) is of the run's mean maps (the runs write no stock map per iteration); the range in its title is the total deficit's." else "") else ""),
+      if (!is.null(rk)) paste0(SPR, if (has_split) " The split by cause in (c) is of the run's mean maps (the mean over the iterations); the range in its title is the total deficit's." else "") else ""),
       1, if (has_split) 3 else 2, h = 1150, draw = function() {
         low(); cum <- t(apply(M, 1, cumsum)); top <- max(cum, cs$Capacity, if (has_up) cs$UpperBound, na.rm = TRUE) * 1.06
         plot(NA, xlim = range(yy), ylim = c(0, top), xlab = "", ylab = "Tg C", bty = "l"); hgrid()
@@ -655,7 +711,8 @@ run_figures <- function(X, grid, sc_colours, dem, label, observed, outdir, run_n
         list(k = classed(dv, dbrk), cols = RAMP_CHG(length(dbrk) - 1), lab = dlab, title = sprintf("%sStock less capacity, %d (Mg C/ha)", if (X$nit > 1) "Mean " else "", y1), sub = "brown below the capacity, green above")),
         sprintf("(a) The carbon carrying capacity: live biomass, dead wood and litter under each cell's potential natural vegetation and natural fire regime (the Build's Carbon Capacity map). (b) The run's stock of those pools in its last year%s. (c) The difference; a forest cell older than its regime's mean stands above its capacity, a young or cleared one below. (a) and (b) share one scale.%s%s",
                 if (X$nit > 1) sprintf(", the mean of its %d iterations", X$nit) else "",
-                if (X$nit > 1) " The run writes its stock maps as the mean over the iterations only, so their spread cannot be mapped (Carbon against the carrying capacity charts the spread of the totals)." else "", relief)) } }
+                if (X$nit <= 1) "" else if (has_cspread) " The spread of carbon over the iterations is mapped in Spread of carbon over the iterations, and the spread of this stock's total is charted in Carbon against the carrying capacity." else
+                  " This run kept no stock maps of each iteration (a run on a Build made with lucasCore 2.6.0 or later keeps them), so the spread over the iterations is not mapped; Carbon against the carrying capacity charts the spread of the totals.", relief)) } }
 
   # ---- charts: carbon fluxes -------------------------------------------------------------------------------------------------
   # (a) productivity and respiration; (b) losses by cause and NBP; (c) emissions to the atmosphere by driver; (d) carbon carried off the

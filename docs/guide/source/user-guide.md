@@ -1561,6 +1561,7 @@ Stage 13 draws report figures of a run in the same format as the Build figures (
 | Forest harvest | (a) times harvested; (b) most intensive harvest type; (c) year of the last harvest, in 5-year classes |
 | Total ecosystem carbon | (a, b) carbon in the first and last year; (c) the change, loss in brown and gain in green |
 | Live carbon (from lucasCore 2.2) | the same maps as Total ecosystem carbon, for live biomass alone |
+| Spread of carbon over the iterations (added after lucasCore 2.6.0) | for a run of several iterations: (a) how much each cell's total ecosystem carbon in the last year differs over the iterations (the highest less the lowest, or the 95th less the 5th percentile of 20 iterations or more); (b) the same as a share of the cell's mean; (c, d) the same for live carbon. The spread comes from chance (where fire, harvest and the other transitions fall) and, on a Build with draws, from each iteration's own growth and carbon values. It needs the stock maps of every iteration, which a run on a Build made with lucasCore 2.6.0 or later writes |
 | Land area by cover group | (a) area of each cover group per year; (b) change since the first year |
 | Transitions per year | each family's area per year in the run (bars) against the Build's record (points) |
 | Carbon stocks | (a) carbon by pool per year; (b) the net ecosystem carbon balance |
