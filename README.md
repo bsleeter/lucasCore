@@ -4,6 +4,8 @@ SyncroSim 3 add-on to ST-Sim (stsim 4.5.x) that builds LUCAS land-use and carbon
 curves, CBM carbon parameters, spatial initial conditions, historical transitions, climate multipliers and initial stocks.
 A newer version of this software may be available. See https://code.usgs.gov/LUCC/lucasCore/-/releases to view all releases.
 
+- **[Quick Start](docs/guide/quick-start.md)**: a default model in nine picture-led steps, from installing the package to the
+  first maps and charts of a projection
 - **[User Guide](docs/guide/user-guide.md)**: a step-by-step walkthrough in SyncroSim Studio, from installing the package to
   building, running and comparing models
 - **[Package blueprint](docs/blueprint/lucascore-blueprint.png)**: the stages, the scenarios they run in, and the datasheets they

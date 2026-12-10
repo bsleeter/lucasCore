@@ -15,6 +15,12 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   iteration's own growth and carbon values. The figure is left out for a run that kept no stock maps of each iteration
   (`src/run-figures.R`, `it_stock_files`; `tests/unit-run-figure-spread.R`).
 
+- **A Quick Start guide.** `docs/guide/quick-start.md` (and `quick-start.html`, made from it by
+  `docs/guide/build-quick-start.R`) builds a model with the defaults in nine steps led by pictures: install the package, make
+  the library, download the data, Build, the historical run, Run Figures, Projection Setup, Projection Climate and a
+  projection. Each step lists what to set and what the defaults cover, and links to its User Guide section for the rest. Two
+  diagrams show the path and the order of dependencies. The README links to it.
+
 ### Fixed
 
 - **Run Figures captions no longer say a run writes no stock maps of each iteration.** The captions of *Carbon against the
