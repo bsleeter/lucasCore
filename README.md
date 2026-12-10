@@ -4,14 +4,14 @@ SyncroSim 3 add-on to ST-Sim (stsim 4.5.x) that builds LUCAS land-use and carbon
 curves, CBM carbon parameters, spatial initial conditions, historical transitions, climate multipliers and initial stocks.
 A newer version of this software may be available. See https://code.usgs.gov/LUCC/lucasCore/-/releases to view all releases.
 
-- **[Quick Start](docs/guide/quick-start.md)**: a default model in nine picture-led steps, from installing the package to the
-  first maps and charts of a projection
-- **[User Guide](docs/guide/user-guide.md)**: a step-by-step walkthrough in SyncroSim Studio, from installing the package to
-  building, running and comparing models
-- **[Package blueprint](docs/blueprint/lucascore-blueprint.png)**: the stages, the scenarios they run in, and the datasheets they
-  pass to each other and to ST-Sim
-- **[Data blueprint](docs/blueprint/lucascore-data-blueprint.png)**: the national datasets in the Data Sources sheet, the stages
-  that read each one, and the setting that switches it
+- **[Quick Start](https://bsleeter.github.io/lucasCore/guide/quick-start.html)**: a default model in nine picture-led steps, from
+  installing the package to the first maps and charts of a projection ([in this repository](docs/guide/quick-start.md))
+- **[User Guide](https://bsleeter.github.io/lucasCore/guide/)**: a step-by-step walkthrough in SyncroSim Studio, from installing
+  the package to building, running and comparing models ([in this repository](docs/guide/user-guide.md))
+- **[Package blueprint](https://bsleeter.github.io/lucasCore/blueprint/)**: the stages, the scenarios they run in, and the
+  datasheets they pass to each other and to ST-Sim ([static figure](docs/blueprint/lucascore-blueprint.png))
+- **[Data blueprint](https://bsleeter.github.io/lucasCore/blueprint/data.html)**: the national datasets in the Data Sources sheet,
+  the stages that read each one, and the setting that switches it ([static figure](docs/blueprint/lucascore-data-blueprint.png))
 - **[Changelog](CHANGELOG.md)**, **[Contributing](CONTRIBUTING.md)**, **[License](LICENSE.md)**, **[Disclaimer](DISCLAIMER.md)**
 
 ## Citation
