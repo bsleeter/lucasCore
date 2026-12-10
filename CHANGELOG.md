@@ -21,6 +21,12 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   projection. Each step lists what to set and what the defaults cover, and links to its User Guide section for the rest. Two
   diagrams show the path and the order of dependencies. The README links to it, and so does the navigation bar of the User
   Guide and blueprint web pages (`nav` in `docs/blueprint/style.R`).
+- **The data blueprint shows the strata polygons.** The eight datasets behind the Stratum Sources presets (states, counties,
+  watersheds, ecoregions, pyromes, PAD-US owner and GAP status, PAD-US management units, tribal lands) are drawn as their own
+  group, wired to the stages that read them: stage 1 for strata and the study area, stage 9 for pyromes and GAP status, stage
+  10 for the outline of the study area and fitting region. `docs/blueprint/build-data.R` checks them against
+  `defaults/library/data-sources.csv` and `defaults/strata/presets.csv`. The marsh migration entry now names marsh moving
+  inland, and the page is rebuilt at 2.6.0.
 
 ### Fixed
 

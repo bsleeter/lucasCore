@@ -70,7 +70,7 @@ svg.dim .ds:not(.on) text{opacity:.4}
   {{NAV}}
   <div class="intro">
     <h1>lucasCore data blueprint</h1>
-    <p>Version {{VERSION}}: the {{N}} national datasets in the Data Sources sheet, the stages that read each one, what for, and the setting that switches it. Select a dataset or a stage, in the drawing or below.</p>
+    <p>Version {{VERSION}}: the {{N}} national datasets of the Data Sources sheet and the Stratum Sources presets, the stages that read each one, what for, and the setting that switches it. Select a dataset or a stage, in the drawing or below.</p>
   </div>
   <div class="figure">
 {{SVG}}
@@ -116,9 +116,9 @@ svg.dim .ds:not(.on) text{opacity:.4}
     detail.innerHTML = `
       <div class="d-head"><div><h2>${esc(d.label)}</h2><p class="d-meta">${esc(d.group)} · ${esc(d.vintage)}</p></div></div>
       <dl class="facts">
-        <dt>Data Sources</dt><dd>${esc(d.display)}</dd>
-        <dt>Column</dt><dd><code>${esc(d.col)}</code></dd>
-        <dt>Default path</dt><dd><code>${d.path ? esc(d.path) : 'none (blank)'}</code></dd>
+        <dt>${esc(d.sheet)}</dt><dd>${esc(d.display)}</dd>
+        <dt>${esc(d.key)}</dt><dd><code>${esc(d.col)}</code></dd>
+        <dt>${esc(d.pathlabel)}</dt><dd><code>${d.path ? esc(d.path) : 'none (blank)'}</code></dd>
       </dl>
       <h3>Read by</h3>
       <ul class="uses">${uses.map(z => `<li>${chip(z.stage)}<div class="what"><span>${esc(z.role)}</span>${when(z)}</div></li>`).join('')}</ul>`;

@@ -4,8 +4,9 @@
 # Companion to build.R (stages and datasheets). Writes lucascore-data-blueprint.svg (print), lucascore-data-blueprint.png (2x) and
 # data.html (light/dark; click a dataset or a stage). The dataset list, display names and default paths come from package.xml's Data
 # Sources sheet (its visible dataset columns: not Data Sources Home, nor a hidden retired one such as EVT 2001); the groups, short
-# labels, vintages and what each stage does with each dataset are set below. The build stops when
-# package.xml has a Data Sources column the drawing does not place, or when a stage script and the uses below disagree about which
+# labels, vintages and what each stage does with each dataset are set below. The polygons behind the Stratum Sources presets have no
+# Data Sources column: they come from defaults/library/data-sources.csv (category Study area and strata). The build stops when
+# package.xml has a Data Sources column, or that file a strata dataset, the drawing does not place, or when a stage script and the uses below disagree about which
 # columns it reads (stage 2 and 3 read the FIA columns through src/fia.R, stage 10 NCCPI also through src/nccpi.R).
 # Usage: Rscript docs/blueprint/build-data.R [out_dir]
 # =============================================================================
@@ -26,6 +27,7 @@ ds_default <- setNames(xml_attr(cols, "defaultValue"), xml_attr(cols, "name"))
 # u(stage, role, note, alt): note = the setting that switches it; alt = TRUE when only a non-default option reads it (dashed wire)
 u <- function(stage, role, note = NA_character_, alt = FALSE) list(stage = stage, role = role, note = note, alt = alt)
 fia_note <- "Growth Curve Options > FIA Data: USGS condition tables (the default is the FIA DataMart, 2026-11-09)"
+outline10 <- u(10, "Outline of the study area and of the fitting region, when their units come from this source", "Study Area; Suitability Fitting Region", TRUE)
 D <- list(
   list("FIA and strata", "EcodivisionFile", "FIA ecodivisions", "dissolved shapefile · StrtmId, StrtmNm", list(
     u(1, "Primary strata and the model lattice"), u(2, "Each plot's ecodivision, and the ecodivision climate the curves use"),
@@ -39,6 +41,29 @@ D <- list(
     u(2, "Condition tables derived from the state CSVs (carbon, volume, disturbance), cached in the folder", "Growth Curve Options > FIA Data: FIA DataMart (default)"),
     u(3, "Condition carbon pools and the measured down dead wood (COND_DWM_CALC) the decay is calibrated to", "Carbon Method: FIA measured dead wood (default)"),
     u(5, "Each TreeMap plot's forested condition (type, stand age, site class)", "Build Options: a TreeMap option", TRUE))),
+  # the polygons behind the Stratum Sources presets (defaults/strata/presets.csv, column DataSource): datasets of Data Sources Home
+  # with no Data Sources column, so the group name keeps them out of the column checks below, which check them against
+  # defaults/library/data-sources.csv instead. Stage 1 rasterizes the sources a Build uses, stage 9 the sources its transitions
+  # name, and stage 10 reads the outline of the study area and the fitting region from the source their units come from.
+  list("Strata polygons", "StatesFile", "TIGER/Line states", "US Census · 2009", list(
+    u(1, "Secondary strata, and the study area when it is named by state", "Build Options > Secondary Strata: States (default); Study Area"),
+    u(10, "Outline of the study area and of the fitting region, when their units are states", "Study Area; Suitability Fitting Region"))),
+  list("Strata polygons", "CountiesFile", "TIGER/Line counties", "US Census · 2022", list(
+    u(1, "Counties or metropolitan areas (groups of counties) as the study area or as strata", "Study Area, or Build Options > Secondary or Tertiary Strata: Counties or Metropolitan Areas", TRUE), outline10)),
+  list("Strata polygons", "WatershedsFile", "USGS Watershed Boundary Dataset", "national · HU6 and HU8", list(
+    u(1, "Watershed basins (HUC6) or subbasins (HUC8) as the study area or as strata", "Study Area, or Build Options > Secondary or Tertiary Strata: HUC6 or HUC8", TRUE), outline10)),
+  list("Strata polygons", "EcoregionsFile", "EPA ecoregions", "Level IV · dissolved to Level III", list(
+    u(1, "EPA Level III ecoregions as the study area or as strata", "Study Area, or Build Options > Secondary or Tertiary Strata: EPA Level III Ecoregions", TRUE), outline10)),
+  list("Strata polygons", "PyromesFile", "FSim pyromes", "Short et al. 2020 · RDS-2020-0020", list(
+    u(1, "Pyromes as the study area or as strata", "Study Area, or Build Options > Secondary or Tertiary Strata: Pyromes", TRUE),
+    u(9, "Each cell's pyrome: projected fire burns a share of each pyrome's burnable area, so fire crosses the strata", "Projection Transitions > Fire: Unit Source Pyromes (default)"), outline10)),
+  list("Strata polygons", "PadusFile", "PAD-US owner and GAP status", "USGS PAD-US 4.0 · state geodatabases", list(
+    u(1, "Tertiary strata: federal and tribal fee land by owner (or GAP status, when chosen)", "Build Options > Tertiary Strata: Federal Lands (default)"),
+    u(9, "Each cell's GAP status, which keeps urbanization, agricultural expansion and harvest off protected land", "Projection Transitions > Exclude GAP (default: 1 to 3, harvest 1 and 2)"), outline10)),
+  list("Strata polygons", "PadusUnitsFile", "PAD-US management units", "USGS PAD-US 4.0 · units by name", list(
+    u(1, "Named units as the study area or as strata: national parks, wildlife refuges, DoD installations, national forests, wilderness, BLM conservation lands (Land Manager and Land Designation combine them)", "Study Area, or Build Options > Secondary or Tertiary Strata", TRUE), outline10)),
+  list("Strata polygons", "TribalLandsFile", "TIGER/Line tribal lands", "US Census AIANNH · 2022", list(
+    u(1, "Reservations and off-reservation trust land as the study area or as strata", "Study Area, or Build Options > Secondary or Tertiary Strata: Tribal Lands", TRUE), outline10)),
   list("Land cover, age and soil", "NlcdFolder", "Annual NLCD", "Collection 1.2 · 30 m · one map a year from 1985", list(
     u(1, "Start-year land mask, modal on the model grid"), u(5, "Annual land cover on the model grid; developed, agriculture, water and ice classes", "Build Options > Land Cover Resampling"),
     u(6, "Land-use change (class gains and losses) and the clearcut rule"), u(10, "The 30 m annual record the suitability surfaces are fitted on"))),
@@ -108,7 +133,7 @@ D <- list(
   list("Climate", "SeaLevelScenarioFile", "Sweet et al. 2022 sea-level scenarios", "1-degree grid · by decade to 2150", list(
     u(11, "Relative sea-level rise at the study area each projection year, and over the record for the accretion hindcast", "Projection > Sea Level", TRUE))),
   list("Climate", "SeaLevelMarshFolder", "NOAA SLR Viewer marsh migration", "10 m · 0-10 ft by 0.5 ft · by coastal state", list(
-    u(11, "The class each pixel takes at each half foot of rise: marsh drowned to water or shore in projections", "Projection > Sea Level", TRUE))),
+    u(11, "The class each pixel takes at each half foot of rise: where marsh drowns to water or shore, and where it moves inland onto upland, in projections", "Projection > Sea Level", TRUE))),
   list("Covariates", "RoadsFile", "LANDFIRE roads", "LF2023 · 30 m", list(u(10, "Distance to roads covariate", "Suitability Covariates"))),
   list("Covariates", "ElevationFile", "LANDFIRE elevation", "LF2020 · 30 m", list(
     u(9, "Slope selectivity of projected fire (burned share by slope)", "Fire > Slope Selectivity (default on)"),
@@ -123,8 +148,15 @@ D <- list(
   list("Land-use demand", "PopulationProjectionFile", "County population projections", "Hauer 2019 · SSPs · 2020 to 2100", list(u(9, "Urbanization demand from population growth and land per new resident", "Land Use Change (a demand method other than historical years); blank = the table the package ships", TRUE))),
   list("Land-use demand", "CensusPopulationFile", "Census county population", "estimates 2010 to 2020", list(u(9, "Land developed per new resident in the record", "Land Use Change (a demand method other than historical years); blank = the table the package ships", TRUE))))
 names(D) <- vapply(D, `[[`, "", 2)
-if (length(m <- setdiff(names(ds_display), names(D)))) stop("Data Sources column(s) not in the data blueprint: ", paste(m, collapse = ", "))
-if (length(m <- setdiff(names(D), names(ds_display)))) stop("not a Data Sources column in package.xml: ", paste(m, collapse = ", "))
+is_strata <- vapply(D, function(d) d[[1]] == "Strata polygons", TRUE)
+catalogue <- read.csv(file.path(pkg, "defaults", "library", "data-sources.csv"), stringsAsFactors = FALSE, encoding = "UTF-8")
+presets <- read.csv(file.path(pkg, "defaults", "strata", "presets.csv"), stringsAsFactors = FALSE, encoding = "UTF-8")
+strata_cols <- setdiff(catalogue$Column[catalogue$Category == "Study area and strata"], names(ds_display))   # (FIA ecodivisions are a column)
+if (length(m <- setdiff(names(ds_display), names(D)[!is_strata]))) stop("Data Sources column(s) not in the data blueprint: ", paste(m, collapse = ", "))
+if (length(m <- setdiff(names(D)[!is_strata], names(ds_display)))) stop("not a Data Sources column in package.xml: ", paste(m, collapse = ", "))
+if (length(m <- setdiff(strata_cols, names(D)[is_strata]))) stop("strata dataset(s) of defaults/library/data-sources.csv not in the data blueprint: ", paste(m, collapse = ", "))
+if (length(m <- setdiff(names(D)[is_strata], strata_cols))) stop("not a strata dataset of defaults/library/data-sources.csv: ", paste(m, collapse = ", "))
+if (length(m <- setdiff(names(D)[is_strata], presets$DataSource))) stop("no Stratum Sources preset reads: ", paste(m, collapse = ", "))
 
 # ---- the stages that read data (12 stands for 12 to 14) ----------------------------------------------------------------------------
 S <- list(
@@ -145,12 +177,15 @@ src_text <- function(id) { f <- scripts[[id]]; if (is.null(f)) f <- basename(Sys
   paste(unlist(lapply(file.path(pkg, "src", f), readLines, warn = FALSE)), collapse = "\n") }
 for (id in names(S)) { txt <- src_text(id)
   reads <- names(ds_display)[vapply(names(ds_display), function(c) grepl(c, txt, fixed = TRUE), TRUE)]
-  mine <- names(D)[vapply(D, function(d) any(vapply(d[[5]], function(z) as.character(z$stage) == id, TRUE)), TRUE)]
+  mine <- names(D)[!is_strata & vapply(D, function(d) any(vapply(d[[5]], function(z) as.character(z$stage) == id, TRUE)), TRUE)]
   if (length(m <- setdiff(reads, mine))) stop(sprintf("stage %s reads %s but the data blueprint has no use for it", id, paste(m, collapse = ", ")))
   if (length(m <- setdiff(mine, reads))) stop(sprintf("the data blueprint says stage %s reads %s, but its script does not mention it", id, paste(m, collapse = ", "))) }
+# a stage the uses give a strata dataset must read Stratum Sources (the presets resolve the file, src/strata.R)
+for (id in unique(unlist(lapply(D[is_strata], function(d) vapply(d[[5]], function(z) as.character(z$stage), "")))))
+  if (!grepl("StratumSource", src_text(id), fixed = TRUE)) stop(sprintf("the data blueprint says stage %s reads strata polygons, but its script does not read Stratum Sources", id))
 
 # ---- drawing ----------------------------------------------------------------
-W <- 1600; H <- 1416   # 1000 until 2026-11-09 (three non-forest datasets), 1100 until 2026-11-18 (eight more), 1320 until 2026-11-19 (tree canopy), 1344 until 2026-11-27 (DSWE), 1368 until 2026-12-01 (the two sea-level datasets)
+W <- 1600; H <- 1634   # 1000 until 2026-11-09 (three non-forest datasets), 1100 until 2026-11-18 (eight more), 1320 until 2026-11-19 (tree canopy), 1344 until 2026-11-27 (DSWE), 1368 until 2026-12-01 (the two sea-level datasets), 1416 until 2026-12-10 (the eight strata polygon datasets)
 g <- character(); add <- function(...) g <<- c(g, ...)
 add(sprintf('<rect class="bg" width="%d" height="%d"/>', W, H), TX(24, 44, "lucasCore data blueprint", "h1"),
     TX(24, 66, sprintf("The national datasets lucasCore reads, the stages that read them, what for, and the option that switches each one · version %s", version), "sub"))
@@ -162,7 +197,7 @@ leg(list(list(fam = "setup", label = "Setup"), list(fam = "land", label = "Land 
          list(fam = "climate", label = "Climate"), list(fam = "fig", label = "Figures")), 38)
 leg(list(list(alt = FALSE, label = "read with the default settings"), list(alt = TRUE, label = "read only under a non-default option")), 62)
 
-add(box(24, 104, 600, H - 194, "Data Sources sheet · filled by stage 15 Data Download", "National datasets"), TX(312, 146, "VINTAGE · RESOLUTION", "ghead"))
+add(box(24, 104, 600, H - 194, "Data Sources sheet and Stratum Sources · filled by stage 15 Data Download", "National datasets"), TX(312, 146, "VINTAGE · RESOLUTION", "ghead"))
 y <- 172; sy <- c(); grp <- ""
 for (d in D) {
   if (d[[1]] != grp) { if (nzchar(grp)) y <- y + 12; grp <- d[[1]]; add(TX(40, y, toupper(grp), "ghead")); y <- y + 21 }
@@ -197,9 +232,13 @@ svg_file <- file.path(out, "lucascore-data-blueprint.svg")
 writeLines(standalone_svg(head, body), svg_file, useBytes = TRUE)
 
 # ---- interactive page -------------------------------------------------------
-dsj <- lapply(D, function(d) list(col = d[[2]], label = d[[3]], group = d[[1]], vintage = d[[4]], display = unname(ds_display[[d[[2]]]]),
-  path = if (is.na(ds_default[[d[[2]]]])) "" else unname(ds_default[[d[[2]]]]),
-  uses = lapply(d[[5]], function(z) list(stage = as.character(z$stage), role = z$role, note = if (is.na(z$note)) "" else z$note, alt = z$alt))))
+preset_of <- function(col) paste(presets$Preset[presets$DataSource %in% col], collapse = ", ")
+dsj <- lapply(D, function(d) { st <- d[[1]] == "Strata polygons"; cat_row <- catalogue[match(d[[2]], catalogue$Column), ]
+  list(col = d[[2]], label = d[[3]], group = d[[1]], vintage = d[[4]], sheet = if (st) "Stratum Sources" else "Data Sources",
+  display = if (st) paste("presets", preset_of(d[[2]])) else unname(ds_display[[d[[2]]]]), key = if (st) "Dataset" else "Column",
+  pathlabel = if (st) "In Data Sources Home" else "Default path",
+  path = if (st) cat_row$HomePath else if (is.na(ds_default[[d[[2]]]])) "" else unname(ds_default[[d[[2]]]]),
+  uses = lapply(d[[5]], function(z) list(stage = as.character(z$stage), role = z$role, note = if (is.na(z$note)) "" else z$note, alt = z$alt))) })
 stj <- lapply(names(S), function(id) { s <- S[[id]]
   list(id = id, label = s[[1]], name = s[[2]], family = fam[[id]], makes = s[[3]], set = s[[4]],
        reads = unname(lapply(Filter(function(d) any(vapply(d[[5]], function(z) as.character(z$stage) == id, TRUE)), D), function(d) {
