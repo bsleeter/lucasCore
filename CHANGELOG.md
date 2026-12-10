@@ -27,6 +27,13 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   10 for the outline of the study area and fitting region. `docs/blueprint/build-data.R` checks them against
   `defaults/library/data-sources.csv` and `defaults/strata/presets.csv`. The marsh migration entry now names marsh moving
   inland, and the page is rebuilt at 2.6.0.
+- **The package blueprint is redrawn for 2.6.0.** It showed a Stock-Flow Definitions scenario and a Carbon Assumptions
+  scenario as dependencies of the Build, Build Figures in the Build pipeline, and the old dependency order of a projection.
+  Stage 0 is now in the Build, Carbon Assumptions are pages of the Build, Build Figures sits with the other scenarios on
+  results, and the runs give their dependencies in the order of the User Guide. The report rows place every sheet a stage
+  writes (the ensemble draws, management, sea level, mortality and fire years among them), and `docs/blueprint/build.R` now
+  stops on one they miss. The national data list gains the strata polygons, sea level, tree canopy and DSWE, and the stage
+  descriptions of the page cover the 2.2 to 2.6 options.
 
 ### Fixed
 

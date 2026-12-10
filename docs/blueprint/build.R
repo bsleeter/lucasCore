@@ -30,28 +30,28 @@ st <- lapply(tr, function(t) { sh <- xml_find_all(t, "dataSheet")
 names(st) <- vapply(st, function(s) as.character(s$id), "")
 writers <- function(sheets) sort(unique(as.integer(unlist(lapply(st, function(s) if (any(s$sheet %in% sheets & s$type %in% c("Output", "Both"))) s$id)))))
 if (length(miss <- setdiff(names(st), names(fam)))) stop("stage(s) not in the blueprint layout: ", paste(miss, collapse = ", "))
-where <- c(`0` = "Stock-Flow Definitions; also first in the Build pipeline (writes nothing there when the dependency has the definitions)",
-  `1` = "Build", `2` = "Build, or once in the optional Growth Curves scenario shared by several builds", `3` = "Build", `4` = "Build",
+where <- c(`0` = "Build, first in its pipeline: the definitions go into the Build result, where every run finds them",
+  `1` = "Build", `2` = "Build; or once in a Growth Curves scenario shared by several Builds; left out of a Build that copies its curves from another library (a national growth library holds them by draw of the FIA plots)", `3` = "Build", `4` = "Build",
   `5` = "Build", `6` = "Build", `7` = "Build", `8` = "Build",
-  `9` = "Projection Setup; also Build for a continuous run (mode 1) and a projection scenario that starts from a historical run (mode 2)",
-  `10` = "Projection Setup", `11` = "Projection Climate (one scenario per LOCA2 run)", `12` = "Build (last in its pipeline)",
+  `9` = "Projection Setup, on a Build result",
+  `10` = "Projection Setup, after stage 9", `11` = "Projection Climate: one scenario per climate future, on a Build result and then a Projection Setup result", `12` = "Build Figures: a scenario on a Build result",
   `13` = "A scenario on an ST-Sim run result", `14` = "A scenario on several ST-Sim run results",
   `15` = "Data Download: its own scenario (Study Area and Data Download pages), run before the Build; no dependencies",
   `16` = "A scenario on a Build result; optional, since stage 17 writes the same record", `17` = "A scenario on a Build result and its runs", `18` = "A scenario on a Build result, naming an ST-Sim run; optional")
-desc <- c(`0` = "Writes the fixed LUCAS stock-flow definitions from defaults/stockflow: flow pathway diagram, flow order, flow and stock type groups, output options and filters.",
+desc <- c(`0` = "Writes the fixed LUCAS stock-flow definitions from defaults/stockflow: flow pathway diagram, flow order, flow and stock type groups, output options and filters (the yearly tables, maps and carbon outputs of every run).",
   `1` = "Makes the model grid at the Build cell size, cuts it to the study area, and writes the primary (FIA ecodivision), secondary and tertiary strata rasters.",
-  `2` = "Fits merchantable volume curves and the live-tree carbon curves (CBM pools) for every forest state class and FIA ecodivision, from the FIA DataMart by default.",
+  `2` = "Fits merchantable volume curves and the live-tree carbon curves (CBM pools) for every forest state class and FIA ecodivision, from the FIA DataMart by default. Can fit resampled draws of the FIA plots (a seed for one Build of an ensemble, or many draws for a national growth library), or copy the curves of another library.",
   `3` = "Sets the stock-flow parameters (net growth, growth split, turnover, dead organic matter decay) and the full flow configuration, with forest decay calibrated to the Carbon Method; grassland, shrubland, emergent wetland, cropland and pasture rates by ecodivision (RAP NPP, gNATSGO, literature, NASS yields), and the yearly Crop Yield multipliers.",
   `4` = "Spins up each ecodivision and forest state class and writes initial carbon stocks by age and last disturbance.",
   `5` = "Maps state class and stand age at the model resolution (for chaparral, non-sage shrub and the sage family, years since fire from the fire perimeter history), resamples annual NLCD to the model grid, and writes the per-cell spin-up return intervals and soil carbon targets.",
   `6` = "Derives the historical transition pathways and annual transition spatial multipliers from the same resampled maps as the state classes.",
   `7` = "Writes annual climate flow spatial multipliers for the historical years from PRISM, with the Climate Options growth and decomposition methods (non-forest growth by RAP fit, from water-year rain by season, by default).",
   `8` = "Maps the initial carbon stocks (ST-Sim Initial Stocks, spatial) from the stock curves, stand age and soil carbon, and writes the site productivity multipliers (forest from TreeMap; grass and shrub from RAP NPP; cropland, crop harvest and crop mix from the Cropland Data Layer and NASS; tidal marsh from the USGS NPP map) with a Non-Forest Productivity table. Also writes the carbon carrying capacity: what each cell would hold in live biomass, dead wood and litter under its potential natural vegetation and natural fire regime (maps and tables that Run Figures and Compare Runs measure a run against).",
-  `9` = "Sets projection transitions by drawing a whole historical year for each projection year and iteration; transition groups in one sampling set share the draw.",
+  `9` = "Sets projection transitions by drawing a whole historical year for each projection year and iteration; transition groups in one sampling set share the draw. Fire burns a share of each pyrome (historical rates by default; burn probability, climate analog years or fire-season draws as options), with optional severity patches; urbanization can follow a land-use demand; management actions, fuel treatments and drought and insect mortality are set here. Hands the projection the final maps of its historical run.",
   `10` = "Makes the surfaces that place projected transitions: fitted suitability (logistic GAM on the annual NLCD record) or WUI/PAD rules, with adjacency and patch sizes.",
-  `11` = "Writes the climate flow spatial multipliers of the projection years from one LOCA2 run, and the CO2 fertilization growth multipliers from its SSP (beta by vegetation type, ECM share and stand age).",
+  `11` = "Writes the climate flow spatial multipliers of the projection years from one LOCA2 run, and the CO2 fertilization growth multipliers from its SSP (beta by vegetation type, ECM share and stand age). Options: fire years picked by climate analog, drought and insect mortality that follows the climate, and sea-level rise (marsh drowning and marsh moving inland).",
   `12` = "Draws the publication figures (PNG) of a Build result: strata, land cover and years since fire, carbon, forest and non-forest productivity and growth, land change, fire by land type, and the climate and crop multipliers.",
-  `13` = "Draws report figures (PNG) of one ST-Sim run on a lucasCore Build.",
+  `13` = "Draws report figures (PNG) of one ST-Sim run on a lucasCore Build: land cover, transitions against the record, carbon stocks and fluxes, carbon against the carrying capacity, the spread of carbon over the iterations, and wood products when stage 18 has run. A projection is joined to its historical run.",
   `14` = "Draws figures (PNG) and two summary tables (carbon, land change) that compare ST-Sim runs on one Build.",
   `15` = "Fetches the national datasets into Data Sources Home for the Study Area plus a buffer: the region's clips in regions/<name>, the shared national copies at the top, or every dataset whole (Home layout National). Write-once, with a manifest and files.csv checksums; a blank Data Sources path reads the home.",
   `16` = "Writes the FGDC CSDGM metadata record of a Build and checks it with the USGS metadata parser (mp).",
@@ -72,7 +72,7 @@ chip <- function(id, x, y) sprintf('<g class="chip f-%s" data-stage="%d"><rect x
   fam[[as.character(id)]], id, x, y, TX(x + 9, y + 10.5, id, "chip-t", "middle"))
 chips <- function(ids, xr, y) paste(vapply(seq_along(ids), function(i) chip(ids[i], xr - (length(ids) - i + 1) * 21 + 3, y), ""), collapse = "")
 engine <- function(xr, y) paste0(sprintf('<g class="engine"><rect x="%d" y="%d" width="54" height="18" rx="9"/>', xr - 54, y), TX(xr - 27, y + 12.5, "ST-Sim", "engine-t", "middle"), "</g>")
-W <- 1600; H <- 1066   # 1000 until 2026-11-18, when stage 18 joined the results column
+W <- 1600; B <- 1090; H <- B + 66   # B = the bottom of the boxes: 1000 until 2026-12-10 (report rows, strata and sea-level data, stage 12 in the results column); H was 1000 until 2026-11-18 (stage 18)
 g <- character()
 add <- function(...) g <<- c(g, ...)
 # ---- header and legend ------------------------------------------------------
@@ -91,17 +91,18 @@ leg(list(list(kind = "edge", label = "datasheet passed on"), list(kind = "dep", 
 # ---- national data ----------------------------------------------------------
 data_groups <- list(
   list("FIA", c(1, 2, 3, 5, 6), c("FIADB DataMart (PLOT, COND, TREE)", "Condition carbon and volume (USGS)", "Disturbance and treatment codes", "FIA ecodivisions (primary strata)")),
-  list("Land cover", c(1, 5, 6, 10), c("Annual NLCD", "LANDFIRE EVT 2016", "RCMAP 1985, C-CAP 2001", "USFS forest types, TreeMap", "NASA CMS forest age 1990", "LANDFIRE BpS 2020")),
+  list("Strata polygons", c(1, 9, 10), c("States, counties, watersheds, ecoregions", "Pyromes, PAD-US, tribal lands")),
+  list("Land cover", c(1, 5, 6, 10), c("Annual NLCD", "LANDFIRE EVT 2016", "RCMAP 1985, C-CAP 2001", "USFS forest types, TreeMap", "NASA CMS forest age 1990", "LANDFIRE BpS 2020", "USFS tree canopy cover, USGS DSWE")),
   list("Disturbance", c(5, 6, 8, 9, 10), c("LANDFIRE disturbance", "MTBS burn severity", "USFS LCMS annual change", "Interagency fire perimeters",
                                          "FPA-FOD fire occurrence", "FSim burn probability", "LANDFIRE fire return interval")),
-  list("Climate", c(2, 3, 7, 11), c("PRISM annual, monthly and normals", "LOCA2 (scenario, model, replicate)")),
+  list("Climate", c(2, 3, 7, 11), c("PRISM annual, monthly and normals", "LOCA2 (scenario, model, replicate)", "Sea-level scenarios, marsh migration")),
   list("Non-forest", 8, c("RAP NPP v3, Cropland Data Layer", "USGS tidal marsh NPP 2015")),
   list("Soil", c(5, 8), "gNATSGO soil organic carbon, histosols"),
-  list("Covariates", c(9, 10), c("Roads and elevation (LANDFIRE)", "SILVIS WUI v4", "gNATSGO crop productivity", "USFS forest ownership")),
+  list("Covariates", c(9, 10, 12), c("Roads and elevation (LANDFIRE)", "SILVIS WUI v4", "gNATSGO crop productivity", "USFS forest ownership")),
   list("Land-use demand", 9, c("RPA 2020 land use, forest products", "ICLUS v2.1.1, county population")),
   list("Package defaults", c(0, 3, 4, 5, 6, 8, 9, 10), c("stockflow (incl. non-forest, NASS crops)", "carbon-assumptions, cbm, spinup", "growth, initialstocks, climate",
                                                           "landcover crosswalks", "transitions, projection rules")))
-add(box(24, 104, 216, 896, "Data Sources sheet", "National data"))
+add(box(24, 104, 216, B - 104, "Data Sources · strata presets", "National data"))
 y <- 172
 for (i in seq_along(data_groups)) { d <- data_groups[[i]]
   if (i > 1) { add(sprintf('<line class="rule" x1="40" y1="%d" x2="224" y2="%d"/>', y - 14, y - 14)) }
@@ -112,28 +113,27 @@ for (i in seq_along(data_groups)) { d <- data_groups[[i]]
 add(TX(40, y - 12, "(used when a sheet is left empty)", "lbl"))
 # stage 15 fills the national data into Data Sources Home, where a blank path reads it
 add(sprintf('<line class="rule" x1="40" y1="%d" x2="224" y2="%d"/>', y + 6, y + 6), TX(40, y + 26, "Filled by its own scenario", "lbl"), block(15, 40, y + 34))
-if (y + 34 + BH > 1000) stop("the Data Download block runs past the national data box (y = ", y + 34 + BH, ")")
+if (y + 34 + BH > B) stop("the Data Download block runs past the national data box (y = ", y + 34 + BH, ")")
 # ---- definitions row --------------------------------------------------------
-add(box(268, 104, 202, 136, "Scenario · dependency", "Stock-Flow Definitions"), block(0, 283, 160))
-add(box(494, 104, 480, 136, "Scenario · dependency · input sheets", "Carbon Assumptions"))
+add(box(268, 104, 706, 136, "Pages of the Build · input sheets", "Carbon Assumptions"))
 ca <- c("CarbonOptions", "CbmCrosswalk", "LiveTurnover", "DisturbanceFlow", "FireSnagShare", "DecayCalibrationSetting", "FixedDecayMultiplier", "Spinup", "DomParameter")
-for (i in seq_along(ca)) { cx <- 510 + ((i - 1) %% 3) * 153; cy <- 158 + ((i - 1) %/% 3) * 26
-  add(sprintf('<g class="sheet" data-sheet="%s"><rect x="%d" y="%d" width="142" height="20" rx="3"/>%s</g>', ca[i], cx, cy, TX(cx + 8, cy + 14, sub("Dead Organic Matter", "DOM", dn[[ca[i]]]), "sheet-t"))) }
-add(box(998, 104, 230, 136, "Scenario · optional, shared", "Growth Curves (CONUS)"), block(2, 1027, 160, ghost = TRUE))
-add(PATH("M369,240 V266", "dep"), TX(375, 258, "dependency", "lbl"), PATH("M734,240 V266", "dep"), TX(740, 258, "dependency", "lbl"),
-    PATH("M1113,240 V266", "dep"), TX(1119, 258, "optional dependency", "lbl"))
+for (i in seq_along(ca)) { cx <- 284 + ((i - 1) %% 4) * 172; cy <- 158 + ((i - 1) %/% 4) * 26
+  add(sprintf('<g class="sheet" data-sheet="%s"><rect x="%d" y="%d" width="160" height="20" rx="3"/>%s</g>', ca[i], cx, cy, TX(cx + 8, cy + 14, sub("Dead Organic Matter", "DOM", dn[[ca[i]]]), "sheet-t"))) }
+add(box(998, 104, 230, 136, "Scenario or library · optional", "Growth Curves"), block(2, 1027, 160, ghost = TRUE))
+add(
+    PATH("M1113,240 V266", "dep"), TX(1119, 258, "or copied curves", "lbl"))
 # ---- Build ------------------------------------------------------------------
 add(box(268, 268, 960, 322, "Scenario · one per study area", "Build"))
-add(TX(1212, 290, "PIPELINE", "eyebrow", "end"), TX(1212, 310, "0 › 1 › 5 › 2 › 3 › 4 › 6 › 7 › 8 › 12", "mono", "end"))
+add(TX(1212, 290, "PIPELINE", "eyebrow", "end"), TX(1212, 310, "0 › 1 › 5 › 2 › 3 › 4 › 6 › 7 › 8", "mono", "end"))
 add(TX(284, 330, "LAND", "ghead"), TX(284, 574, "CARBON", "ghead"))
-add(PATH("M300,446 H1020", "bus", FALSE), PATH("M1020,446 H1038", "edge"))                      # Initial Conditions Spatial
+add(PATH("M300,446 H955", "bus", FALSE))                      # Initial Conditions Spatial
 add('<line class="halo" x1="600" y1="440" x2="600" y2="452"/>')                                # 5 -> 3 crosses the bus
 add(PATH("M600,398 V492"), TX(594, 482, "Return Intervals, Soil Targets", "lbl", "end"))       # 5 -> 3
 add(PATH("M370,398 V442", "tap"), PATH("M520,398 V446", "tap", FALSE), PATH("M748,398 V446", "tap", FALSE),
     PATH("M920,446 V400", "tap"), PATH("M955,446 V492", "tap"))
 for (cx in c(370, 520, 748, 920, 955)) add(sprintf('<circle class="dot" cx="%d" cy="446" r="3.2"/>', cx))
 add(TX(612, 462, "Initial Conditions Spatial (ST-Sim maps)", "lbl"))
-add(block(1, 284, 334), block(5, 473, 334), block(6, 662, 334), block(7, 851, 334), block(12, 1040, 414),
+add(block(1, 284, 334), block(5, 473, 334), block(6, 662, 334), block(7, 851, 334), block(0, 1040, 414),
     block(2, 284, 494), block(3, 473, 494), block(4, 662, 494), block(8, 851, 494))
 lane_edge <- function(x1, y, label, top) { cx <- x1 + 8.5
   add(PATH(sprintf("M%s,%s H%s", x1, y, x1 + 15)),
@@ -143,29 +143,29 @@ lane_edge(645, 366, "Annual NLCD", TRUE)
 lane_edge(456, 526, "Carbon Curves", FALSE)
 lane_edge(645, 526, "Decay Calibration, Flow Multipliers", FALSE)
 lane_edge(834, 526, "Initial Stock Curves", FALSE)
-add(TX(1126, 494, "reads the summaries", "lbl", "middle"), TX(1126, 507, "of stages 1 to 8", "lbl", "middle"))
+add(TX(1126, 404, "first in the pipeline", "lbl", "middle"), TX(1126, 494, "the definitions every run", "lbl", "middle"), TX(1126, 507, "reads from the Build result", "lbl", "middle"))
 # ---- projection setup and climate ------------------------------------------
 add(PATH("M494,590 V620", "dep"), TX(500, 610, "Build result", "lbl"), PATH("M859,590 V620", "dep"), TX(865, 610, "Build result", "lbl"))
 add(box(268, 622, 452, 150, "Scenario · on the Build result", "Projection Setup"), block(9, 284, 690), block(10, 532, 690))
 add(PATH("M456,722 H530"), TX(494, 714, "Projection", "lbl", "middle"), TX(494, 738, "Schedule", "lbl", "middle"))
-add(box(744, 622, 230, 150, "Scenario · one per LOCA2 run", "Projection Climate"), block(11, 773, 690))
+add(box(744, 622, 230, 150, "Scenario · per climate future", "Projection Climate"), block(11, 773, 690), PATH("M720,660 H742", "dep"))
 # ---- ST-Sim runs and analysis ----------------------------------------------
 add(PATH("M268,560 H254 V869 H266", "dep"))
-add(box(268, 804, 330, 196, "Scenario · pipeline ST-Sim", "Historical run"), engine(582, 812),
-    TX(284, 870, "Depends on the Build result, then on", "txt"), TX(284, 885, "Stock-Flow Definitions (in that order).", "txt"),
+add(box(268, 804, 330, B - 804, "Scenario · pipeline ST-Sim", "Historical run"), engine(582, 812),
+    TX(284, 870, "Depends on the Build result alone: it holds", "txt"), TX(284, 885, "the definitions, maps, transitions and flows.", "txt"),
     TX(284, 918, "tools/new-historical.R", "mono"))
 add(PATH("M660,772 V802", "dep"), PATH("M859,772 V802", "dep"), PATH("M598,869 H620", "dep"))
-add(box(622, 804, 352, 196, "Scenario · pipeline ST-Sim", "Projection run"), engine(958, 812),
-    TX(638, 868, "Depends on Projection Setup, Projection Climate", "txt"), TX(638, 883, "and the Build result. Mode 1: one continuous run;", "txt"),
-    TX(638, 898, "mode 2 starts from a historical run's final maps.", "txt"), TX(638, 920, "tools/new-projection.R", "mono"))
+add(box(622, 804, 352, B - 804, "Scenario · pipeline ST-Sim", "Projection run"), engine(958, 812),
+    TX(638, 868, "Depends on the Build result, then Projection Setup,", "txt"), TX(638, 883, "then Projection Climate, added in that order (the", "txt"),
+    TX(638, 898, "last on top). Starts from the historical run's final maps.", "txt"), TX(638, 920, "tools/new-projection.R", "mono"))
 add(PATH("M974,869 H996", "dep"))
-add(box(998, 602, 230, 398, "Scenarios · on results", "Figures, records, products"), block(13, 1027, 666), block(14, 1027, 732), block(16, 1027, 798), block(17, 1027, 864), block(18, 1027, 930))
+add(box(998, 602, 230, B - 602, "Scenarios · on results", "Figures, records, products"), block(12, 1027, 666), block(13, 1027, 732), block(14, 1027, 798), block(16, 1027, 864), block(17, 1027, 930), block(18, 1027, 996))
 # ---- ST-Sim inputs and reports ---------------------------------------------
 stsim <- list(
   Definitions = list("Flow Pathway Diagram" = "stsim_FlowPathwayDiagram", "Flow Order and Options" = c("stsim_FlowOrder", "stsim_FlowOrderOptions"),
     "Flow and Stock Type Groups" = c("stsim_FlowTypeGroupMembership", "stsim_StockTypeGroupMembership"),
     "Output Options and Filters" = c("stsim_OutputOptionsStockFlow", "stsim_OutputFilterFlows", "stsim_OutputFilterStocks", "stsim_OutputFilterTransitionGroups", "stsim_OutputOptionsSpatial", "stsim_OutputOptions")),
-  "Initial conditions" = list("Initial Conditions Spatial" = "stsim_InitialConditionsSpatial", "Initial Stocks Spatial" = "stsim_InitialStockSpatial",
+  "Initial conditions" = list("Initial Conditions Spatial" = c("stsim_InitialConditionsSpatial", "stsim_InitialConditionsSpatialProperties"), "Initial Stocks Spatial" = "stsim_InitialStockSpatial",
     "Initial Time Since Transition Spatial" = "stsim_InitialTSTSpatial", "Spatial Multiprocessing tiles" = "core_SpatialMultiprocessing"),
   Transitions = list("Transitions" = "stsim_Transition", "Deterministic Transitions" = "stsim_DeterministicTransition",
     "Transition Targets" = "stsim_TransitionTarget", "Transition Spatial Multipliers" = "stsim_TransitionSpatialMultiplier",
@@ -178,20 +178,29 @@ stsim <- list(
     "Flow Spatial Multipliers" = "stsim_FlowSpatialMultiplier", "State Attribute Values" = "stsim_StateAttributeValue"))
 written <- unique(unlist(lapply(st, function(s) s$sheet[grepl("^(stsim|core)_", s$sheet) & s$type %in% c("Output", "Both")])))
 if (length(miss <- setdiff(written, unlist(stsim)))) stop("ST-Sim sheet(s) written but not placed in the blueprint: ", paste(miss, collapse = ", "))
-reports <- list("Strata Summary" = "OutputStrataSummary", "State class and stand age summaries" = c("OutputStateClassSummary", "OutputStandAge", "OutputStandAgeCut", "OutputStandAgeMap", "OutputForestCover", "OutputForestCoverMap", "OutputForestAreaCheck"),
-  "Growth and carbon curve parameters" = c("OutputGrowthParameter", "OutputCarbonParameter", "OutputGrowthReport"),
+reports <- list("Strata summary, study area boundary" = c("OutputStrataSummary", "OutputStudyBoundary"),
+  "State class, stand age, forest cover" = c("OutputStateClassSummary", "OutputStandAge", "OutputStandAgeCut", "OutputStandAgeMap", "OutputStandAgeDistribution", "OutputStandAgeFia",
+    "OutputForestCover", "OutputForestCoverMap", "OutputForestAreaCheck", "OutputNlcdAnnual", "OutputLandCoverLayers", "OutputSiteClassMap"),
+  "Growth and carbon parameters, rates" = c("OutputGrowthParameter", "OutputCarbonParameter", "OutputGrowthReport", "OutputSiteProductivity", "OutputCarbonRate"),
+  "Volume, carbon and stock curves; their draws" = c("MerchantableVolumeCurve", "CarbonCurve", "InitialStockCurve", "DrawVolumeCurve", "DrawCarbonCurve", "DrawGrowthParameter", "DrawCarbonParameter", "DrawInitialStockCurve"),
   "Decay Calibration" = "OutputDecayCalibration", "Return intervals, soil targets" = c("OutputReturnInterval", "OutputSoilTarget"),
-  "Historical Transition Summary" = "OutputTransitionSummary", "Climate and CO2 summaries" = c("OutputClimateSummary", "OutputCo2Beta", "OutputCo2Series"),
-  "Initial stocks, non-forest productivity, carbon capacity" = c("OutputInitialStockSummary", "OutputNonForestProductivity", "OutputCarbonCapacity", "OutputCarbonCapacityType", "OutputCarbonCapacityMap"),
-  "Projection schedule, rates, fires" = c("OutputProjectionSchedule", "OutputProjectionRate", "OutputFireSize", "OutputFireSlope"),
+  "Historical transitions, harvest ages" = c("OutputTransitionSummary", "OutputHarvestAge"), "Climate and CO2 summaries" = c("OutputClimateSummary", "OutputCo2Beta", "OutputCo2Series"),
+  "Initial stocks, productivity, capacity, stocking" = c("OutputInitialStockSummary", "OutputNonForestProductivity", "OutputCarbonCapacity", "OutputCarbonCapacityType", "OutputCarbonCapacityMap", "OutputForestStocking", "OutputForestStockingMap"),
+  "Projection schedule, rates, fires, demand" = c("OutputProjectionSchedule", "OutputProjectionRate", "OutputFireSize", "OutputFireSlope", "OutputFireSeverity", "OutputLandUseDemand"),
+  "Management actions, fuel treatments" = c("OutputManagementAction", "OutputForestManagement", "OutputFuelTreatment"),
   "Suitability maps and curves" = c("OutputSuitability", "OutputSuitabilityCurve", "OutputSuitabilityMap", "OutputPatchSize"),
+  "Fire years, mortality and sea level by year" = c("OutputFireClimate", "OutputMortalityClimate", "OutputSeaLevel"),
   "Figures (PNG)" = c("OutputBuildFigure", "OutputRunFigure", "OutputCompareFigure"),
   "Run and comparison summaries" = c("OutputRunCapacity", "OutputCompareCarbon", "OutputCompareCapacity", "OutputCompareLand", "OutputCompareCost"),
-  "Wood products" = c("OutputWoodProducts", "OutputWoodProductsEndUse", "OutputWoodProductsScale", "OutputWoodProductsFigure"), "Download Results" = "OutputDataDownload")
+  "Wood products" = c("OutputWoodProducts", "OutputWoodProductsEndUse", "OutputWoodProductsScale", "OutputWoodProductsFigure"),
+  "Model record, data release" = c("OutputModelRecord", "OutputDataRelease", "OutputReleaseContents"), "Download Results" = "OutputDataDownload")
+# every sheet a stage writes is placed in the column, except the three the footnote names
+wrote <- unique(unlist(lapply(st, function(s) s$sheet[!grepl("^(stsim|core)_", s$sheet) & s$type %in% c("Output", "Both")])))
+if (length(miss <- setdiff(wrote, c(unlist(reports), "OutputValidation", "OutputDataSources", "OutputBuildStage")))) stop("sheet(s) a stage writes but the report rows do not place: ", paste(miss, collapse = ", "))
 row <- function(label, sheets, y) { w <- writers(sheets); if (!length(w)) stop("no stage writes ", paste(sheets, collapse = ", "))
   add(sprintf('<g class="row" data-sheet="%s" data-stages="%s">', paste(sheets, collapse = " "), paste(w, collapse = " ")),
       sprintf('<rect class="rowbg" x="1264" y="%d" width="304" height="18" rx="3"/>', y - 13), TX(1272, y, label, "rowt"), chips(w, 1560, y - 11), "</g>") }
-add(box(1256, 104, 320, 896, "Written into ST-Sim", "ST-Sim inputs"))
+add(box(1256, 104, 320, B - 104, "Written into ST-Sim", "ST-Sim inputs"))
 y <- 172
 for (gname in names(stsim)) { add(TX(1272, y, toupper(gname), "ghead")); y <- y + 18
   for (lab in names(stsim[[gname]])) { row(lab, stsim[[gname]][[lab]], y); y <- y + 19 }
@@ -199,9 +208,9 @@ for (gname in names(stsim)) { add(TX(1272, y, toupper(gname), "ghead")); y <- y 
 add(sprintf('<line class="rule" x1="1272" y1="%d" x2="1560" y2="%d"/>', y - 6, y - 6))
 add(TX(1272, y + 18, "LUCASCORE REPORT SHEETS", "ghead")); y <- y + 36
 for (lab in names(reports)) { row(lab, reports[[lab]], y); y <- y + 19 }
-if (y > 1000) stop("the ST-Sim column runs past its box (y = ", y, ")")
-add(TX(24, 1028, "Solid arrows: a datasheet one stage writes and a later stage reads. Dashed: a scenario dependency (the dependency supplies its sheets; the first one with rows wins). Chips: the stages that read a data group, or write a sheet.", "foot"),
-    TX(24, 1044, sprintf("Every stage also writes the Validation sheet, and every Build stage the Data Sources Used sheet. Generated by docs/blueprint/build.R from package.xml (lucasCore %s), %s.", version, format(Sys.Date())), "foot"))
+if (y > B) stop("the ST-Sim column runs past its box (y = ", y, ")")
+add(TX(24, B + 28, "Solid arrows: a datasheet one stage writes and a later stage reads. Dashed: a scenario dependency (the dependency supplies its sheets; the first one with rows wins). Chips: the stages that read a data group, or write a sheet.", "foot"),
+    TX(24, B + 44, sprintf("Every stage also writes the Validation sheet, a stage that reads data the Data Sources Used sheet, and a Build stage the Build Stages sheet. Generated by docs/blueprint/build.R from package.xml (lucasCore %s), %s.", version, format(Sys.Date())), "foot"))
 body <- paste(c(defs, g), collapse = "\n")
 head <- svg_head(W, H, "lucasCore blueprint: scenarios, stages and datasheets")
 writeLines(standalone_svg(head, body), file.path(out, "lucascore-blueprint.svg"), useBytes = TRUE)
