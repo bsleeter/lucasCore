@@ -129,14 +129,13 @@ footer{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);font-si
 @media (max-width:860px){section.step{grid-template-columns:minmax(0,1fr);padding:18px}.do{position:static}td:first-child{white-space:normal}}
 "
 version <- sub('.*<package [^>]*version="([^"]+)".*', "\\1", paste(readLines(file.path(here, "..", "..", "package.xml"), n = 5, warn = FALSE), collapse = " "))
-blueprint <- if (GUIDE == "index.html") '<a href="../blueprint/index.html">Package blueprint</a><a href="../blueprint/data.html">Data blueprint</a>' else ""
 page <- paste0('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n',
   "<title>", esc(title), "</title>\n",
   '<meta name="claude:search" content="Quick Start guide for the lucasCore package for SyncroSim: nine picture-led steps to install the package, download the data, build a land-use and carbon model with the defaults, run its history, project it under a climate future and look at the figures. Screenshots of SyncroSim Studio with short instructions, and links to the User Guide for detail.">\n',
   '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n',
   '<link rel="stylesheet" href="', gf, '">\n<style>\n:root{', fonts, light, "}\n@media (prefers-color-scheme: dark){:root:not([data-theme=\"light\"]){", dark, "color-scheme:dark}}\n",
   ':root[data-theme="dark"]{', dark, "color-scheme:dark}", css, "</style>\n</head>\n<body>\n<div class=\"wrap\">\n",
-  '<nav class="links" aria-label="lucasCore documentation"><a href="', if (GUIDE == "index.html") "quick-start.html" else "#", '" aria-current="page">Quick Start</a><a href="', GUIDE, '">User Guide</a>', blueprint, '<a href="', REPO, '">Source code</a></nav>\n',
+  if (GUIDE == "index.html") nav("quick") else paste0('<nav class="links" aria-label="lucasCore documentation"><a href="#" aria-current="page">Quick Start</a><a href="', GUIDE, '">User Guide</a><a href="', REPO, '">Source code</a></nav>'), "\n",
   "<header><h1>", esc(title), "</h1>\n", paste(lead$text, collapse = "\n"),
   sprintf('\n<p class="snapshot">Draft, for lucasCore %s. The pictures are SyncroSim Studio on Windows, from the User Guide\'s worked example.</p>', version),
   '\n<nav class="steps" aria-label="Steps">', paste(steps, collapse = ""), "</nav></header>\n",

@@ -58,10 +58,11 @@ fill <- function(t, k, v) paste(strsplit(t, k, fixed = TRUE)[[1]], collapse = v)
 
 REPO <- "https://code.usgs.gov/LUCC/lucasCore"
 page_head <- '<!doctype html>\n<html lang="en">\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
-# the three public pages: the User Guide (docs/guide/build-guide.R) and the two blueprints
-nav <- function(current) { l <- c(guide = "User Guide", package = "Package blueprint", data = "Data blueprint")
-  up <- if (current == "guide") "../blueprint/" else ""   # the guide sits in guide/, the blueprints in blueprint/
-  href <- c(guide = if (current == "guide") "index.html" else "../guide/index.html", package = paste0(up, "index.html"), data = paste0(up, "data.html"))
+# the four public pages: the Quick Start (docs/guide/build-quick-start.R), the User Guide (docs/guide/build-guide.R) and the two blueprints
+nav <- function(current) { l <- c(quick = "Quick Start", guide = "User Guide", package = "Package blueprint", data = "Data blueprint")
+  in_guide <- current %in% c("quick", "guide")             # the two guides sit in guide/, the blueprints in blueprint/
+  g <- if (in_guide) "" else "../guide/"; up <- if (in_guide) "../blueprint/" else ""
+  href <- c(quick = paste0(g, "quick-start.html"), guide = paste0(g, "index.html"), package = paste0(up, "index.html"), data = paste0(up, "data.html"))
   a <- vapply(names(l), function(k) sprintf('<a href="%s"%s>%s</a>', href[[k]], if (k == current) ' aria-current="page"' else "", l[[k]]), "")
   paste0('<nav class="links" aria-label="lucasCore documentation">', paste(a, collapse = ""), sprintf('<a href="%s">Source code</a>', REPO), '</nav>') }
 fill_page <- function(tpl, svg_inline, json, version, n, current) {

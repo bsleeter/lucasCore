@@ -19,7 +19,8 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   `docs/guide/build-quick-start.R`) builds a model with the defaults in nine steps led by pictures: install the package, make
   the library, download the data, Build, the historical run, Run Figures, Projection Setup, Projection Climate and a
   projection. Each step lists what to set and what the defaults cover, and links to its User Guide section for the rest. Two
-  diagrams show the path and the order of dependencies. The README links to it.
+  diagrams show the path and the order of dependencies. The README links to it, and so does the navigation bar of the User
+  Guide and blueprint web pages (`nav` in `docs/blueprint/style.R`).
 
 ### Fixed
 
