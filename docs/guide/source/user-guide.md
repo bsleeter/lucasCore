@@ -10,17 +10,19 @@ This guide builds and runs a LUCAS land-use and carbon model with the lucasCore 
 
 It is for modelers who know SyncroSim's basics (libraries, projects, scenarios, results) and ST-Sim's state-and-transition ideas, but not this package. The science behind each stage is in the lucasCore plan and the stage scripts; this guide covers what to click, what to enter and what to check.
 
+For a first model with every default, the [Quick Start](https://bsleeter.github.io/lucasCore/guide/quick-start.html) covers the same path in nine picture-led steps and links back here for everything else.
+
 **Conventions**
 
-- **Screen captures.** Each step that changes a setting shows the Studio window with the field outlined. Captures are taken from SyncroSim Studio 3.1 on Windows.
+- **Screen captures.** Each step that changes a setting shows the Studio window with the field outlined. Captures are taken from SyncroSim Studio 3.1 on Windows, most of them with lucasCore 1.x; where a page has changed since, the text describes the page as it is now.
 - **Opening settings.** Library, project and scenario settings each open with a **double-click** on that item in the Explorer tree: the library (top line), the **Definitions** project under it, or a scenario under the project. The settings open as a tab on the right, with their own tabs across the top (General, LUCAS Core (model builder), ST-Sim, System) and a tree of pages on the left. Paths in this guide read tab > tree item, for example LUCAS Core (model builder) > LUCAS Core > Data Sources.
 - **Scenario descriptions.** Every scenario gets a written description (double-click the scenario, General tab, Description) recording its purpose, dependencies, key settings and assumptions. Each chapter shows the P26 version.
 - **Names.** Scenarios are named `<area> - <step>`, for example `P26 Northern Sierra Nevada - Build`, `P26 Northern Sierra Nevada - Historical 1985-2023`, `P26 Northern Sierra Nevada - Projection Setup`. SyncroSim names results after their parent with a run time stamp.
 - **Result IDs.** Dependencies point at results, not at the scenarios that made them. Write down each result's ID as you go; later steps ask for them.
 - **Preparation and runs.** lucasCore scenarios come in two kinds. Preparation scenarios run lucasCore stages and write the inputs a model needs (the Build, the Projection Setup). Runs are ST-Sim alone, with dependencies that supply every input (the historical run, each projection). Real runs are always stand-alone in this way.
-- **Package version.** Written for lucasCore 1.1 on SyncroSim 3.1.29 with ST-Sim 4.5.4. lucasCore needs SyncroSim 3.2.1 or later (lucasCore 2.3.0 and earlier: 3.1.29 or later).
+- **Package version.** The text is current for lucasCore 2.6.0 on SyncroSim 3.2.1 with ST-Sim 4.5.4. lucasCore needs SyncroSim 3.2.1 or later (lucasCore 2.3.0 and earlier: 3.1.29 or later).
 
-**The workflow in one line.** Data Download (stage 15, once per region) → Build (stages 1-8) → Historical run (ST-Sim) → Projection Setup (stages 9-10, with the hand-over from the historical run) → Projections (ST-Sim, as many as needed).
+**The workflow in one line.** Data Download (stage 15, once per region) → Build (stages 0-8) → Historical run (ST-Sim) → Projection Setup (stages 9-10, with the hand-over from the historical run) → Projections (ST-Sim, as many as needed).
 
 ### Where the pages are (from lucasCore 2.0.1)
 
@@ -29,12 +31,12 @@ From lucasCore 2.0.1 a scenario's pages under **LUCAS Core** are in groups, each
 | Group | Settings pages | Inside it |
 | --- | --- | --- |
 | Data Download | Data Download | Download Results |
-| Build | Study Area, Build Options, Stand Age, Forest Cover, Climate Options, Growth Curve Options, Minimum Harvest Age, Natural Change, Mortality | Carbon Assumptions, Crosswalks, Fitted Curves, Build Results |
-| Projection | Run Settings, Transitions, Spatial Allocation, Fire, Mortality, Fuel Treatments, Forest Management, Management Actions, Projection Climate, Mortality and Climate | Projection Results |
+| Build | Study Area, Build Options, Ensemble, Stand Age, Forest Cover, Climate Options, Growth Curve Options, Minimum Harvest Age, Natural Change, Mortality | Carbon Assumptions, Crosswalks, Fitted Curves, Build Results |
+| Projection | Run Settings, Land Use Change, Spatial Allocation, Fire, Mortality, Fuel Treatments, Forest Management, Post-Disturbance Recovery, Climate, Mortality and Climate, Fire and Climate, Sea Level | Projection Results |
 | Figures and Analysis | Run Figures, Compare Runs, Wood Products | Figures (Build, Run, Compare and Wood Products figures), Summary Tables |
-| Data Release | Release Information, Data Release | Model Record, Data Release results |
+| Data Release | Release Information, Data Release | Model Record, Data Release results, Release Contents |
 
-**Data Sources Used** and **Validation**, which every stage writes, are at the end of the list. SyncroSim shows the same tree on every scenario, so a Build scenario also lists the Projection pages; it does not read them.
+**Data Sources Used** and **Validation**, which every stage writes, are at the end of the list. SyncroSim shows a page only when a stage in the scenario's pipeline reads or writes it, so a scenario lists the pages of its own stages: a Build scenario shows the Build group and not the Projection pages. A page that seems to be missing means its stage is not in the pipeline yet.
 
 ## 1. Getting started
 
@@ -42,14 +44,14 @@ A lucasCore model lives in a SyncroSim library (`.ssim` file) that uses two pack
 
 **Before you start**
 
-- SyncroSim Studio 3.1 or later, installed in `C:\Program Files\SyncroSim`, with the ST-Sim package (4.5.4 or later).
-- R 4.6 with the packages rsyncrosim (tested with 2.1.13), terra, sf, data.table, mgcv and jsonlite. SyncroSim runs every lucasCore stage in R; lucasCore needs no conda environment.
+- SyncroSim Studio 3.2.1 or later, installed in `C:\Program Files\SyncroSim`, with the ST-Sim package (4.5.4 or later).
+- R 4.6 with the packages rsyncrosim (tested with 2.1.13), terra, sf, data.table, mgcv, jsonlite, curl, xml2, DBI and RSQLite. SyncroSim runs every lucasCore stage in R; lucasCore needs no conda environment.
 - The national data on a local drive (section 1.5 lists each source).
-- The lucasCore package file, lucasCore-1.0.0.ssimpkg, (section 1.1).
+- The lucasCore package file, lucasCore-\<version>.ssimpkg, (section 1.1).
 
 ### 1.1 Install the package
 
-SyncroSim keeps one list of installed packages for the whole computer. lucasCore is installed once, from its package file `lucasCore-1.0.0.ssimpkg`, then used by every library made from the starter.
+SyncroSim keeps one list of installed packages for the whole computer. lucasCore is installed once, from its package file `lucasCore-<version>.ssimpkg`, then used by every library made from the starter.
 
 1. Open the **File** menu.
 2. Choose **Local Packages**.
@@ -66,18 +68,18 @@ The **Local Packages** tab lists every package installed on this computer, with 
 
 *Figure 1.2. The Local Packages tab. Install from File... is at the bottom left.*
 
-4. In the **Open** dialog, go to the folder holding the package file and select `lucasCore-1.0.0.ssimpkg`.
+4. In the **Open** dialog, go to the folder holding the package file and select `lucasCore-<version>.ssimpkg`.
 5. Click **Open**.
 
 &#91;image: The Open dialog, with lucasCore-1.0.0.ssimpkg marked 4 and the Open button marked 5\]
 
 *Figure 1.3. Choose the lucasCore package file.*
 
-6. Check that **lucasCore 1.0.0** now appears in the list (outlined), with **stsim 4.5.4** or later. ST-Sim must be installed too: if it is missing, install it with **Install from Server...**.
+6. Check that **lucasCore** now appears in the list with its version (outlined), and **stsim 4.5.4** or later. ST-Sim must be installed too: if it is missing, install it with **Install from Server...**.
 
 &#91;image: The Local Packages list with the lucasCore 1.0.0 row outlined\]
 
-*Figure 1.4. lucasCore 1.0.0 in the Local Packages list.*
+*Figure 1.4. lucasCore in the Local Packages list (1.0.0 when the picture was taken).*
 
 > Several versions of a package can sit side by side in this list (stsim 4.3.8, 4.5.3 and 4.5.4 above). Each library records the version it uses.
 
@@ -135,7 +137,7 @@ Open the library's settings: **double-click the library** (the top line) in the 
 
 *Figure 1.9. Then add lucasCore.*
 
-8. Check that the list shows **lucasCore 1.0.0** and **stsim 4.5.4** (outlined).
+8. Check that the list shows **lucasCore** and **stsim 4.5.4** (outlined).
 
 &#91;image: The library's Packages list with lucasCore 1.0.0 and stsim 4.5.4 outlined\]
 
@@ -147,7 +149,7 @@ When lucasCore is added, it fills the **Definitions** project with everything a 
 
 1. Double-click the **Definitions** project in the Explorer to open its properties.
 2. Choose the **ST-Sim** tab.
-3. Choose **States > State Class**. The list holds the model's 51 state classes.
+3. Choose **States > State Class**. The list holds the model's 89 state classes.
 
 &#91;image: The Definitions project properties, ST-Sim tab, State Class list; Definitions marked 1, the ST-Sim tab 2 and State Class 3\]
 
@@ -157,10 +159,10 @@ When lucasCore is added, it fills the **Definitions** project with everything a 
 | --- | --- | --- |
 | Primary strata: the FIA ecodivisions | ST-Sim > Strata > Primary Stratum | 19 |
 | Secondary strata: every unit of every Stratum Source. Tertiary strata: the units ticked on Build Options (section 3.3.5), empty in a new library | ST-Sim > Strata > Secondary Stratum, Tertiary Stratum | 10,235; none |
-| State classes, from NLCD land cover and FIA forest type groups | ST-Sim > States > State Class | 51 |
-| Transition types and groups: land use, harvest, fire, drought and insect mortality | ST-Sim > Transitions | 141 types, 15 groups |
-| Stock and flow types: the 14 carbon pools and their flows | ST-Sim > Advanced | 23 stocks, 54 flows |
-| Stratum Sources (states, counties, HUCs, ecoregions, pyromes, federal lands, GAP status) | LUCAS Core (model builder) > LUCAS Core > Stratum Sources | 9 |
+| State classes, from NLCD land cover and FIA forest type groups | ST-Sim > States > State Class | 89 |
+| Transition types and groups: land use, harvest, fire, drought and insect mortality | ST-Sim > Transitions | 169 types, 23 groups |
+| Stock and flow types: the 14 carbon pools and their flows | ST-Sim > Advanced | 24 stocks, 78 flows |
+| Stratum Sources (states, counties, HUCs, ecoregions, pyromes, federal lands, GAP status, parks, refuges, military installations, national forests, wilderness, tribal lands, BLM conservation lands, metropolitan areas, land manager and land designation) | LUCAS Core (model builder) > LUCAS Core > Stratum Sources | 19 |
 | LOCA2 climate scenarios, models and replicates | LUCAS Core (model builder) > LUCAS Core | 3, 10 and 6 |
 
 lucasCore also fills two lists that the Carbon Assumptions pages (chapter 3) pick from: the CBM-CFS3 ecozones and species types, with the turnover and decay rates each one sets.
@@ -198,7 +200,7 @@ Open the library's properties (double-click the library in the Explorer).
 The stages read national data from disk, and there are two ways to give a library its data. The usual way is to name a Data Sources Home folder and let a Data Download scenario fill it (section 1.6). The other is to point each dataset's path at a copy you already have. Either way the setting is made once per library, in the project's Data Sources sheet, and the two can be mixed: a path that is set is used, and a blank path reads the home.
 
 1. In the Definitions project's settings, choose the **LUCAS Core (model builder)** tab.
-2. Choose **LUCAS Core > Data Sources**. The datasets are grouped by kind: study area and strata, land cover, forest inventory and age, disturbance and fire, climate, soils and terrain, infrastructure and ownership. Hover a dataset's name for its full description, source and download link; a grey note under a name says when it is needed.
+2. Choose **LUCAS Core > Data Sources**. The datasets are grouped by kind: study area and strata, land cover, forest inventory and age, disturbance and fire, climate, soils and terrain, infrastructure and ownership, land use demand. Hover a dataset's name for its full description, source and download link; a grey note under a name says when it is needed.
 3. In **Data Sources Home**, type the folder the Data Download will fill, or click **Browse...** to pick it. Choose a drive with room: P26 needs about 33 GB, 31 GB of which are copies shared by every study area (section 1.6). From lucasCore 1.9 add about 34 GB to both figures: the shared copies then hold PRISM on its 800 m grid (36 GB, where the 4 km grid is 2 GB). **Make folders** creates the empty layout; the Data Download does this too.
 4. Each dataset has a path box. A new library starts with every path blank, and a blank path reads the dataset from the home. To use a copy you already have, type or paste its path; a long path shows its end, and hovering it shows the whole path. You can also
 5. click **Browse...** to pick the file or folder.
@@ -219,14 +221,23 @@ The sources, and what each is used for:
 | FIA CONUS: the FIA DataMart tables of all states (PLOT, COND, TREE, COND\_DWM\_CALC, FIADB\_REFERENCE; about 15 GB) | Dead wood calibration, FIA measured dead wood method (stage 3); optional source for growth curves (stage 2) |
 | Annual NLCD | Land cover and land-use change, 1985 onward (stages 5-6) |
 | LANDFIRE EVT 2016, RCMAP vegetation state 1985, C-CAP, USFS forest type groups | Forest type and non-forest cover detail (stage 5) |
-| NASA CMS Forest Age 1990 | Initial stand age (stage 5) |
+| NASA CMS Forest Age 1990 | Initial stand age when the Stand Age Source is NASA CMS (stage 5); TreeMap is the default |
 | USFS LCMS annual change | Clearcut and partial harvest (stages 6 and 10) |
 | MTBS burn severity, interagency fire perimeters | Historical fire and fire sizes (stages 6 and 9) |
 | LANDFIRE disturbance, mean fire return interval | Spin-up return intervals and disturbance detail (stages 4-6) |
 | FSim burn probability, FPA-FOD | Projected fire placement and ignitions, fire method 2 (stage 9) |
-| PRISM, LOCA2 | Historical and projected climate multipliers (stage 7) |
+| PRISM, LOCA2 | Historical and projected climate multipliers (stages 7 and 11) |
 | gNATSGO soil organic carbon | Soil carbon targets (stage 3) |
 | Roads, elevation, SILVIS WUI, NCCPI, forest ownership | Suitability surfaces for projected land use and harvest (stage 10) |
+| TreeMap 2016 | Forest type, stand age and site class of each forest pixel, from its FIA plot: the default forest type and stand age maps (stage 5); stocking by canopy (stage 8) |
+| USFS Tree Canopy Cover | Forest in the start year and forest recovery after disturbance, with the default Forest Cover settings (stages 5 and 6); stocking (stage 8); where projected mortality falls (stage 9) |
+| LANDFIRE Biophysical Settings | Forest potential for reforestation and the canopy rule (stages 5, 6 and 10); the carbon carrying capacity (stage 8) |
+| USGS DSWE annual open water | Change among water, wetland and barren (stage 6) |
+| RAP vegetation NPP, Cropland Data Layer, USGS tidal marsh NPP | Site productivity of grassland and shrubland, cropland and tidal marsh cells, when those Build Options are on (stage 8) |
+| gNATSGO histosol share | The cells that start with peat (stage 8) |
+| Strata polygons: states, counties, watersheds, ecoregions, pyromes, PAD-US, tribal lands (read through Stratum Sources) | The study area and the secondary and tertiary strata (stage 1); pyromes and GAP status for projected fire and exclusions (stage 9); the outline of the fitting region (stage 10) |
+| Sweet et al. 2022 sea-level scenarios, NOAA marsh migration maps | Sea-level rise in projections, when it is turned on (stage 11) |
+| RPA 2020 land use and forest products, EPA ICLUS, county population projections and estimates | Land-use and harvest demand in projections, for a demand method other than historical years (stage 9); the package ships the tables |
 
 > The Data Download fetches NCCPI with the rest. With no home copy and a blank path, stage 10 fetches the crop productivity layer for its fitting region from Planetary Computer and caches it.
 
@@ -238,7 +249,7 @@ A Data Download scenario fetches the datasets a Build needs into Data Sources Ho
 
 The home keeps each dataset at a fixed place under it, such as `land-cover/nlcd-annual` or `forest/fia-datamart`, which is where a blank path on the Data Sources page looks. It holds two kinds of copy:
 
-- **Shared national copies, at the top of the home.** FIA DataMart, PRISM, LOCA2 and FPA-FOD are kept whole and shared by every study area: the growth curves fit on every state, and the climate data cover CONUS.
+- **Shared national copies, at the top of the home.** FIA DataMart, PRISM, LOCA2, FPA-FOD, TreeMap, the Cropland Data Layer, the tidal marsh NPP map, the USFS forest type tiles a region touches and the strata polygons (states, counties, watersheds, ecoregions, pyromes, PAD-US, tribal lands) are kept whole and shared by every study area: the growth curves fit on every state, the climate data cover CONUS, and the others are files that a second region would otherwise fetch again.
 - **A region's clips, in `regions/<name>/`.** Every other dataset is cut to the region. Each region has its own folder, laid out like the home, so a second study area never touches the first one's files.
 
 Each folder also has a `manifest.csv` (one row per dataset: its source, version and DOI, the region it covers, and whether it is done) and a `files.csv` (every file's size and SHA-256 checksum). The home's `settings.csv` holds the LANDFIRE email and the Earthdata token, and `logs/` holds a log of each download.
@@ -281,7 +292,7 @@ The region is the scenario's own **Study Area** page, at **LUCAS Core > Build > 
 
 #### 1.6.4 The Data Download page
 
-Choose **LUCAS Core > Data Download**. The page has five groups.
+Choose **LUCAS Core > Data Download > Data Download**. The page has five groups.
 
 **Region**
 
@@ -302,9 +313,9 @@ Choose **LUCAS Core > Data Download**. The page has five groups.
 | --- | --- | --- |
 | clipped by its source | The source's service cuts the region, so only the region is downloaded | Annual NLCD, LANDFIRE layers, fire perimeters, C-CAP, gNATSGO |
 | the region read from a remote archive | The region is read out of a remote zip without downloading the zip | NFCMS forest types, LCMS, FSim, forest ownership |
-| whole file fetched, then clipped | The whole file is downloaded once, clipped, and the whole copy deleted (unless Keep national copies is ticked) | TreeMap (5.4 GB download, 94 MB kept), RCMAP, NASA CMS stand age, MTBS |
+| whole file fetched, then clipped | The whole file is downloaded once, clipped, and the whole copy deleted (unless Keep national copies is ticked) | RCMAP, NASA CMS stand age, MTBS |
 | the states the region touches, fetched whole | The state files are downloaded and kept | SILVIS WUI |
-| one national copy shared by every region | Downloaded whole into the top of the home, once | FIA DataMart, PRISM, FPA-FOD, LOCA2 |
+| one national copy shared by every region | Downloaded whole into the top of the home, once | FIA DataMart, PRISM, FPA-FOD, LOCA2, TreeMap, the Cropland Data Layer, tidal marsh NPP |
 
 &#91;image: The Datasets group of the Data Download page: Tick all, Clear and the total line marked 6, then the Study area, Land cover and Forest inventory and age rows, each with how it comes and its P26 size\]
 
@@ -339,7 +350,7 @@ Choose **LUCAS Core > Data Download**. The page has five groups.
 
 1. With **Check only** ticked, run the scenario (section 4.1). It takes a few minutes and lists every dataset as "would download", with its size.
 2. Untick **Check only** and run again.
-3. Open the result's **Download Results**. There is one row per dataset: its status (done, skipped, would download, manual, needs login, not needed or failed), files, size, minutes, and where it is or what to do next. A first download into an empty home shows each dataset done. Figure 1.21 is a rerun on a home that already holds P26: every row is skipped, nothing is fetched, and each row names the folder that holds it.
+3. Open the result's **Download Results**. There is one row per dataset: its status (done, skipped, would download, partial, manual, needs login, not needed or failed), files, size, minutes, and where it is or what to do next. A first download into an empty home shows each dataset done. Figure 1.21 is a rerun on a home that already holds P26: every row is skipped, nothing is fetched, and each row names the folder that holds it.
 
 &#91;image: The Data Download result's Build Results > Download Results page, outlined, with the table of 23 datasets, every one skipped, and the What to do next column outlined: in regions/Pyrome-P26 for the clips, at the top of the home for FIA DataMart, LOCA2 and PRISM\]
 
@@ -352,7 +363,7 @@ For P26 the first download took about 2.5 hours:
 | FIA DataMart, all states (shared) | about 1 hour | 3.2 GB | 15.3 GB |
 | LANDFIRE disturbance, 27 years (LFPS jobs) | about 40 minutes | 33 MB | 33 MB |
 | Annual NLCD, 41 years (WCS tiles) | about 15 minutes | 276 MB | 276 MB |
-| TreeMap 2016 | a few minutes | 5.4 GB | 94 MB |
+| TreeMap 2016 | a few minutes | 5.4 GB | 5.4 GB (kept whole at the top of the home; 94 MB when it was clipped to the region) |
 | LOCA2: ACCESS-CM2 SSP2-4.5; later CanESM5 SSP2-4.5 and SSP5-8.5 | 1 minute; 16 minutes | 0.4 GB; 15.3 GB | the same |
 | Everything else | about 30 minutes | 3 GB | 1 GB |
 
@@ -395,6 +406,7 @@ The Build is made once per study area. The historical run is made once per Build
 | --- | --- | --- | --- |
 | Data Download (once per region) | stage 15 | none | The datasets, into Data Sources Home (section 1.6); Download Results in the library |
 | Build | stages 0, 1, 5, 2, 3, 4, 6, 7, 8 | none | Stock-flow definitions, strata and initial conditions, growth curves, carbon flows, spin-up stocks, historical transitions, historical (PRISM) climate multipliers, initial stock maps |
+| Ensemble member Builds (optional) | the Build's stages | none | Copies of the Build with one or more settings changed, one per member listed on the Build's Ensemble page, for uncertainty in the starting conditions (section 3.11) |
 | Model Record | stage 16 | Build result | Optional check of the Build's FGDC metadata record, which stage 17 also writes (Appendix B) |
 | Historical run | ST-Sim | Build result | Land cover, transitions and carbon, start to end year |
 | Projection Setup | stages 9, 10 | Build result | Projection transitions and fire to the end year in Run Settings, suitability surfaces, and the historical run's final state as the projection's starting maps |
@@ -522,16 +534,18 @@ For Alligator River, North Carolina (five counties at 150 m), this adds 5,928 km
 2. **Cell size (m)**: `150`. A finer grid takes longer in every stage and every run; at 150 m a pyrome runs about 12 minutes per simulated year.
 3. **Historical period**: start year `1985`, end year `2023`. Land use, disturbance and climate come from these years' data. Projections start the year after the end year; their end year is set in the Projection Setup (chapter 6) and their climate in a Projection Climate scenario, so the Build itself knows nothing about projections.
 4. **Strata**: the primary strata are always the FIA ecodivisions (the growth curves are fitted on them). Choose the **Secondary** and **Tertiary** sources; here Counties and Federal Lands. Two sources, Land Manager and Land Designation, are made of the others (section 3.3.4).
-5. **Land cover**: choose the **Forest type map** (TreeMap, the default; LANDFIRE EVT; or USFS forest type groups) and where **Stand age** comes from (TreeMap, the default, or NASA CMS Forest Age 1990). TreeMap (USFS, 30 m) gives every forest pixel an FIA plot: its forest type group, and its stand age moved from the plot's inventory year to the start year. Here USFS forest type groups and NASA CMS.
+5. **Land cover**: choose the **Forest type map** (TreeMap, the default; LANDFIRE EVT, with its gaps filled from neighbouring cells or from USFS forest type groups; or USFS forest type groups) and where **Stand age** comes from (TreeMap, the default, or NASA CMS Forest Age 1990). TreeMap (USFS, 30 m) gives every forest pixel an FIA plot: its forest type group, and its stand age moved from the plot's inventory year to the start year. Here USFS forest type groups and NASA CMS.
 6. **Resampling to the grid**: how each year's 30 m Annual NLCD becomes the model grid. **Modal** gives each cell its most common 30 m class; **Area-matched** (default) makes every class's area in each secondary stratum unit equal its 30 m area, year by year, changing cells only where the 30 m totals move and never removing developed land. The start-year state classes and the land-use transitions both come from these maps. Here Area-matched; section 3.3.1 compares the two.
-7. **Growth**: **Site productivity** is TreeMap site class (the default) or None. With TreeMap site class, each forest cell's growth is scaled by how productive its land is, on top of the climate multipliers, and its starting live and dead carbon by the same multiplier. The multiplier comes from the FIA site class of the cell's TreeMap plots, set for each forest type and ecodivision from the plots' live carbon against the growth curve. **Build Results > Site Productivity** lists the multipliers, and Build Figures maps them. A library made before 30 October 2026 needs tools/sync-library.R first. Here None.
+7. **Growth**: **Site productivity** is TreeMap site class (the default) or None. With TreeMap site class, each forest cell's growth is scaled by how productive its land is, on top of the climate multipliers, and its starting live and dead carbon by the same multiplier. The multiplier comes from the FIA site class of the cell's TreeMap plots, set for each forest type and ecodivision from the plots' live carbon against the growth curve. **Build Results > Site Productivity** lists the multipliers, and Build Figures maps them. A library made before 30 October 2026 needs tools/sync-library.R first. Here None. The group has three more settings, each None by default, that do the same for other land: Grass and shrub productivity (each cell's RAP NPP of 2014-2023 over its ecodivision and class mean), Tidal marsh productivity (the USGS tidal marsh NPP map of 2015) and Cropland productivity (each cell's Cropland Data Layer crops at their county's NASS growth, 2014-2025). Stage 8 writes their multipliers.
 8. **Spatial multiprocessing**: tick **Split runs into tiles** and choose the strata level the tiles follow. The number box then shows auto: stage 1 picks as many tiles as still shorten the run, and logs its choice, the speed-up and an estimate of each job's memory. Type a number to choose it yourself. P26 uses 5 tiles of whole Counties, the number automatic also picks. Stage 1 writes the tile map into the Build result, so the historical run and every projection on this Build are split the same way; a projection can set its own tiles in its Run Settings. Units are packed into tiles of about equal area, largest first, so no county is split between tiles. The list also offers Grid: tiles of equal land cells that ignore the strata, for the historical run (section 5.3.1). Tiled runs also need library multiprocessing on (section 1.4), with about as many jobs as tiles. A change takes effect the next time the Build runs.
 
 &#91;image: The Build Options page: Build Options marked 1, cell size 150 marked 2, years 1985 to 2023 marked 3, strata Counties and Federal Lands marked 4, forest type map USFS forest type groups and stand age NASA CMS Forest Age 1990 marked 5, resampling Area-matched marked 6, site productivity None marked 7, and spatial multiprocessing with 5 tiles of whole Secondary: Counties units marked 8\]
 
 *Figure 3.4. Build Options for P26.*
 
-> **Choose the strata with spatial multiprocessing in mind.** Tiles are whole units of one strata level (step 7), and every projected target then uses that level, so pick a Secondary or Tertiary source that makes good tiles: counties, as here, or HUCs. The strata cannot be changed after the Build.
+At the top of the page, **Running the Build again** holds **Rebuild every stage**. Leave it unticked: a Build that is run again then copies the stages that would give the same result and runs only the rest (section 4.6).
+
+> **Choose the strata with spatial multiprocessing in mind.** Tiles are whole units of one strata level (step 8), and every projected target then uses that level, so pick a Secondary or Tertiary source that makes good tiles: counties, as here, or HUCs. The strata cannot be changed after the Build.
 
 #### 3.3.1 Modal or Area-matched resampling
 
@@ -582,13 +596,13 @@ A cut stand is then still raised to its minimum harvest age at its cut where the
 
 **Build Results > Stand Age Summary** lists, for each forest type, how many cells each rule set, their mean age and the mean age the age map had given them; **Stand Age Summary: Cut Stands** does the same for the stands stage 6 set. The run log has the same, with the percentile age of each forest type.
 
-> **The rules below still apply.** A cell the annual NLCD shows regrowing, starting in a disturbed class or reforesting later takes its age from those rules (section 3.3), after the stand age rules here.
+> **The rules below still apply.** A cell the annual NLCD shows regrowing, starting in a disturbed class or reforesting later takes its age from those rules (section 3.3.6), after the stand age rules here.
 
 #### 3.3.3 Forest cover
 
 **LUCAS Core > Build > Forest Cover** sets what starts as forest. Every class comes from the annual NLCD of the start year; this page decides what else is forest.
 
-**Annual NLCD**. A natural cell is forest when NLCD maps it as forest in the start year or in any later year; cells that NLCD shows becoming forest later are then given their own start (regrowing, disturbed, or reforesting later; section 3.5). Annual NLCD maps much open western forest as shrub or grass. In 2016 it has 44% of Yellowstone's land and 66% of the Northern Sierra Nevada pyrome's as forest or woody wetland, where the forest inventory (FIA) has 83% and 85%.
+**Annual NLCD**. A natural cell is forest when NLCD maps it as forest in the start year or in any later year; cells that NLCD shows becoming forest later are then given their own start (regrowing, disturbed, or reforesting later; section 3.3.6). Annual NLCD maps much open western forest as shrub or grass. In 2016 it has 44% of Yellowstone's land and 66% of the Northern Sierra Nevada pyrome's as forest or woody wetland, where the forest inventory (FIA) has 83% and 85%.
 
 **Annual NLCD and tree canopy cover.** (the default). As above, and a cell NLCD maps as barren, shrub or grass in the start year also starts as forest when at least half of its 30 m pixels pass the canopy rule: tree canopy cover in the start year at or over the **threshold** (blank = 10%, FIA's own definition of forest land), on land whose LANDFIRE BpS is forest. The cell takes the forest type map's type and the age map's age; where it burned or was cut before the age map's year, the Stand Age rules apply (section 3.3.2). The canopy is the USFS Science Tree Canopy Cover (30 m, 1985 to 2023), so the start year must be one of those years.
 
@@ -598,7 +612,7 @@ A cut stand is then still raised to its minimum harvest age at its cut where the
 | Northern Sierra Nevada (P26) | 85.3% (s.e. 1.0) | 65.8% | 85.8% | 90.1% |
 | Great Dismal Swamp | 52.1% (s.e. 5.2) | 53.6% | 57.5% | 57.7% |
 
-The table is for 2016, at 30 m, against the newest FIA plot visits of 2012 to 2022. **Anywhere** drops the BpS gate: the canopy product gives western shrubland and grassland a cover of 20 to 25%, so at 10% it takes in most of it; use about 15% with it. **Share of a cell's pixels** (blank = 0.5) is how much of a cell must pass.
+The table is for 2016, at 30 m, against the newest FIA plot visits of 2012 to 2022. **Anywhere** drops the BpS gate: the canopy product gives western shrubland and grassland a cover of 20 to 25%, so at 10% it takes in most of it; use about 15% with it. **Share that must count** (blank = 0.5) is how much of a cell must pass.
 
 **Cells that become forest.** A cell is larger than a 30 m pixel and takes one class. With **A share of the cell's pixels** (the default), a cell becomes forest when that share of its pixels pass (blank = 0.5). On a coarse grid this adds forest where the land is mostly forest, as taking each cell's most common NLCD class does: at 500 m the Northern Sierra Nevada pyrome gets 93.7% forest where the same rule gives 87.2% at 30 m. With **Area-matched**, in each secondary stratum unit only as many cells become forest as bring the Build's forest area up to the area the rule gives at 30 m (NLCD forest and woody wetland, plus the barren, shrub and grass pixels that pass), taking the cells with the most canopy first, so the result does not depend on the cell size. Where the Build already has more forest than that (the any-year rule and the most-common-class rule can do this), no cell is added; Build Options: Land Cover Resampling = Area-matched removes that part.
 
@@ -646,7 +660,7 @@ Stage 1 logs how many cells each source of a stack gave. For Olympic National Pa
 
 Under the strata choices, the **Tertiary units** list shows the units of the tertiary source in the study area's states: the refuges of North Carolina for a study area in Dare County with FWS Refuges as tertiary, or every unit of every source of a stack (Land Manager lists parks, refuges, forests and the rest together). A study area drawn from a boundary file, or one unit the list has no states for, lists the units of every state.
 
-1. Untick the units you do not want. All start ticked. A unit you untick is left out of the tertiary map, and its cells take the next source of a stack that covers them, else the source's fill unit (for FWS Refuges, Not National Wildlife Refuge System land). The fill unit is always ticked.
+1. Untick the units you do not want. All start ticked; Tick all and Untick all set every unit at once. A unit you untick is left out of the tertiary map, and its cells take the next source of a stack that covers them, else the source's fill unit (for FWS Refuges, Not National Wildlife Refuge System land). The fill unit is always ticked.
 2. Press **Update**. This saves the ticks with the Build and adds the ticked units to the project's Tertiary Stratum list (ST-Sim > Strata) through Studio. The line under the list turns green when the ticks are saved and every ticked unit is in the list.
 3. Run the Build.
 
@@ -654,10 +668,21 @@ Update must come before the Build: stage 1 stops, naming the units, if its terti
 
 > **Why the page, and not the Build, adds the units.** Studio keeps its own copy of the project's lists, and a run started from Studio uses that copy. Until 2.5.2 stage 1 added the units itself, behind Studio's back, and a historical run started from the same Studio session recorded every cell as tertiary stratum 0, so a tertiary filter in Studio's charts showed nothing for it. The units added by Update are in Studio's copy at once. Run Figures (section 5.6) says when a run recorded no tertiary units; run it again from Studio to have them.
 
+#### 3.3.6 Natural Change: reforestation
+
+**LUCAS Core > Build > Natural Change** holds the Build's rule for land that becomes forest during the record. Stage 5 starts a natural cell in its start-year class when the annual NLCD shows it becoming forest late in the record, or when its potential vegetation is not forest; a **Reforestation** transition then takes it to forest in the year NLCD does. Potential vegetation is LANDFIRE Biophysical Settings (BpS). Drought and insect mortality has a page of its own (section 3.9).
+
+- **Transition**: on unless unticked. Off works in a projection alone; on needs a Build made with it on.
+- **Cutoff (years)**: forest-potential land that first turns forest this many years after the start year counts as reforestation; sooner is regrowth, and the cell starts as young forest. Blank fits the cutoff by ecodivision.
+- **Riparian, savanna**: whether land of those BpS groups follows the forest rule (the cutoff; the default) or the non-forest rule, under which any new forest is reforestation.
+- **Draw from the last** (historical years; blank = 10): a projection draws its reforestation from these last years of the record, not the whole reference period. This one is read by the Projection Setup, not the Build.
+
+The cutoff and the riparian choice need a new Build to take effect.
+
 ### 3.4 Climate Options
 
 1. Choose **Climate Options**.
-2. Under **Climate effects**, set **Forest growth** to **Tree ring** (default), **Non-forest growth** to **Miami NPP** (default) and **Decomposition** to **Q10** (default). Each gives year-to-year multipliers from PRISM relative to each cell's 1991-2020 normal; **None** turns an effect off.
+2. Under **Climate effects**, set **Forest growth** to **Tree ring** (default), **Non-forest growth** to **RAP fit** (default) and **Decomposition** to **Q10** (default). Each gives year-to-year multipliers from PRISM relative to each cell's 1991-2020 normal; **None** turns an effect off.
 3. The same effects apply in projections. The climate that drives a projection (a LOCA2 scenario, climate model and replicate) is not chosen here: each climate future is its own small Projection Climate scenario on the Build's result (chapter 6), so one Build serves any number of them.
 
 From lucasCore 1.5 the page also has **Wetland growth**, for emergent marsh: **None**, **Miami NPP**, **Temperature** (default: growth follows the year's temperature only) or **Temperature and Miami NPP** (temperature for tidal marsh, which is not short of water, and Miami NPP for inland marsh). Wetland methane and wetland soil CO2 follow the year's temperature whenever Decomposition is Q10; their Q10 values are on Carbon Assumptions > Wetland Methane (section 3.7).
@@ -769,18 +794,20 @@ The other pages now hold the method's rows; edit any of them, or press Fill agai
 
 | Page | What it holds | Filled with (FIA measured dead wood) |
 | --- | --- | --- |
-| Growth Inputs | Each forest type's FIA forest type groups, growth class, merchantable carbon density, deciduous share and fine root share (stages 2 and 3) | The package values, 28 forest types (fine root share blank: Li et al. 2003) |
-| CBM Crosswalk | The CBM-CFS3 ecozone and species type each forest type takes its live turnover and snag rates from | The package crosswalk, 28 forest types |
-| Live Turnover | Turnover rates and splits of the live pools, in place of the CBM ones | Stem turnover fitted to FIA mortality, 151 rows; the other rates CBM's |
+| Growth Inputs | Each forest type's FIA forest type groups, growth class, merchantable carbon density, deciduous share and fine root share (stages 2 and 3) | The package values, 31 forest types (fine root share blank: Li et al. 2003) |
+| CBM Crosswalk | The CBM-CFS3 ecozone and species type each forest type takes its live turnover and snag rates from | The package crosswalk, 31 forest types |
+| Live Turnover | Turnover rates and splits of the live pools, in place of the CBM ones | Stem turnover fitted to FIA mortality, 161 rows; the other rates CBM's |
 | Dead Organic Matter Parameters | Base decay rate, reference temperature, Q10 and share emitted of each dead pool | CBM-CFS3 values, 9 pools |
 | Spin-up | Return interval, share of past cycles ended by clearcut, last disturbance outside fire perimeters | Empty: LANDFIRE intervals (worked out by the Build), all high-severity fire, clearcut; the page lists them |
-| Disturbance Flows | Where high-severity fire, clearcut and (from lucasCore 2.0) drought and insect mortality move each pool's carbon | 39 flows fitted to FIA |
+| Disturbance Flows | Where high-severity fire, clearcut and (from lucasCore 2.0) drought and insect mortality move each pool's carbon | 226 rows fitted to FIA |
 | Fire Snag Share | The share of live wood high-severity fire leaves standing, per forest type | 4 forest types fitted to FIA |
 | Decay Calibration Settings | Mature age, years without fire or cutting, minimum plots and snags, multiplier ranges | 60, 30, 30, 200, 200, 0.05-20, 0.02-50 |
 | Mature Age by Forest Type | A forest type's own mature age, and optionally its own years without fire or cutting, for the measured calibration | Empty: every type uses Decay Calibration Settings' values |
 | Fixed Decay Multipliers | Decay multipliers you set instead of calibrating | Empty: every pool calibrated; the page lists the Build's multipliers |
-| Grassland, Shrubland and Wetland Carbon | Net growth and the yearly flow rates of the grassland, shrubland and wetland classes (stage 3) | The package values: 11 growth and 434 rate rows |
+| Grassland, Shrubland and Wetland Carbon | Net growth and the yearly flow rates of the grassland, shrubland and wetland classes (stage 3) | The package rows that apply to every ecodivision: 54 rate rows. Net growth and the rates set by ecodivision are read from the package tables |
 | Wetland Methane (from lucasCore 1.5) | How much of a wetland's soil and litter emission leaves as methane: targets by class, region and salinity zone, their ranges, the wetland Q10s, the cap and the CO2 equivalent of methane (stages 0, 3, 7 and 8) | Empty: the package targets and settings; the page's own Fill writes the targets and their ranges |
+| Wetland Change Carbon (from lucasCore 2.1) | Where the carbon goes when land changes among water, wetland and barren (section 3.10) | Empty: the package shares |
+| Carbon Capacity Options | Settings of the carbon carrying capacity that stage 8 maps (section 7.6) | Empty: the package settings |
 
 &#91;image: The CBM Crosswalk page: CBM Crosswalk marked 7 and the table of forest types with their CBM ecozone and species type outlined\]
 
@@ -808,15 +835,15 @@ The FIA groups, merchantable carbon density, fine root share and the lag set by 
 
 *Figure 3.14. Mature Age by Forest Type after Add every forest type: every type at the single value of 60 yr, which changes nothing until a value is edited.*
 
-**Live Turnover** (16) shows every live turnover rate of a forest type and where it comes from. Nothing on it is calibrated by the Build: the rates are CBM-CFS3's for the CBM ecozone and species type the forest type maps to (CBM Crosswalk), softwood or hardwood and the deciduous share from Growth Inputs. With FIA measured dead wood, stem turnover comes from FIA instead: each forest type's yearly mortality on remeasured mature plots (60 years and older), leaving out plots that lost 70% or more of their live carbon, because stand-replacing loss is simulated as fire, harvest or another disturbance. Fill writes these 151 stem rows, for all ecodivisions and for single ecodivisions where FIA has enough plots; an empty page uses the same rows. In P26 stem turnover runs from 0.2% to 3.6% a year, median 1.2%.
+**Live Turnover** (16) shows every live turnover rate of a forest type and where it comes from. Nothing on it is calibrated by the Build: the rates are CBM-CFS3's for the CBM ecozone and species type the forest type maps to (CBM Crosswalk), softwood or hardwood and the deciduous share from Growth Inputs. With FIA measured dead wood, stem turnover comes from FIA instead: each forest type's yearly mortality on remeasured mature plots (60 years and older), leaving out plots that lost 70% or more of their live carbon, because stand-replacing loss is simulated as fire, harvest or another disturbance. Fill writes these 161 stem rows, for all ecodivisions and for single ecodivisions where FIA has enough plots; an empty page uses the same rows. In P26 stem turnover runs from 0.2% to 3.6% a year, median 1.2%.
 
-Pick a forest type and an ecodivision (17). The line beneath names the CBM ecozone and species type, and the table lists the ten rates with the value used and where it comes from (18). Type a value in **This row** (19) to replace a rate for the forest type, in all ecodivisions or in the one picked; clear it to go back. An ecodivision row wins over the all-ecodivisions row, rate by rate. A sheet with rows uses only its rows, so the first value typed on an empty page writes the 151 FIA rows first, and the page says so. **All rows**, below, lists the sheet itself.
+Pick a forest type and an ecodivision (17). The line beneath names the CBM ecozone and species type, and the table lists the ten rates with the value used and where it comes from (18). Type a value in **This row** (19) to replace a rate for the forest type, in all ecodivisions or in the one picked; clear it to go back. An ecodivision row wins over the all-ecodivisions row, rate by rate. A sheet with rows uses only its rows, so the first value typed on an empty page writes the 161 FIA rows first, and the page says so. **All rows**, below, lists the sheet itself.
 
 &#91;image: The Live Turnover page: Live Turnover marked 16, the Forest type and Ecodivision drop-downs set to Douglas-fir and all ecodivisions marked 17, the line naming CBM ecozone Pacific Maritime and species type Douglas-fir, the table of ten rates with Value used and the Comes from column marked 18 (CBM for most, FIA background mortality for stem turnover 0.0069), and the This row column marked 19; All rows below lists the sheet\]
 
 *Figure 3.15. Live Turnover for Douglas-fir in all ecodivisions: CBM's rates, with FIA's stem turnover.*
 
-**Grassland, Shrubland and Wetland Carbon** (20) holds how the grassland, shrubland and wetland classes grow, shed and decay. Its Growth table (21) gives each class's net growth (Mg C/ha/yr); its Rates table (22) gives the share or yearly rate of each flow. The package values come from the CONUS 1 km LUCAS build, which took them from IBIS model simulations: one value per class for every ecodivision, except forested wetlands, which grow on an age curve. Fill on Carbon Method, or the page's own **Fill with the package values**, writes them as rows; left empty, the Build uses the same values.
+**Grassland, Shrubland and Wetland Carbon** (20) holds how the grassland, shrubland and wetland classes grow, shed and decay. Its Growth table (21) gives each class's net growth (Mg C/ha/yr); its Rates table (22) gives the share or yearly rate of each flow. The package values are fitted by ecodivision. Grassland and shrubland growth and soil carbon come from RAP NPP and gNATSGO, and each class's turnover is fitted so that its live carbon matches field biomass from the literature. Emergent wetlands are fitted to regional targets from the literature, with estuarine growth from the USGS tidal marsh NPP map. Forested wetlands grow on an age curve. Fill on Carbon Method, or the page's own **Fill with the package values**, writes them as rows; left empty, the Build uses the same values.
 
 Change a value to override it; a row with an ecodivision or an age applies there only. Net Growth flows split a class's growth among its live pools and must add to 1. For emergent wetlands, a flow named for a pool alone (for example BG Slow ->) is that pool's total yearly loss, and the flows out of it are shares of that loss, adding to 1. Stage 3 checks both and logs how many values differ from the package's. The starting carbon of these classes is still the package's table, so a changed rate acts from the first year but does not change the 1985 pools.
 
@@ -851,7 +878,7 @@ Each class has a methane target in Mg C/ha/yr as CH4, taken from the literature 
 
 The page has three parts, and anything left empty is the package value:
 
-- **Settings.** The methane Q10 (3.83), the wetland soil CO2 Q10 (2.0), the cap on methane's share (0.3), the CO2 equivalent of a tonne of methane carbon (33.5) and the number of uncertainty draws (0). From lucasCore 2.0 the methane Q10 is 2.57 by default, and the page has one Wetland Q10 (1.5) for what an emergent wetland's litter and soil lose otherwise; forested wetland soil CO2 keeps 2.0. From lucasCore 2.6 each has its own box: Emergent wetland Q10 (1.5) acts on emergent wetlands only, and Forested wetland soil Q10 (2.0) sets the soil CO2 of forested wetlands. Before, a value in the wetland Q10 box replaced the 2.0 of forested wetland soil as well. A forested wetland's litter and dead wood use the litter and dead wood Q10s of Climate Options (section 3.4), as upland forest does, and the soil Q10 of Climate Options reaches upland soil only. All wetland methane, emergent and forested, uses the methane Q10.
+- **Settings.** The methane Q10 (2.57), the emergent wetland Q10 (1.5), the forested wetland soil Q10 (2.0), the cap on methane's share (0.3), the CO2 equivalent of a tonne of methane carbon (33.5) and the number of uncertainty draws (0). Before lucasCore 2.0 the methane Q10 was 3.83 and one wetland soil CO2 Q10 was 2.0; from 2.0 the methane Q10 is 2.57 by default, and the page had one Wetland Q10 (1.5) for what an emergent wetland's litter and soil lose otherwise; forested wetland soil CO2 keeps 2.0. From lucasCore 2.6 each has its own box: Emergent wetland Q10 (1.5) acts on emergent wetlands only, and Forested wetland soil Q10 (2.0) sets the soil CO2 of forested wetlands. Before, a value in the wetland Q10 box replaced the 2.0 of forested wetland soil as well. A forested wetland's litter and dead wood use the litter and dead wood Q10s of Climate Options (section 3.4), as upland forest does, and the soil Q10 of Climate Options reaches upland soil only. All wetland methane, emergent and forested, uses the methane Q10.
 - **Methane targets.** One row per wetland class, or per class and region. A row without a region sets every region of the class; a region's own row wins there.
 - **Marsh salinity targets.** An estuarine emergent cell takes the target of the salinity zones LANDFIRE maps in it (fresh and oligohaline, brackish, salt, or salt and brackish together), weighted by their share of the cell, in place of its class target. A cell with no zone keeps the class target.
 
@@ -859,7 +886,7 @@ The page has three parts, and anything left empty is the package value:
 
 **Uncertainty.** A low and a high beside a target describe how well that target is known. Set **Uncertainty draws** to a number and each of a run's first iterations up to that number draws every target from its range, most often near the target, and all classes high or low together. The CO2 from the same pools is adjusted to match, so every iteration conserves carbon. Later iterations run at the targets. With 0 draws, the default, the ranges do nothing. The package ranges are a first draft from the literature; some are lopsided, so the average of many draws can sit above or below the target.
 
-**Temperature.** Methane responds to the year's temperature more strongly than CO2 does (Q10 3.83 against 2.0), so in a warm year a wetland loses more carbon and a larger share of it is methane. In a Louisiana coastal marsh test, methane rose about 55% by 2100 under SSP5-8.5. That test used the earlier methane Q10 of 3.83; from lucasCore 2.0 the defaults are 2.57 for methane and 1.5 for an emergent wetland's other losses.
+**Temperature.** Methane responds to the year's temperature more strongly than CO2 does (Q10 2.57 against 1.5 in an emergent wetland), so in a warm year a wetland loses more carbon and a larger share of it is methane. In a Louisiana coastal marsh test, methane rose about 55% by 2100 under SSP5-8.5. That test used the earlier methane Q10 of 3.83; from lucasCore 2.0 the defaults are 2.57 for methane and 1.5 for an emergent wetland's other losses.
 
 **In the results.** Methane is reported in the flow groups Emission: Wetland CH4 (in carbon) and Emission: Wetland CH4 (CO2e). It is part of heterotrophic respiration, so net ecosystem and net biome productivity in carbon are unchanged, and their CO2e versions count methane at its CO2 equivalent. A library made before 1.5 gets methane with its next Build.
 
@@ -890,7 +917,7 @@ Limits to keep in mind: methane follows the yearly mean temperature, not the war
 The crosswalks tell stage 5 which state class each land cover code becomes: forest types (state classes 100-999) from LANDFIRE EVT or the USFS forest type groups, grassland and shrubland types from RCMAP, wetland types from C-CAP.
 
 1. Choose **Crosswalks > Land Cover Crosswalks**.
-2. The table opens filled in with the package's crosswalks, one row per source code (about 1,350 rows). Leave them as they are, or change a **State Class** to send a code somewhere else; stage 5 logs every row that differs from the package default. A blank State Class marks a code with no LUCAS state class, not used by stage 5 (the Note says why).
+2. The table opens filled in with the package's crosswalks, one row per source code (about 920 rows). Leave them as they are, or change a **State Class** to send a code somewhere else; stage 5 logs every row that differs from the package default. A blank State Class marks a code with no LUCAS state class, not used by stage 5 (the Note says why).
 3. **Reset to package defaults** puts every row back.
 
 &#91;image: The Land Cover Crosswalks page: Land Cover Crosswalks marked 1, the crosswalk table of source codes and state classes 2 and Reset to package defaults 3\]
@@ -1228,7 +1255,7 @@ The note at the bottom (17) explains how the columns combine. The page only read
 
 ### 4.5 Build Figures: maps and charts of the Build
 
-Stage 12 draws report figures of a finished Build in the format of the lucasFireC2F report: each figure is one PNG headed *Figure N* with a note naming the study area, grid and years, and its panels are lettered (a), (b), (c). The **maps** sit on shaded relief from the elevation file in Data Sources, which runs on in light grey past the study area. Inside it the classes are blended into the relief, with a colour strip or a key under each panel. Panels stand side by side, or one under another when the study area is wide. The ten figures are the study area and strata, the initial land cover (state class, forest type, stand age) and the initial carbon (total, live biomass, soil), then **charts** of area and carbon by state class, the growth curves, the decay calibration, historical land-use change, disturbance, the climate multipliers and the Build's checks. Each comes with a caption ready for a report. Stage 12 reads only the Build's outputs, so it can run in a scenario of its own on the Build result, and takes a few minutes.
+Stage 12 draws report figures of a finished Build in the format of the lucasFireC2F report: each figure is one PNG headed *Figure N* with a note naming the study area, grid and years, and its panels are lettered (a), (b), (c). The **maps** sit on shaded relief from the elevation file in Data Sources, which runs on in light grey past the study area. Inside it the classes are blended into the relief, with a colour strip or a key under each panel. Panels stand side by side, or one under another when the study area is wide. Up to thirteen figures are drawn, each only when the Build holds what it needs. The maps are the study area and strata, the initial land cover (state class, forest type, stand age, and shrubland years since fire where the Build maps it), how forest starts (regrowth and reforestation), the initial carbon (total, live biomass, soil) and site productivity. Then come a chart of forest stand age and **charts** of area and carbon by state class, the growth curves, the decay calibration, historical land-use change, disturbance, the climate multipliers and the Build's checks. Each comes with a caption ready for a report. Stage 12 reads only the Build's outputs, so it can run in a scenario of its own on the Build result, and takes a few minutes.
 
 **Forest stand age** (added after lucasCore 1.6.0) is a chart of the start year: (a) the share of the forest in each stand age class in the age map, on the FIA plots inside the study area and in the Build; (b) the median stand age of all forest and of each forest type with at least 10 plots. Stand age is the model's least certain input, and this figure is the check on it (section 3.3.2). It needs a Build made with that version, whose stage 5 writes Stand Age by Age Class.
 
@@ -1292,7 +1319,7 @@ A Build whose pipeline does not include stage 12, such as this P26 Build, draws 
 
 The export names each file after its result scenario, for example `scn4.Fig02_land_cover.png`, so figures exported from several Builds can share a folder.
 
-**Examples from the P26 Build.** Four of the ten figures stage 12 draws for P26 Northern Sierra Nevada (27,339 km² at 150 m, 1985 to 2023):
+**Examples from the P26 Build.** Four of the figures stage 12 draws for P26 Northern Sierra Nevada (27,339 km² at 150 m, 1985 to 2023):
 
 &#91;image: Figure 1 of the P26 Build: three maps of the study area, its two FIA ecodivisions, its 17 counties each in its own colour, and its federal lands, on shaded relief\]
 
@@ -1361,7 +1388,7 @@ The historical run is an ordinary ST-Sim scenario. It simulates the study area f
 
 ### 5.2 Run Control and outputs
 
-The Build result supplies the model and, through stage 0, the map and carbon output settings, which this scenario inherits. It has no Run Control and no yearly state class or transition tables, because the Build stages never run ST-Sim. Set those on this scenario's own **ST-Sim** tab.
+The Build result supplies the model and, through stage 0, the map and carbon output settings, which this scenario inherits. It has no Run Control, because the Build stages never run ST-Sim. Set it on this scenario's own **ST-Sim** tab.
 
 5. Open the **ST-Sim** tab (6) and **Run Control** (7). Enter the Build's years and one iteration (8): **Start years** `1985`, **End years** `2023`, **Total iterations** `1`. Tick **Run model spatially** (9).
 
@@ -1371,7 +1398,7 @@ The Build result supplies the model and, through stage 0, the map and carbon out
 
 > The start year is the initial state the Build mapped, so the first transitions happen in 1986. Transitions are random wherever a multiplier covers only part of a cell, so more iterations give a range of outcomes, at proportionally more run time and disk space. One iteration is enough to check the run.
 
-6. Open **Output Options > Tabular** (10). Tick **State classes every** `1` years (11) and **Transitions every** `1` years (12). These yearly tables, by stratum, are what the results charts use. With Management Actions (Projection > Management Actions), also tick Transition attributes every 1 years: the actions' costs.
+6. Open **Output Options > Tabular** (10). Tick **State classes every** `1` years (11) and **Transitions every** `1` years (12). These yearly tables, by stratum, are what the results charts use. A Build made since mid-November 2026 supplies this page too (stage 0 writes it): State classes, Transitions and Transition attributes every 1 year are already ticked and the page is greyed as inherited, so there is nothing to tick. If you untick Inherit values, keep all three: Transition attributes holds the costs of management actions, which the Compare Cost Summary reads (section 7.4).
 
 &#91;image: The Output Options Tabular page: Tabular marked 10, State classes every 1 years marked 11 and Transitions every 1 years marked 12\]
 
@@ -1387,7 +1414,7 @@ The Build result supplies the model and, through stage 0, the map and carbon out
 
 > Each yearly map of P26 has 1.2 million cells, so even with the filter below, maps every 5 or 10 years are enough to see the pattern of change; the yearly tables of step 6 still give every year. **Ages every** adds a stand age map, useful for checking how disturbance resets age.
 
-The transition maps are limited by the **transition group output filter**, under **Output Options > Output Filters > Transition Groups** (16). Without it, ST-Sim writes a map for every group: the 15 named groups and an automatic *\[Type\]* group for each of the \~140 transition types. The Build writes the filter, and every run on the Build result inherits it. It lists every group with its yearly **Summary** on, but turns on **Spatial** (maps) and **Spatial Probability** (average probability maps) only for the main families: Urbanization, Intensification, Ag Expansion, Ag Contraction (17), Fire, Forest Harvest and Insect, plus the two harvest type groups, *Forest Harvest: Forest Clearcut \[Type\]* and *Forest Harvest: Forest Selection \[Type\]*. ST-Sim writes maps per **transition simulation group** (the Definitions project's ST-Sim tab, **Transition Simulation Groups**). A transition type that no simulation group covers is simulated, and mapped, on its own, so a family's Spatial setting has no effect unless the family is a simulation group. Urbanization and Fire are; clearcut and selection are simulated as separate types, so that projections can target them separately, and their type groups carry the maps. Each map records which type happened in each cell (the severity class of a fire, the intensity of new development). To map another group, set its **Spatial** to Yes here, on the group ST-Sim simulates.
+The transition maps are limited by the **transition group output filter**, under **Output Options > Output Filters > Transition Groups** (16). Without it, ST-Sim writes a map for every group: the 23 named groups and an automatic *\[Type\]* group for each of the \~170 transition types. The Build writes the filter, and every run on the Build result inherits it. It lists every group with its yearly **Summary** on, but turns on **Spatial** (maps) and **Spatial Probability** (average probability maps) only for the main families: Urbanization, Intensification, Ag Expansion, Ag Contraction (17), Fire, Forest Harvest, Insect, Ag Change, Post-disturbance, Reforestation and the two management groups (Replanting and Rangeland Restoration), plus the type groups that are simulated on their own: drought and insect mortality, salvage logging, the fuel treatments, the post-disturbance and management types, and the two harvest type groups, *Forest Harvest: Forest Clearcut \[Type\]* and *Forest Harvest: Forest Selection \[Type\]*. ST-Sim writes maps per **transition simulation group** (the Definitions project's ST-Sim tab, **Transition Simulation Groups**). A transition type that no simulation group covers is simulated, and mapped, on its own, so a family's Spatial setting has no effect unless the family is a simulation group. Urbanization and Fire are; clearcut and selection are simulated as separate types, so that projections can target them separately, and their type groups carry the maps. Each map records which type happened in each cell (the severity class of a fire, the intensity of new development). To map another group, set its **Spatial** to Yes here, on the group ST-Sim simulates.
 
 &#91;image: The Output Filters Transition Groups page, inherited from the Build result: Transition Groups marked 16, and the Ag Contraction row marked 17 with Summary, Spatial and Spatial Probability Yes, while the Ag Contraction type groups below have only Summary Yes\]
 
@@ -1395,15 +1422,15 @@ The transition maps are limited by the **transition group output filter**, under
 
 > A Build run before the filter was added (October 2026) has none, and its runs map every group. Rerun the Build's stage 0, or fill this page by hand.
 
-8. Check the carbon outputs under **Advanced > Stocks and Flows > Output Options > Tabular and Spatial** (18). They come from the Build result, which stage 0 filled, so the page is greyed and its **Inherit values** box is ticked. They are yearly stock and flow tables, plus average stock and flow maps every year (19).
+8. Check the carbon outputs under **Advanced > Stocks and Flows > Output Options > Tabular and Spatial** (18). They come from the Build result, which stage 0 filled, so the page is greyed and its **Inherit values** box is ticked. They are yearly stock and flow tables, stock maps of every iteration every year (from lucasCore 2.6.0; the Spread of carbon figure of section 5.6 reads them), and average stock and flow maps every year (19).
 
 &#91;image: The Stocks and Flows Output Options page, greyed because it is inherited from the Build result: Tabular and Spatial marked 18 and the spatial average output, stocks and flows every 1 year, marked 19\]
 
 *Figure 5.8. Stock and flow outputs inherited from the Build result.*
 
-> Yearly flow maps at fine resolution are large: every flow group, every year. To write maps only in the first and last year, untick **Inherit values** on this page and choose **Copy Data**, which keeps the inherited settings to edit. Then set the spatial average **Stocks every** `38` years (1985 and 2023) and untick **Flows every**. The yearly tables are unaffected.
+> Yearly flow maps at fine resolution are large: every flow group, every year. To write maps only in the first and last year, untick **Inherit values** on this page and choose **Copy Data**, which keeps the inherited settings to edit. Then set the spatial average **Stocks every** `38` years (1985 and 2023) and untick **Flows every**. On a run of many iterations the stock maps of every iteration are the larger part: untick the spatial Stocks box to leave them out, and the Spread of carbon figure is then not drawn. The yearly tables are unaffected.
 
-The stock and flow maps are limited the same way, by **Stocks and Flows > Output Options > Output Filters > Stocks** and **Flows**, which the Build also writes. Every stock and flow group keeps its yearly **Summary**, but maps (**Spatial** and **Average Spatial**) are on only for the carbon pools (biomass, dead organic matter, soil and total ecosystem carbon) and the main fluxes (emissions, harvest, mortality and net primary, ecosystem and biome productivity). To map another group, set it to Yes on these pages.
+The stock and flow maps are limited the same way, by **Stocks and Flows > Output Options > Output Filters > Stocks** and **Flows**, which the Build also writes. Every stock and flow group keeps its yearly **Summary**, but maps (**Spatial** and **Average Spatial**) are on only for the carbon pools (biomass, dead organic matter, soil and total ecosystem carbon) and the main fluxes (emissions, harvest, mortality and net primary, ecosystem and biome productivity). To map another group, set it to Yes on these pages. The summed groups (Biomass: Total, DOM: Deadwood, Litter and Soil, Total Ecosystem, and the CO2e fluxes) have average maps only; the maps of every iteration are written for the single pools.
 
 &#91;image: The Stocks output filter, inherited from the Build result: Stocks selected in the tree, and each carbon pool with Summary, Spatial and Average Spatial Yes, while Atmosphere and Aquatic have Summary only\]
 
@@ -1552,7 +1579,7 @@ A historical run should reproduce the history the Build mapped. Three checks are
 
 ### 5.6 Run Figures (stage 13)
 
-Stage 13 draws report figures of a run in the same format as the Build figures (section 4.5): up to ten PNGs with a *Figure N* header, lettered panels, and maps on shaded relief. It works for historical runs and projections.
+Stage 13 draws report figures of a run in the same format as the Build figures (section 4.5): up to about twenty PNGs with a *Figure N* header, lettered panels, and maps on shaded relief. It works for historical runs and projections.
 
 | Figure | Shows |
 | --- | --- |
@@ -1565,9 +1592,14 @@ Stage 13 draws report figures of a run in the same format as the Build figures (
 | Land area by cover group | (a) area of each cover group per year; (b) change since the first year |
 | Transitions per year | each family's area per year in the run (bars) against the Build's record (points) |
 | Carbon stocks | (a) carbon by pool per year; (b) the net ecosystem carbon balance |
-| Carbon fluxes | (a) net primary productivity, heterotrophic respiration and net ecosystem productivity; (b) fire and harvest losses and net biome productivity |
+| Carbon fluxes | (a) net primary productivity, heterotrophic respiration and net ecosystem productivity; (b) carbon lost each year by cause, and net biome productivity; (c) carbon emitted to the atmosphere, by driver; (d) carbon carried off the land as wood, crops and by water; (e) the mean carbon balance; (f) net biome productivity by land cover; and, where there is drought and insect mortality, (g) live carbon killed and left on the land, by cause |
 | Carbon by secondary stratum | (a) change in carbon density; (b) total carbon in the last year, by county; with several iterations, whiskers for the lowest and highest |
 | Wetland methane (from lucasCore 1.5) | (a) methane per year by wetland type: palustrine emergent, estuarine emergent and forested; (b) net biome productivity as CO2, and with methane at its CO2 equivalent. Drawn when the run's wetlands released methane |
+| Probability of change | for a run of several iterations: the share of the iterations in which each cell burned, had a drought and insect mortality event or was harvested at least once, and in which it is developed in the last year where it was not at the start |
+| After disturbance, and reforestation | (a) how each cell that was in a disturbed class left it, or that it is still waiting; (b) what put it there: stand-replacing fire, drought and insect mortality, or both; (c) the year of the last of those events; and the year natural non-forest became forest. Iteration 1, from the yearly transition maps |
+| Disturbed land and reforestation over time | (a) area in the disturbed classes each year; (b) area entering them, by cause; (c) area leaving them, back to their type or converted, and the area that reforested |
+| Carbon against the carrying capacity (a chart and a map) | the run's live biomass, dead wood and litter against the capacity the Build mapped, per year and as a share; maps of the capacity, the stock of the last year and the difference (section 7.6) |
+| Harvested wood products | (a) carbon stored in products in use and in landfills; (b) net biome productivity with the change in that store added. Drawn when a Wood Products result exists for the run (section 7.5) |
 
 Each figure is drawn only when the run wrote what it needs: the land cover figure needs the run's state class maps, the fire figure its Fire transition maps, the harvest figure and the change map's harvest classes its clearcut and selection type group maps (section 5.2), and the carbon maps its Total Ecosystem average stock maps (all on by default in sections 5.2 and the Build's stock-flow output).
 
@@ -1583,7 +1615,7 @@ Two stand age figures (added after lucasCore 1.6.0) follow the disturbance figur
 
 *Figure 5.13. The Run Figures scenario and its pipeline: stage 13 alone.*
 
-4. On the **LUCAS Core (model builder)** tab, open **Run Figures** (33) and pick the run from the **Run to draw** drop-down (34). It lists this project's historical runs and projections, newest first, with their result Ids. For the historical run figures, pick `[54] P26 - Historical`. Figure 5.14 shows the same page in the projection's Run Figures scenario (section 7.2), drawing result `[13]`. Leave it at **(the newest run)** to draw the newest run in the library.
+4. On the **LUCAS Core (model builder)** tab, open Figures and Analysis > **Run Figures** (33) and pick the run from the **Run to draw** drop-down (34). It lists this project's historical runs and projections, newest first, with their result Ids. For the historical run figures, pick `[54] P26 - Historical`. Figure 5.14 shows the same page in the projection's Run Figures scenario (section 7.2), drawing result `[13]`. Leave it at **(the newest run)** to draw the newest run in the library.
 5. Save the library and run the scenario. It takes about a minute for P26.
 6. Open the result: the figures are under **LUCAS Core > Figures and Analysis > Figures > Run Figures (PNG)**, in the figure viewer (section 8.1). The files are in the library's data folder, under `<library>.ssim.data\Scenario-<result id>\lucasCore_OutputRunFigure`.
 
@@ -1597,7 +1629,7 @@ Two stand age figures (added after lucasCore 1.6.0) follow the disturbance figur
 
 *Figure 5.15. Exporting the run figures to a folder.*
 
-**Examples from the P26 historical run.** Four of the nine figures stage 13 draws for the P26 historical run (result 54, 1985 to 2023, one iteration):
+**Examples from the P26 historical run.** Four of the figures stage 13 draws for the P26 historical run (result 54, 1985 to 2023, one iteration):
 
 &#91;image: Run Figure 1 of P26: state class maps for 1985 and 2023 side by side, and a land-use change map that shows urbanization in red, mostly around the towns, and harvest in brown and gold across the forest: urbanized 243 km², harvested 1,909 km²\]
 
@@ -1626,6 +1658,8 @@ The Projection Setup prepares everything a projection needs, once, so that any n
 
 A Projection Setup is made once per historical run it starts from and per set of projection rules. It depends on the Build result, and names the historical run on its Run Settings page (section 6.2).
 
+This chapter walks through Run Settings, Land Use Change, Spatial Allocation and Fire. Stages 9 and 10 also read four more pages of the Projection group, **Mortality** (section 3.9), **Fuel Treatments**, **Forest Management** and **Post-Disturbance Recovery**, and the Build's **Natural Change** page (section 3.3.6). Each carries its own notes on the page; this guide does not walk through the last three yet.
+
 > The hand-over needs the historical run's state class, age and stock maps for its last year (2023 for P26). Age maps are on by default for Builds run from 25 October 2026; for an older Build, tick **Ages** on the run's Spatial output page before running it (section 5.2).
 
 ### 6.1 Create the Projection Setup scenario
@@ -1647,7 +1681,7 @@ Run Settings sets the projection years, where the projection starts, the Monte C
 6. **How the projection starts** (7): choose **Stand-alone** and pick the historical run from the list: the result scenario of section 5 that has age maps (`[54] P26 - Historical` for P26). Stage 9 copies that run's 2023 state class, age and carbon stock maps into the setup as the projection's starting conditions, so the history is run once and every projection shares it. (**Continuous** is for a projection that runs the historical years itself in the same run; it is rarely needed.)
 
    With more than one iteration, the start depends on what the historical run kept. If it kept the stock maps of every iteration for its last year, iteration 1 of the projection starts from iteration 1 of the historical run, iteration 2 from iteration 2, and so on (state class, age and stocks); the historical run then needs at least as many iterations as the projection. If it kept only the averaged stock maps (a run made before lucasCore 2.6, or one with the maps of every iteration switched off), every iteration starts from the same maps: the first iteration's state class and age, and the stocks averaged over the iterations. Stage 9's log says which it used. Since lucasCore 2.6 every run on a Build keeps the stock maps of every iteration, every year, for the 16 stock types a run starts from, so nothing has to be set, whether the run is made in Studio or with a tool. The summary groups (total biomass, dead wood, litter, soil and total ecosystem carbon) and the flows are mapped as averages over the iterations.
-7. **Historical years drawn**: leave **All historical transition years** ticked, or give a shorter reference period (for example `2001` to `2023`). Each projection year draws one whole historical year from this period; groups in the same sampling set draw the same year, so a year's land use keeps its real mix.
+7. **Historical years drawn**: leave **All historical transition years** ticked, or give a shorter reference period (for example `2001` to `2023`). Each projection year draws one whole historical year from this period; groups in the same sampling set draw the same year, so a year's land use keeps its real mix. The next group, Transition targets, has one choice, Target areas from. Blank takes each Target group's area in a drawn year from the historical maps. Pick the historical run on this Build to take what that run realized in the year, unit by unit, so that the projection continues at the rate the model could reproduce (the maps also hold change the model cannot place).
 8. **Iterations** and **Random seed** (8): each iteration draws its own sequence of historical years, and the same seed gives the same draws. Use `1` for a first test, as here, and 10 or more for a Monte Carlo set.
 9. **Transition types within a named group**: leave **Weight each type by its historical share**, so urbanization keeps the historical mix of open, low, medium and high intensity.
 10. **Spatial multiprocessing** (9): the tiles come from the Build's Build Options, so the box is already ticked with 5 tiles of whole **Secondary: Counties** units for P26. Change the number or the level only to tile this projection differently; untick it for one job.
@@ -1675,13 +1709,25 @@ A run waits for its largest tile, so the speed-up is set by the largest tile, no
 
 Five tiles are enough for P26: more add jobs, memory and merging time without finishing sooner. It is the same count the Build used for the historical run's tiles (section 5.3).
 
-> Tiles split each iteration, so a projection runs tiles × iterations jobs (5 tiles × 10 iterations = 50). Library multiprocessing must be on with that many jobs allowed, and the memory guidance of section 5.3 applies: each P26 tile holds about a fifth of the cells, about 4 GB per job at 150 m. Choosing the tile level here also changes the Target Strata on the Transitions page (section 6.3).
+> Tiles split each iteration, so a projection runs tiles × iterations jobs (5 tiles × 10 iterations = 50). Library multiprocessing must be on with that many jobs allowed, and the memory guidance of section 5.3 applies: each P26 tile holds about a fifth of the cells, about 4 GB per job at 150 m. Choosing the tile level here also changes the Target Strata on the Land Use Change page (section 6.3).
 
-### 6.3 Transitions
+### 6.3 Land Use Change
 
-The Transitions page has two tables: how much of each transition happens each year (stage 9), and where it goes (stage 10). Both start filled with the package defaults, which P26 uses unchanged.
+The Land Use Change page (called Transitions before 15 November 2026) sets how much land changes in a projection, and where. It shows a card for each kind of change: urbanization, intensification, agricultural expansion, agricultural contraction, cropland and pasture exchange, and forest harvest. The two tables of rules behind the cards, how much (stage 9) and where (stage 10), open with Show tables. Everything starts at the package defaults, which P26 uses unchanged. Fire's rule is set on the Fire page (section 6.5) and reforestation's on Natural Change (section 3.3.6); the tables list both.
 
-11. Open **Projection > Transitions** (10).
+**The cards.** Each card has a **How much** choice:
+
+- **Same as the reference period** (the default) repeats the area of the drawn historical year.
+- **High years** and **Low years** make each unit change at the pace of its highest or lowest third of reference years, every year.
+- **Custom multipliers** takes numbers you enter by unit and year: 1 is the reference-period rate, 2 doubles it.
+- Urbanization can also follow the **RPA 2020 Assessment**, **ICLUS v2.1.1 (EPA)** or **Population growth (SSP)**, and forest harvest the RPA forest products projection. These need their files in Data Sources.
+- Intensification stays at the reference rate or **Follows urbanization**. Cropland and pasture exchange has a balance that shifts it toward cropland (more intensive) or pasture (less intensive).
+
+**Highest multiplier allowed** (blank = 3) caps every multiplier except custom ones. Once the setup has run, each card shows the multipliers its result used, and Projection Results > Land Use Multipliers Applied lists them.
+
+**The tables.** Tick **Show tables** for the two tables the steps below describe.
+
+11. Open **Projection > Land Use Change** (10).
 12. **How much changes each year** (11): one row per transition group.
     - **Method**: *Target* gives the group the area it had in the drawn historical year, per unit of the **Target Strata** (here Secondary, the counties); *Probability* gives it the burned or changed fraction of each **Rate Unit** (here pyromes) as a map; *None* turns it off after the historical end.
     - **Sampling Set**: groups with the same name draw the same historical year, so a year's land use, harvest and fire each keep their real mix. The defaults give land use, harvest and fire a set each.
@@ -1703,6 +1749,8 @@ The Transitions page has two tables: how much of each transition happens each ye
 | Ag Contraction | Target, counties | Land use | - | Fitted: NLCD 81-82 to natural classes |
 | Forest clearcut | Target, counties | Harvest | 1-2 | Fitted: forest with LCMS stand-replacing removal |
 | Forest selection | Target, counties | Harvest | 1-2 | Fitted: forest with LCMS partial removal |
+| Ag Change: cropland to pasture, pasture to cropland | Target, counties; each direction its own area | Land use | - | Adjacency alone: next to the class the cell becomes (NLCD 82 to pasture, 81 to cropland) |
+| Reforestation | Target, counties | Reforestation: its own set, drawn from the last 10 reference years (Natural Change) | - | Fitted: barren, shrub, grass and emergent wetland (NLCD 31, 52, 71, 95) becoming forest |
 | Fire | Probability, pyromes; one rate map per severity | Fire | - | The rate maps themselves (fire methods: section 6.5) |
 
 With spatial tiles on (section 6.2), the Target Strata of every Target row follow the tile level; here both are the counties. A group with no row in the lower table is placed at random within its units.
@@ -1711,10 +1759,10 @@ With spatial tiles on (section 6.2), the Target Strata of every Target row follo
 
 ### 6.4 Spatial Allocation
 
-The Spatial Allocation page sets how stage 10 fits the suitability surfaces of the **Fitted** rows on the Transitions page. Each surface is a logistic regression of where the historical events happened, against covariates such as distance to developed land and slope. P26 uses the defaults.
+The Spatial Allocation page sets how stage 10 fits the suitability surfaces of the **Fitted** rows on the Land Use Change page. Each surface is a logistic regression of where the historical events happened, against covariates such as distance to developed land and slope. P26 uses the defaults except the fitting resolution, which defaults to 30 m and is 150 m here.
 
 15. Open **Projection > Spatial Allocation** (14).
-16. **Settings for** (15): **Every surface**, or one surface (Urbanization, Open Space, Ag Expansion, Ag Contraction, Clearcut, Selection) to give it settings of its own.
+16. **Settings for** (15): **Every surface**, or one surface (Urbanization, Open Space, Ag Expansion, Ag Contraction, the two Ag Change surfaces, Clearcut, Selection, Reforestation) to give it settings of its own.
 17. **Fit the regression on** (16): the region the surfaces are fitted on. The study area is the default. A small study area has few change events, so fit it on a larger region instead (its pyrome, neighbouring counties, or the state) by choosing the kind of unit and adding the units.
 18. **Fitting** (17):
     - **Fitting resolution**: 30 m is native NLCD; a coarser resolution fits faster. P26 uses 150 m, the model's own cell size (section 6.6 compares it with 30 m).
@@ -1724,7 +1772,7 @@ The Spatial Allocation page sets how stage 10 fits the suitability surfaces of t
     - **Agriculture flicker window**: an agricultural event that undoes a change of the last 5 years is NLCD flicker, not change, and is dropped.
     - **Place patches**: the historical events of each year are joined into patches, and their sizes in model cells become ST-Sim size distributions, so a 150 m model places patches rather than scattered cells.
 19. **Covariates** (18): the covariates every surface uses (distance to developed land, developed share within 1 km, housing density, distance to roads, slope, elevation, land cover, GAP status, county). Choose a surface under **Settings for** to add or drop covariates for it alone; by default the agricultural surfaces add distance to agriculture, agriculture share within 1 km and crop productivity (NCCPI), and the harvest surfaces add forest owner type. **Add raster** adds a covariate of your own.
-20. **Adjacency** (19): for groups with Adjacency ticked on the Transitions page, the share of developed land (or agriculture) within the neighbourhood radius (blank = 3 model cells) raises a cell's suitability, recomputed every 5 years during the run.
+20. **Adjacency** (19): for groups with Adjacency ticked on the Land Use Change page, the share of developed land (or agriculture) within the neighbourhood radius (blank = 3 model cells) raises a cell's suitability, recomputed every 5 years during the run.
 
 The **Rule weights** table at the bottom applies only to groups whose method is **Rules** (a weight per WUI class and GAP status, multiplied); with the default Fitted surfaces it is not used.
 
@@ -1734,7 +1782,7 @@ The **Rule weights** table at the bottom applies only to groups whose method is 
 
 ### 6.5 Fire
 
-The Fire page chooses how projected fire is made. Fire is a Probability group (section 6.3): each projection year burns a share of every pyrome, set by the historical year drawn for the fire sampling set.
+The Fire page chooses how projected fire is made. Fire is a Probability group (section 6.3): each projection year burns a share of every pyrome, set by the historical year drawn for the fire sampling set. The Burned area each year card at the top of the page holds Fire's row of the rules (its method, rate unit and sampling set), which was on the Transitions page before.
 
 21. Open **Projection > Fire** (20).
 22. **Fire method** (21). **Fire group** shows (Fire), the default: the Fire transition group. Choose one of three methods:
@@ -1773,7 +1821,7 @@ The warning triangle on the result is SyncroSim's note that the lucasCore packag
 
 *Figure 6.7. The end of the Projection Setup's run log.*
 
-**Checking the result.** Open the result scenario and the **LUCAS Core > Build > Build Results** pages it wrote:
+**Checking the result.** Open the result scenario and the **LUCAS Core > Projection > Projection Results** pages it wrote:
 
 - **Suitability Summary** (27): for each surface, the events and controls it was fitted on, the deviance explained, and the out-of-sample test: the surface is fitted on 1986-2012, mapped from 2012, and scored on the change of 2013-2023 (28). AUC is the chance that a cell that changed scores higher than one that did not (0.5 = random); the top 1% and top 10% shares say how much of the test change fell on the most suitable land. A surface that does no better than random in this test (AUC 0.5 or below) is not used: from lucasCore 2.5.2 its transitions are placed at random among the allowed cells, with no covariates or adjacency, and the summary lists it as "Covariates dropped: no better than random out of sample". Earlier versions stopped the setup.
 
@@ -1860,7 +1908,7 @@ A projection is an ST-Sim run from the historical end year forward. Like the his
 
 *Figure 7.4. Run Control: 2023 to 2050, one iteration, spatial.*
 
-5. **Output Options > Tabular** (6): tick **State classes every** `1` and **Transitions every** `1` years (7), as for the historical run.
+5. **Output Options > Tabular** (6): State classes, Transitions and Transition attributes every 1 year (7) come from the Build result, as for the historical run (section 5.2), so there is nothing to tick. If you untick Inherit values, keep all three.
 
 &#91;image: The projection's Tabular output page, Tabular marked 6, with State classes every 1 years and Transitions every 1 years ticked, marked 7\]
 
@@ -1888,7 +1936,7 @@ The P26 projection (`[65]`, 2024-2050, one iteration) ran as 5 tile jobs, alongs
 
 **Run Figures of a projection.** Run Figures (section 5.6) works on a projection as on a historical run. In the Run Figures scenario, pick the projection's result in the **Run to draw** drop-down (or leave it at **(the newest run)**). For a stand-alone projection, stage 13 finds the historical run it started from, through its Projection Setup's Projection Start, and puts it in front, so one set of figures runs from 1985 to the end of the projection. A dashed line marks where the projection starts.
 
-**Examples from the P26 projection.** Four of the nine figures for the historical run joined to the normal-climate projection (one iteration, 1985-2050):
+**Examples from the P26 projection.** Four of the figures for the historical run joined to the normal-climate projection (one iteration, 1985-2050):
 
 &#91;image: Run Figure 1 of the joined P26 run: state class maps for 1985 and 2050, and a land-use change map 1985-2050 (urbanized 416 km², harvested 3,228 km²)\]
 
@@ -1977,7 +2025,7 @@ Each climate future is its own small scenario on the Build result, so one Build 
 16. Set the scenario up as the projection of section 7.1; a new scenario inherits none of these choices:
     - **General > Pipeline**: untick **Inherit values**, choose **No Data**, and add **ST-Sim** as the only stage (otherwise the pipeline comes from the setup: stages 9 and 10).
     - **ST-Sim > Run Control**: start year `2023`, end year `2050`, total iterations `1` (as many as the setup drew), and tick **Run model spatially**.
-    - **Output Options > Tabular**: state classes and transitions every `1` year.
+    - **Output Options > Tabular**: inherited from the Build result (state classes, transitions and transition attributes every year); nothing to set.
     - **Output Options > Spatial**: state classes, ages and transitions every `1` year.
     - **Output Filters > Transition Groups**: the transition group output filter, for a Build made before 24 October 2026 (copy the rows from the historical run, as in section 7.1).
 17. Save and run.
@@ -2160,7 +2208,7 @@ Like Run Figures (section 5.6), it is a scenario of its own that depends on the 
 
 *Figure 7.26. The comparison scenario's pipeline: stage 14 alone.*
 
-4. On the **LUCAS Core (model builder)** tab, open **Compare Runs** (34). The page starts empty. Click **Add a run** (35) once for each run to compare.
+4. On the **LUCAS Core (model builder)** tab, open Figures and Analysis > **Compare Runs** (34). The page starts empty. Click **Add a run** (35) once for each run to compare.
 
 &#91;image: The Compare Runs page with its note, no runs yet, the Compare Runs page in the tree marked 34 and the Add a run button marked 35\]
 
@@ -2188,11 +2236,11 @@ The figures are under **LUCAS Core > Figures and Analysis > Figures > Compare Fi
 
 - **Compare Carbon Summary**: carbon at the start and end of the run, its change and its difference from the baseline; the change in live biomass and in dead wood, litter and soil; and mean annual NPP, NEP, losses to land-use and land-cover change (fire emissions and harvest) and NBP.
 - **Compare Land Change Summary**: the area burned, harvested and urbanized, and the change in forest and developed area.
-- **Compare Cost Summary** (projections with Management Actions and Transition attributes output): costs, revenue and net cost of the actions over the run (the mean of the iterations, and the lowest and highest iteration), the extra net cost over the baseline, the carbon gained over it (total ecosystem carbon at the end; harvested wood is not counted), and USD per Mg C and per Mg CO2e. No carbon gained: no ratio. Each iteration draws its own costs from their ranges, so run several iterations to see the spread.
+- **Compare Cost Summary** (projections with management actions that carry a cost, from the Post-Disturbance Recovery, Forest Management or Fuel Treatments pages, and the Transition attributes output, which the Build turns on): costs, revenue and net cost of the actions over the run (the mean of the iterations, and the lowest and highest iteration), the extra net cost over the baseline, the carbon gained over it (total ecosystem carbon at the end; harvested wood is not counted), and USD per Mg C and per Mg CO2e. No carbon gained: no ratio. Each iteration draws its own costs from their ranges, so run several iterations to see the spread.
 
 To save the figures to a folder, use **Export > LUCAS Core > Compare Figures (PNG)**, as for Run Figures.
 
-The P26 comparison is result `[71]`. It took 61 s and drew 9 figures. Its log lists each run and its role: the historical run `[54]`, added automatically, then the baseline `[65]` and the two climate projections. It also checks that the projections end in the same year.
+The P26 comparison is result `[71]`. It took 61 s and drew 9 figures; lucasCore 2.6.0 draws up to about fifteen, adding the probability of fire, mortality and harvest against the reference, carbon against the carrying capacity, harvested wood products and wetland methane where the runs have them. Its log lists each run and its role: the historical run `[54]`, added automatically, then the baseline `[65]` and the two climate projections. It also checks that the projections end in the same year.
 
 &#91;image: Figure 1 of the comparison: (a) total ecosystem carbon from 1985 to 2050, the historical run in black and the three projections in colour after 2023, ending at 452 (No Climate), 447 (SSP5-8.5) and 446 Tg C (SSP2-4.5); (b) each climate run minus No Climate, -4.9 and -6.1 Tg C in 2050, with SSP5-8.5 lowest, about -12, in 2041\]
 
@@ -2234,7 +2282,7 @@ Set it up like Run Figures (section 5.6), one scenario per run:
 1. Right-click the **Figures** folder, choose **New > Scenario** and name it, for example `Wood Products No Climate`.
 2. Add the **Build result** as its dependency, as in section 5.6, not the run.
 3. On **General > Pipeline**, untick **Inherit values**, choose **No Data**, and add **18 - Wood Products** as the only stage, with Run Order 1.
-4. On the **LUCAS Core (model builder)** tab, open **Wood Products** and set:
+4. On the **LUCAS Core (model builder)** tab, open Figures and Analysis > **Wood Products** and set:
    - **Run**: the run to follow, from the drop-down of this project's historical runs and projections. For P26, pick `[65] P26 - Projection No Climate`. Blank follows the newest run.
    - **Region**: blank to take each cell's region from the strata; otherwise one of the ten Smith regions for every cell.
    - **Draws**: parameter draws per iteration, 100 by default; 0 runs the published values alone, with no interval.
@@ -2355,10 +2403,10 @@ Results can be viewed without leaving SyncroSim Studio in two ways: the lucasCor
 
 ### 8.1 The figures
 
-Stages 12 (Build Figures), 13 (Run Figures) and 14 (Compare Runs) save their figures as PNG files in the result scenario. Studio shows them in a figure viewer:
+Stages 12 (Build Figures), 13 (Run Figures), 14 (Compare Runs) and 18 (Wood Products) save their figures as PNG files in the result scenario. Studio shows them in a figure viewer:
 
 1. Double-click the result scenario (1), for example the comparison result `[71]`, and open the **LUCAS Core (model builder)** tab.
-2. Under **Build Results**, open the figure page (2): **Build Figures (PNG)**, **Run Figures (PNG)** or **Compare Figures (PNG)**. It opens on the first figure.
+2. Under **Figures and Analysis > Figures**, open the figure page (2): **Build Figures (PNG)**, **Run Figures (PNG)** or **Compare Figures (PNG)**. It opens on the first figure.
 3. Pick a figure from the drop-down at the top (3), which lists each figure by number and title, or step through them with **< Previous** and **Next >** (4), or with the left and right arrow keys.
 4. The figure fills the page, with its caption below it (7). To see it at full size, click **Open full size** (5) or double-click the figure: it opens in Windows' image viewer.
 5. **Save as...** saves the figure shown; **Save all...** (6) saves every figure of the result to a folder you choose. This does the same as the **Export** tab (section 4.5), without leaving the page.
@@ -2492,7 +2540,7 @@ Stocks are in tonnes of carbon (Mg C): 200,000,000 is 200 Tg C. For P26, live bi
 
 The tools above the map (39) identify a cell (click it to see its state class), pan, and zoom: zooming one panel zooms them all, so the same place can be compared across runs. **Panel size** (40) makes the panels larger or smaller. The three projections look alike at this scale because their land-use change is the same (section 7.4), and their fires differ only where they fall at random.
 
-**A fire map: one year, three runs.** Transitions are mapped the same way. Make a second map, for example `Fire`, set **Timestep** to a projection year such as `2025` (41), and in the tree tick **Transitions > Iteration > Fire** (42): each cell burned that year, coloured by severity (high red, medium yellow, low green). The other transition groups in the list (harvest, urbanization, insect) map the same way.
+**A fire map: one year, three runs.** Transitions are mapped the same way. Make a second map, for example `Fire`, set **Timestep** to a projection year such as `2025` (41), and in the tree tick **Transitions > Iteration > Fire** (42): each cell burned that year, coloured by severity (high red, medium yellow, low green). The other transition groups in the list (harvest, urbanization, drought and insect mortality) map the same way.
 
 &#91;image: The Fire map: Timestep 2025, marked 41; Transitions > Iteration > Fire ticked with its legend (No Occurrence, Fire: High, Low and Medium Severity), marked 42; the 2025 fires of \[13\] No Climate, \[23\] CanESM ssp245 and \[24\] CanESM ssp585 side by side, in different places in each run\]
 
@@ -2502,13 +2550,13 @@ The three runs burn the same area each year (about 1,514 km² in 2025): the proj
 
 Charts and maps are saved in the library, under the **Charts** and **Maps** tabs. They draw whichever results are active when they are opened, so the same chart can show another set of runs later.
 
-Each stage also saves summary tables in its result, under **Build Results**: Appendix A lists them by stage. One of them, **Validation**, holds every stage's checks with **Pass** or **Fail**: look there first when a result looks wrong.
+Each stage also saves summary tables in its result: Appendix A lists them by stage and says where each group is in the tree. One of them, **Validation**, holds every stage's checks with **Pass** or **Fail**: look there first when a result looks wrong.
 
 ## Appendix A. Summary outputs by stage
 
-Besides the inputs they write for ST-Sim, the lucasCore stages save summary tables in their result scenario. Open a result, then **LUCAS Core (model builder) > Build > Build Results**: each sheet below is listed there when the result has rows for it. They are ordinary SyncroSim tables, so a sheet can be copied into a spreadsheet (select its rows, Ctrl+C) or read with rsyncrosim (`datasheet(result, "lucasCore_<name>")`, with the name in the second column).
+Besides the inputs they write for ST-Sim, the lucasCore stages save summary tables in their result scenario. Open a result on its **LUCAS Core (model builder)** tab. The Build's sheets are under **Build > Build Results**, the Projection Setup's and Projection Climate's under **Projection > Projection Results**, and the figures and comparison tables under **Figures and Analysis**. **Data Sources Used** and **Validation** are at the foot of the LUCAS Core tree. A sheet is listed when the result has rows for it. They are ordinary SyncroSim tables, so a sheet can be copied into a spreadsheet (select its rows, Ctrl+C) or read with rsyncrosim (`datasheet(result, "lucasCore_<name>")`, with the name in the second column).
 
-**The Build** (stages 1 to 8):
+**The Build** (stages 0 to 8):
 
 | Sheet | Name | Stage | What it holds |
 | --- | --- | --- | --- |
@@ -2539,6 +2587,13 @@ Besides the inputs they write for ST-Sim, the lucasCore stages save summary tabl
 | Carbon Capacity Summary | OutputCarbonCapacity | 8 | The carbon carrying capacity (live biomass, dead wood and litter under potential natural vegetation and its natural fire regime), its upper bound and the starting stock, in Tg C, by ecodivision, secondary stratum and land cover at the start (section 7.6). |
 | Carbon Capacity by Type | OutputCarbonCapacityType | 8 | For each ecodivision and forest type: the return interval, the mean stand age under it, and the capacity by pool beside the old-growth upper bound, in Mg C/ha. |
 | Carbon Capacity Maps | OutputCarbonCapacityMap | 8 | Maps of the capacity, its upper bound, the starting stock of the same pools and the share of each cell counted at a forest capacity. |
+| Build Stages | OutputBuildStage | 0 to 8 | Which stages ran in this Build and which were copied from an earlier result (section 4.6). |
+| Study Area Boundary | OutputStudyBoundary | 1 | The outline of the study area as a file (study-area-boundary.geojson). |
+| Site Productivity | OutputSiteProductivity | 2 | With Site productivity = TreeMap site class: the growth multiplier of each site class, by forest type and ecodivision (section 3.3). |
+| FIA Draws: Growth Curve Parameters, Carbon Curve Parameters, Merchantable Volume Curves, Live-Tree Carbon Curves (CBM pools), Initial Stock Curves (spin-up) | DrawGrowthParameter, DrawCarbonParameter, DrawVolumeCurve, DrawCarbonCurve, DrawInitialStockCurve | 2 and 4 | With FIA draws on: the parameters and curves of each draw, which an iteration of a run takes in place of the central ones. |
+| Stand Age Maps | OutputStandAgeMap | 5 | The stand age maps behind the start-year ages (section 3.3.2). |
+| Site Class Shares (TreeMap) | OutputSiteClassMap | 5 | Seven maps: the share of each cell in each FIA site class, from its TreeMap plots. |
+| Non-Forest Productivity | OutputNonForestProductivity | 8 | With a grass and shrub, tidal marsh or cropland productivity setting on: the multipliers by ecodivision and class (section 3.3). |
 
 **The Projection Setup** (stages 9 and 10) and **Projection Climate** (stage 11):
 
@@ -2553,8 +2608,15 @@ Besides the inputs they write for ST-Sim, the lucasCore stages save summary tabl
 | Suitability Maps | OutputSuitabilityMap | 10 | Each suitability surface as a map (0 to 1). |
 | Historical Patch Sizes | OutputPatchSize | 10 | The sizes of each year's patches of change, by size class. |
 | Climate Multiplier Summary | OutputClimateSummary | 11 | As for stage 7, for the projection's climate future. |
+| Land Use Multipliers Applied (by unit and year) | OutputLandUseDemand | 9 | The multiplier each Land Use Change card applied to the drawn area (section 6.3). |
+| Post-Disturbance Recovery (as set up), Forest Management (as set up), Fuel Treatments (as set up) | OutputManagementAction, OutputForestManagement, OutputFuelTreatment | 9 | The management actions of each page as the setup wrote them for the projection. |
+| Fire Severity Patches (the record fit and the high-severity rule) | OutputFireSeverity | 9 | The record's mix of severity by vegetation type and the cells that start inside the high-severity window (section 6.5). |
+| CO2 Fertilization Betas, CO2 Series | OutputCo2Beta, OutputCo2Series | 11 | The growth response to CO2 the climate result used, and the CO2 concentration by year (section 7.3.1). |
+| Mortality and Climate by Year, Fire and Climate by Year, Sea Level by Year | OutputMortalityClimate, OutputFireClimate, OutputSeaLevel | 11 | What the climate future does to drought and insect mortality, to the fire years drawn (section 7.3.2) and to the sea level (section 7.3.3), year by year. Each is written when its option is on. |
 
 **Figures and comparisons** (stages 12 to 14): **Build Figures (PNG)**, **Run Figures (PNG)** and **Compare Figures (PNG)** open in the figure viewer (section 8.1). Stage 14 also writes **Compare Carbon Summary**, Compare Land Change Summary and, with management costs, Compare Cost **Summary** (section 7.4). Stage 18 writes Wood Products, Wood Products by End Use, Wood Products Spin-up and Wood Products Figures (PNG) (section 7.5). With a Build that holds the carbon capacity, stage 13 writes **Run Carbon Against Capacity** and stage 14 **Compare Carbon Against Capacity** (section 7.6).
+
+**The other stages.** Stage 15 (Data Download) writes **Download Results**, under the Data Download group: one row per dataset with its status (section 1.6.5). Stage 16 writes **Model Record (FGDC metadata)**, and stage 17 **Data Release** and **Release Contents**, all under the Data Release group (Appendix B). Stages 1 to 14 each add the datasets they read to **Data Sources Used**.
 
 **Validation.** Every stage adds its checks to **Validation**: one row per check, with the stage, what was checked, **Pass** or **Fail**, and the numbers behind it. The same lines are in the run log. Look here first when a result looks wrong.
 
@@ -2677,9 +2739,9 @@ The result's **Data Release > Data Release** lists the folder, the runs, the fil
 | `README.txt` | What is here, and in a draft what is still to supply |
 | `release.xml` | The parent metadata record |
 | `contents.csv` | Every file, with its size and SHA-256 checksum |
-| `model/` | The model record `model.xml`, `definitions.csv`, `data-dictionary.csv`, `validation.csv`, `data-sources-used.csv` and the Build figures |
+| `model/` | The model record `model.xml`, `definitions.csv`, `data-dictionary.csv`, `validation.csv`, `data-sources-used.csv`, `study-area-boundary.geojson` and the Build figures |
 | `historical/<run>/`, `projections/<run>/` | Each run's record `run.xml`, its tables, its maps and its figures |
-| `comparison/` | The figures and tables of the newest Compare Runs result whose runs are all in this release |
+| `comparison/` | The figures and tables (`compare-carbon.csv`, `compare-land.csv`) of the newest Compare Runs result whose runs are all in this release, with its record `comparison.xml` |
 | `archive/` | The library backup (`.ssimbak`) and how to rerun it |
 | `review/` | For the reviewers. Do not upload it. It is not in `contents.csv` |
 
@@ -2734,7 +2796,7 @@ The title, abstract and purpose on the Release Information page do not reach thi
 3. On **General > Pipeline**, untick **Inherit values** if it is ticked, choose **No Data**, and add one stage: **16 - Model Record**.
 4. On **Release Information**, pick the originators and point of contact (sections B.2 and B.3). Left blank, the record names no one and lists them as still to supply.
 5. Run the scenario. It takes about a minute.
-6. Open the result's **Data Release > Model Record**. It lists the record, what mp found, what is still a placeholder or drafted, and anything the record had to infer. **Export > LUCAS Core > Model Record** saves the XML to a folder.
+6. Open the result's **Data Release > Model Record (FGDC metadata)**. It lists the record, what mp found, what is still a placeholder or drafted, and anything the record had to infer. **Export > LUCAS Core > Model Record** saves the XML to a folder.
 
 The Model Record output has one row:
 

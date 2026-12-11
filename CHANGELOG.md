@@ -34,6 +34,12 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   writes (the ensemble draws, management, sea level, mortality and fire years among them), and `docs/blueprint/build.R` now
   stops on one they miss. The national data list gains the strata polygons, sea level, tree canopy and DSWE, and the stage
   descriptions of the page cover the 2.2 to 2.6 options.
+- **The User Guide text is brought up to 2.6.0.** Every chapter was checked against the package: versions and the install,
+  page names and where pages sit (Land Use Change, Post-Disturbance Recovery, Projection Results, Figures and Analysis),
+  the definition and row counts, the national data list, the outputs a run inherits from the Build, and the lists of Build,
+  Run and Compare figures. New: a section on the Natural Change page (3.3.6), the cards of Land Use Change (6.3), the
+  missing sheets of Appendix A, and a link to the Quick Start. The pictures are unchanged: most still show lucasCore 1.x
+  pages and are to be retaken.
 
 ### Fixed
 
