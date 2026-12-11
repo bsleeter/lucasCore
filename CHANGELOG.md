@@ -43,6 +43,10 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
 
 ### Fixed
 
+- **The Climate page gives the current dependency order.** Its note said projections depend on the Projection Setup, then the
+  Projection Climate result, then the Build. It now gives the order every model uses: the Projection Climate scenario depends
+  on the Build and, above it, the Projection Setup, and a projection lists the Projection Climate result on top. The CO2 note
+  no longer cites a to-do number or a "No Climate" projection.
 - **Run Figures captions no longer say a run writes no stock maps of each iteration.** The captions of *Carbon against the
   carrying capacity* and its map said the spread of the stock could not be mapped. They now point to the new figure, or say
   that this run kept no such maps when it was made on an earlier Build.

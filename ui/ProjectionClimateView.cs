@@ -67,7 +67,7 @@ namespace lucasCoreUI
         {
             this.SuspendLayout();
             var how = Column();
-            how.Controls.Add(Note("A Projection Climate scenario depends on a Build result and runs stage 11 alone. It writes the climate flow multipliers of the projection years (the Build's historical end + 1 to the last year), using the climate effects chosen in the Build's Climate Options, and the CO2 fertilization multipliers of the same years. Projections then depend on the Projection Setup, then this result, then the Build."));
+            how.Controls.Add(Note("A Projection Climate scenario depends on a Build result and, above it, a Projection Setup result, and runs stage 11 alone. It writes the climate flow multipliers of the projection years (the Build's historical end + 1 to the last year), using the climate effects chosen in the Build's Climate Options, and the CO2 fertilization multipliers of the same years. A projection then lists this result on top, then the Projection Setup, then the Build."));
             AddGroup(Group("How this works", how));
 
             var run = Column();
@@ -82,7 +82,7 @@ namespace lucasCoreUI
             AddGroup(Group("LOCA2 run", run));
 
             var co2 = Column();
-            co2.Controls.Add(Note("Growth of forest, shrubland, grassland, wetland and agriculture is multiplied by 1 + beta x ln(CO2 / reference CO2), with CO2 from the chosen scenario (SSP) and beta by vegetation type, from the literature review (to-do 46). Forest betas mix the ectomycorrhizal (ECM) and arbuscular values by the forest type's ECM share of FIA basal area, and taper with stand age from young (0-25 years) to mature (76 and older). The reference is the CO2 of the Build's historical end year, because the growth curves already carry the CO2 of the FIA years. A projection that does not depend on this result (No Climate) has no CO2 effect."));
+            co2.Controls.Add(Note("Growth of forest, shrubland, grassland, wetland and agriculture is multiplied by 1 + beta x ln(CO2 / reference CO2), with CO2 from the chosen scenario (SSP) and beta by vegetation type, from a review of field experiments and syntheses.Forest betas mix the ectomycorrhizal (ECM) and arbuscular values by the forest type's ECM share of FIA basal area, and taper with stand age from young (0-25 years) to mature (76 and older). The reference is the CO2 of the Build's historical end year, because the growth curves already carry the CO2 of the FIA years. A projection that does not depend on a Projection Climate result has no CO2 effect."));
             var cf = Form();
             FormRow(cf, "CO2 fertilization:", m_co2, "Central: forest 0.25 (0.45 young ECM to 0.15 mature AM), shrub 0.15, grassland 0.30, emergent wetland 0.20. Low and High: the review's range. None: no CO2 effect.");
             FormRow(cf, "CO2 ceiling (ppm):", m_ceiling, "blank = none; e.g. 600 holds the effect at 600 ppm (no forest experiment went above about 600)");
