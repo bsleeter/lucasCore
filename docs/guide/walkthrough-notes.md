@@ -172,3 +172,19 @@ After the captures: export the doc (Markdown and HTML) into source/ and run buil
   the 10:53 grab by patch.ps1 (same window, table unmoved). Still to grab: 1.15 (Data Sources page with the home set); 1.22 later.
   The Rhode Island test region was deleted from the home 2026-11-02 (user OK) so the marks read only the P26 region.
   Figure 1.22's placeholder and caption were taken out of the doc 2026-11-02 for the GitHub build; add both back with the image when a home holds a second edition.
+
+## P26 walkthrough at 2.6.0 (2026-12-10, library `dev/libs/Pyrome 26.ssim`)
+
+Captures are taken with a window print (scratchpad `grab.ps1`, 1825 x 1529 for the 1843 x 1537 window); the captures of the
+1.x walkthrough are kept in `captures/_before-2.6/`. Re-grabbed so far: 1.1c, 1.1d, 1.3a-f, 1.5b.
+
+Screen tweaks found:
+
+14. **Data Sources: Cropland Data Layer path shows "CdlFolder"** with a red cross in a new library (the column name as its value).
+15. **Data Sources: notes for developers on the page**: "(tools/fit_post_disturbance.R, to-do 57)" under RCMAP Cover Time Series,
+    "(defaults/landcover/bps-groups.csv) ... (to-do 57)" under LANDFIRE BpS 2020, "replaced the unpublished 2001 prototype (test2)
+    on 2026-11-01" under RCMAP Vegetation State 1985.
+16. **Data Sources: Metadata parser (mp)** is filled with a path under the user's folder and marked with a red cross in a new
+    library (covered grey in Figure 1.15).
+17. **Add Package offers stsim 4.5.5** (from the server) ahead of the installed 4.5.4; 4.5.4 was picked from the version list.
+    In the Packages list stsim 4.5.4 carries a warning: "built for SyncroSim version '3.1' and may not function correctly".
