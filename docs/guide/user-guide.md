@@ -1,6 +1,6 @@
 # lucasCore User Guide
 
-*A snapshot of the lucasCore User Guide, exported 2026-12-11. Also as a [web page](index.html), beside the [package](../blueprint/index.html) and [data](../blueprint/data.html) blueprints.*
+*A snapshot of the lucasCore User Guide, exported 2026-12-14. Also as a [web page](index.html), beside the [package](../blueprint/index.html) and [data](../blueprint/data.html) blueprints.*
 
 How to build and run a LUCAS land-use and carbon model with the lucasCore SyncroSim package, walked through on the Northern Sierra Nevada pyrome (P26) at 300 m.
 
@@ -398,9 +398,7 @@ A library keeps reading the edition it first read; a Build never switches by its
 
 A lucasCore model is a chain of scenarios. Two **preparation** scenarios run lucasCore stages and write inputs; **runs** are ST-Sim alone and take every input from their dependencies. A dependency supplies whole data feeds, so the order of a scenario's dependencies matters: where two dependencies hold the same feed, the one listed first wins.
 
-[![The package blueprint: lucasCore's scenarios and stages](../blueprint/lucascore-blueprint.png)](../blueprint/index.html)
-
-*The scenario chain, from the [package blueprint](../blueprint/index.html).*
+*Diagram: Runs are ST-Sim alone; their dependencies supply every input (lucasCore scenario chain · 2 preparation scenarios, 2 kinds of run)*
 
 The Build is made once per study area. The historical run is made once per Build. A Projection Setup is made once per historical run it starts from and per set of projection rules; any number of projections (climate scenarios, iterations, years) then run on it.
 
@@ -2480,15 +2478,15 @@ This appendix is for USGS staff. You do not need any of it to build or run a mod
 
 The stages prepare a release. They do not do the rest: people still write the abstract, review the data and the metadata, approve the release and upload it.
 
-The worked example is the Puget Lowlands model (EPA Level III ecoregion Puget Lowland), which is smaller than the guide's Northern Sierra example. Its results are Build `[6]`, Historical run `[13]`, Run Figures `[17]` and Data Release `[19]`.
+The worked example is the guide's Northern Sierra Nevada model (P26): one historical run and two projections, each of 11 iterations. Its results are Build `[6]`, Historical run `[11]`, the projections `[24]` and `[25]`, Data Release `[38]` and Model Record `[40]`.
 
 ### B.1 The order of the work
 
 Each step is a scenario of its own, run on a finished result.
 
-![The Explorer tree of the Puget Lowlands library, with scenarios grouped in Data Release, Figures and Metadata folders, and Download Data, Build and Historical below them; the folder in the title bar is greyed out here](images/fig-B.1.png)
+![The Explorer tree of the example library, with scenarios grouped in Climate, Figures, Projection Setup and Projections folders, outlined, and Data Download, Build, Historical and Data Release below them; the folder in the title bar is greyed out here](images/fig-B.1.png)
 
-*Figure B.1. Puget's scenarios. The folders are optional: drag scenarios into them to keep the tree tidy.*
+*Figure B.1. The example's scenarios. The folders are optional: drag scenarios into them to keep the tree tidy.*
 
 | Step | Scenario | Pipeline | Depends on | Notes |
 | --- | --- | --- | --- | --- |
@@ -2496,13 +2494,11 @@ Each step is a scenario of its own, run on a finished result.
 | 2 | Historical run, and any projections | ST-Sim | Build result | Section 5 and section 7 |
 | 3 | Build Figures | stage 12 | Build result | Section 4.5. Goes in the release's `model/figures` |
 | 4 | Run Figures | stage 13 | Build result | Section 5.6. One per run, picked on its page. Goes in the run's `figures` folder |
-| 5 | Compare Runs | stage 14 | Build result | Section 7.4. Only with two or more runs, picked on its page. Puget has one, so it skips this |
+| 5 | Compare Runs | stage 14 | Build result | Section 7.4. Only with two or more runs, picked on its page. |
 | 6 | People and Release Information | none | none | Pages to fill in: sections B.2 and B.3 |
 | 7 | Data Release | stage 17 | Build result | Section B.4. Run this last |
 
 Stage 17 takes the newest figures that exist when it runs, so draw them first. It also writes the model record, so a release does not need stage 16. Stage 16 is an optional quick check of that record (section B.7).
-
-> A library made before these stages existed does not list them: close Studio and run `tools/sync-library.R --schema-only` on the library first.
 
 Set the path to `mp.exe`, the USGS metadata parser, once, as section B.7 describes. Without it the records are still written, but they are not checked.
 
@@ -2515,9 +2511,9 @@ Originators and the point of contact are picked from a list kept in the project,
 3. Add each person's ORCID and organization. They go in the record's credit, because FGDC metadata has no place for them on an originator.
 4. For the point of contact, also fill in the address, city, state, postal code, phone and email. FGDC metadata requires them in every contact.
 
-![The People page of the Definitions project, with columns for name, ORCID, organization, city, state, postal code, phone and email](images/fig-B.2.png)
+![The People page of the Definitions project, with columns for name, ORCID, organization, address, city, state, postal code, phone and email; one person's row, with the contact details greyed out](images/fig-B.2.png)
 
-*Figure B.2. The People list, with one person. The contact details are blanked in this figure.*
+*Figure B.2. The People list, with one person. The contact details are greyed out in this figure.*
 
 ### B.3 The Release Information page
 
@@ -2542,11 +2538,11 @@ Create the Data Release scenario first (steps 1 to 3 of section B.4), then open 
 
 Metadata must not interpret results. Say what the release holds and how it was made, and cite the publication that interprets it.
 
-![The top of the Release Information page, with Draft selected and a red line listing what is still to supply, above the Title, Abstract and Purpose boxes](images/fig-B.3.png)
+![The top of the Release Information page, with Draft selected and a red line, outlined, listing what is still to supply, above the Title, Abstract and Purpose boxes](images/fig-B.3.png)
 
 *Figure B.3. Release Information. The red line lists what is still to supply.*
 
-![The same page scrolled down, with the People group outlined: an originator, Add an originator, the point of contact and the contact email](images/fig-B.4.png)
+![The People group of the same page, outlined: an originator, Add an originator, the point of contact and the contact email](images/fig-B.4.png)
 
 *Figure B.4. The people on the page, picked from the People list.*
 
@@ -2555,20 +2551,40 @@ Metadata must not interpret results. Say what the release holds and how it was m
 1. Create a new scenario and name it `Data Release`.
 2. Drag the Build result onto it, so the result appears under its **Dependencies** folder.
 3. On **General > Pipeline** (3), untick **Inherit values** if it is ticked, choose **No Data**, and add one stage: **17 - Data Release**.
-4. On the **LUCAS Core (model builder)** tab, open **Data Release**. Click **Add a run** (4) once for each historical run and projection to release, and pick each from its drop-down.
+4. On the **LUCAS Core (model builder)** tab, open **Data Release**. Click **Add a run** (4) once for each historical run and projection to release, and pick each from its drop-down. The word beside a run says whether it is historical or a projection.
 5. Choose the **Release folder** (5). It must be empty or new, because the stage will not mix two releases; blank puts it beside the library.
 6. Set **Maps every** (6) if you want fewer maps while drafting. Blank or 1 writes every year, which a real release should. The first and last years are always mapped.
-7. Fill in **Release Information** (section B.3), then save and run.
+7. Open **What to Include** and choose how much of the runs the release holds (see below). Every choice starts at the smaller one.
+8. Fill in **Release Information** (section B.3), then save and run.
 
-![The General tab of the Data Release scenario, with Pipeline marked 3, 17 - Data Release as the only stage, and Inherit values unticked](images/fig-B.5.png)
+![The General tab of the Data Release scenario, with the Build result under Dependencies marked 2, Pipeline marked 3, 17 - Data Release as the only stage, and Inherit values unticked at the bottom](images/fig-B.5.png)
 
 *Figure B.5. The pipeline: stage 17 alone, with Inherit values unticked.*
 
-![The Data Release page, with the Historical run and Add a run marked 4, the release folder, greyed out here, marked 5 and Maps every marked 6](images/fig-B.6.png)
+![The Data Release page, with the two projections, the historical run and Add a run marked 4, each run labelled projection or historical; the release folder, left blank, marked 5 and Maps every marked 6](images/fig-B.6.png)
 
-*Figure B.6. The Data Release page. Puget's draft maps every 5 years.*
+*Figure B.6. The Data Release page, with the example's three runs.*
 
-Puget's draft, with maps every 5 years, took about 5 minutes and wrote 76 files, 4.81 GB. With maps every year it took about 13 minutes and wrote 7 GB. Most of that is the library backup, which was 3.6 GB.
+**What to Include.** A run of many iterations has gigabytes of tables and maps for each iteration, and a backup of the library holds them all again. This page sets how much of that a release holds. One set of choices applies to every run in the release, and the README and each run's record say what was chosen.
+
+| Choice | Options | If you leave it alone |
+| --- | --- | --- |
+| Tables | **A summary across the iterations**: one row for each year, stratum, class and group, with the mean, minimum and maximum of the iterations and two percentiles. **Every iteration**: ST-Sim's tables as they are. **Both** | A summary |
+| Percentiles of the summary | Any two, one below 50 and one above | 10 and 90 |
+| Strata in the tables | **All three strata**, **Primary and secondary**, **Primary only**, or **None (the whole study area)**. A stratum left out says `All`, and its rows are added together | All three strata |
+| Average carbon stocks, Average carbon flows | **Yes** or **No**. These maps are the mean of the iterations, one map a year | Yes |
+| State class, Age, Transitions, Carbon stocks of an iteration | **None**, **The iterations listed**, or **Every iteration**. These are one map a year for each iteration | The iterations listed |
+| Iterations to map | Numbers separated by commas, such as `1, 5, 11` | Iteration 1 |
+| Groups with nothing in them | **Left out** or **Written**. A transition group that never happened in a run has maps of nothing but zeros | Left out |
+| Library backup | **The model, ready to run**: the library with its Build, Projection Setup and climate results and every scenario, but without the results of the runs, their figures and wood products, so anyone can run the simulations again. **The whole library**: tens of gigabytes when it holds several runs; a backup over 25 GB is cut into parts, because ScienceBase takes no file over 30 GB. **None** | The model, ready to run |
+
+With few iterations the percentiles are coarse: with 11, the 10th and 90th are the second lowest and second highest values. They describe the spread of the iterations and are not confidence intervals. In a summary, an iteration with no row for a combination counts as zero. A run that was itself saved without its secondary or tertiary strata has `All` in those columns whatever is chosen here.
+
+![The What to Include page: Tables set to a summary across the iterations, the map choices with iteration 11 as the iteration to map, and the library backup set to the model, ready to run](images/fig-B.7.png)
+
+*Figure B.7. What to Include, as the example's draft had it: summary tables, and the single-iteration maps of iteration 11.*
+
+The example's draft, with these choices and maps every year, took 56 minutes and wrote 265 files, 14.6 GB: about 1 GB of tables and 2 GB of maps for each run, and a 5.7 GB backup. Most of the time goes to summarizing the carbon flow tables, which hold over 100 million rows for each run.
 
 The release status decides what a blank does:
 
@@ -2580,30 +2596,32 @@ The release status decides what a blank does:
 
 Start with a Draft. Run with a new empty folder each time.
 
-The result's **Data Release > Data Release** lists the folder, the runs, the files and their size, what mp found, and what is still a placeholder or drafted. **Release Contents** lists every file.
+The result's **Data Release > Data Release Summary** lists the folder, the runs, the files and their size, what mp found, and what is still a placeholder or drafted. **Release Contents** lists every file.
 
-![The Data Release output of result 19: the release folder greyed out here, historical run, 76 files, 4.806 GB, 3 records with 0 errors and 0 warnings, and the placeholders still to supply](images/fig-B.7.png)
+![The Data Release Summary of result 38: the release folder greyed out here, the three runs, 265 files, 14.649 GB, 6 records with 0 errors and 0 warnings, and the placeholders still to supply](images/fig-B.8.png)
 
-*Figure B.7. The output of Puget's draft.*
+*Figure B.8. The summary of the example's draft.*
 
 ### B.5 What the release folder holds
 
 | Item | What it is |
 | --- | --- |
-| `README.txt` | What is here, and in a draft what is still to supply |
+| `README.txt` | What is here, what was chosen on What to Include, and in a draft what is still to supply |
 | `release.xml` | The parent metadata record |
 | `contents.csv` | Every file, with its size and SHA-256 checksum |
-| `model/` | The model record `model.xml`, `definitions.csv`, `data-dictionary.csv`, `validation.csv`, `data-sources-used.csv`, `study-area-boundary.geojson` and the Build figures |
-| `historical/<run>/`, `projections/<run>/` | Each run's record `run.xml`, its tables, its maps and its figures |
-| `comparison/` | The figures and tables (`compare-carbon.csv`, `compare-land.csv`) of the newest Compare Runs result whose runs are all in this release, with its record `comparison.xml` |
-| `archive/` | The library backup (`.ssimbak`) and how to rerun it |
+| `model/` | The model record `model.xml`, `definitions.csv`, `data-dictionary.csv`, `validation.csv`, `data-sources-used.csv`, the carbon capacity tables (`carbon-capacity.csv`, `carbon-capacity-by-type.csv`) and maps, the study area's outline (study-area-boundary.geojson, where the Build kept it), and the Build figures |
+| `historical/<run>/`, `projections/<run>/` | Each run's record `run.xml`, its `tables/`, `maps/` and `figures/`, and `run-validation.csv` and `run-data-sources-used.csv` for the other results it stands on, such as the Projection Setup and climate results of a projection |
+| `comparison/` | The figures and tables (`compare-carbon.csv`, `compare-land.csv`, `compare-capacity.csv`) of the newest Compare Runs result whose runs are all in this release, with its record `comparison.xml` |
+| `archive/` | The library backup (`.ssimbak`) and `how-to-rerun.txt` |
 | `review/` | For the reviewers. Do not upload it. It is not in `contents.csv` |
 
-The tables are CSV. Each map variable of a run is one zip of yearly cloud-optimized GeoTIFFs in EPSG:5070, with -9999 as no data, because ScienceBase allows 100 files per item and about 30 GB per file. Puget's run has 42 map zips.
+The tables are CSV. A run's `tables/` holds the state classes, transitions, carbon stocks and carbon flows, as `<table>-summary.csv`, as the per-iteration `<table>.csv`, or both, with `carbon-against-capacity.csv` and, where a Wood Products result exists for the run, its wood products tables. `data-dictionary.csv` defines every column.
 
-![The release folder in File Explorer: archive, historical, model and review folders, then contents, README and release files, with the review folder outlined](images/fig-B.8.png)
+Each map variable of a run is one zip of yearly cloud-optimized GeoTIFFs in EPSG:5070, with -9999 as no data. Each folder becomes one ScienceBase item, which allows 100 files, and no file may pass about 30 GB; the stage checks both. The example's runs have 50 to 52 map zips each.
 
-*Figure B.8. Puget's release folder. Everything but the outlined* `review` *folder gets uploaded.*
+![The release folder in File Explorer: archive, comparison, historical, model, projections and review folders, then contents, README and release files, with the review folder outlined](images/fig-B.9.png)
+
+*Figure B.9. The example's release folder. Everything but the outlined* `review` *folder gets uploaded.*
 
 ### B.6 The review packet and reviews
 
@@ -2617,30 +2635,30 @@ A data release needs one data review and one metadata review, by people who did 
 | `mp-report.csv` | What the metadata parser found |
 | `records-as-text/` | Each record in readable form, when mp is available |
 
-The stage never ticks a box. Of the items that apply, it answers about half (47 of 87 for Puget). The others, such as whether anything in the release is interpretive, are marked **For the reviewer**.
+The stage never ticks a box. Of the items that apply, it answers about half (47 of 87 for the example). The others, such as whether anything in the release is interpretive, are marked **For the reviewer**.
 
 The stage's checks cover the files it wrote: map zips open and maps have the right projection and no-data value (one map from each zip), bounding coordinates match the maps, every table is read in full for duplicates, stray spaces, encoding errors and column types, dates, keywords and statements are in order, and every file is named in a record. Two findings are advice only and never fail the stage: file names over the 35 characters the checklist suggests, and links that do not answer. Try those links by hand, because some servers refuse scripts.
 
-For Puget's draft, 22 of the 24 must-pass checks passed. The two that did not were the placeholder DOI and the missing methods citation. The summary lists three transition groups more than 10% from the record: Forest Harvest (2,634 km² simulated against 3,298 recorded), Ag Contraction (452 against 669) and Ag Expansion (166 against 79). These are for reviewers to weigh. They do not fail the stage, and the published records state the numbers without comment.
+For the example's draft, 21 of the 24 must-pass checks passed. The three that did not were the placeholder DOI, the contact's missing phone and the missing methods citation. The summary's key numbers set each transition group's simulated area against the record the Build read: Forest Harvest, the furthest off, was 2,188 km² simulated against 2,392 recorded. A group more than 10% from the record is listed under **Limits to weigh**, which says None here. Those are for reviewers to weigh. They do not fail the stage, and the published records state the numbers without comment.
 
-![The reviewer's summary page for Puget's draft: what the release holds, how it was made, key numbers, limits to weigh, what the checks found and what is still to supply, with the checks that did not pass outlined](images/fig-B.9.png)
+![The reviewer's summary page for the example's draft: what the release holds, how it was made, key numbers, limits to weigh, what the checks found and what is still to supply, with the checks that did not pass outlined and a contact's email greyed out](images/fig-B.10.png)
 
-*Figure B.9. The reviewer's summary for Puget's draft, with the two checks that did not pass outlined.*
+*Figure B.10. The reviewer's summary for the example's draft, with the three checks that did not pass outlined.*
 
 ### B.7 Check the model record before a release (stage 16)
 
 You do not need this stage to make a release, because stage 17 writes the same record. Use it to check the record while you work on it: it takes about a minute, needs no run, and writes one file rather than a whole release folder. Stage 16 writes the Build's metadata record in the FGDC CSDGM standard: what the model covers, every dataset the Build read (from **Data Sources Used**) as a cited source, every stage as a process step, the validation checks, and the definitions of the state classes. It needs the Build's run log, which exists only once the Build has ended, so it has a scenario of its own.
 
-The record describes the Build: the model's inputs and how they were made. It does not describe a run, and it holds no data. Run records (`run.xml`) and the release's parent record come only from stage 17. These are the parts of the record, with Puget's as the example:
+The record describes the Build: the model's inputs and how they were made. It does not describe a run, and it holds no data. Run records (`run.xml`) and the release's parent record come only from stage 17. These are the parts of the record, with the example's beside each:
 
-| Part of the record | What it holds | Puget's |
+| Part of the record | What it holds | The example's |
 | --- | --- | --- |
-| Identification | Title, abstract and purpose, drafted from the Build; originators, point of contact, DOI and methods citation; years covered, bounding coordinates and keywords | 17,142 km² in 761,845 cells of 150 m, 1985 to 2023 |
-| Data quality | The Build's validation checks, and a statement of completeness | 80 checks, all passed |
-| Lineage: sources | Every dataset the Build read, as a citation | 18 datasets |
+| Identification | Title, abstract and purpose, drafted from the Build; originators, point of contact, DOI and methods citation; years covered, bounding coordinates and keywords | 27,338 km² in 303,756 cells of 300 m, 1985 to 2023 |
+| Data quality | The Build's validation checks, and a statement of completeness | 108 checks, all passed |
+| Lineage: sources | Every dataset the Build read, as a citation | 24 datasets |
 | Lineage: process steps | Each Build stage, with the data sources it read, the software versions and its run time | 9 stages |
-| Spatial reference | The grid and the projection | 2157 rows by 1075 columns, NAD83 Conus Albers |
-| Entities and attributes | The definitions of the state classes | `definitions.csv`, 6 attributes |
+| Spatial reference | The grid and the projection | 1137 rows by 466 columns, NAD83 Conus Albers |
+| Entities and attributes | The state class map, the definitions of the state classes, and the Build's carbon capacity tables and maps | `definitions.csv` and four more files, five in all |
 | Distribution and metadata | The distributor, the disclaimer and the record's own contact | U.S. Geological Survey defaults |
 
 The title, abstract and purpose on the Release Information page do not reach this record. They belong to a release's parent record.
@@ -2666,9 +2684,9 @@ Placeholders do not fail this stage, so you can run it at any point. It has no r
 
 To have records checked by mp, set **Metadata parser (mp)** on the project's **Data Sources** page, under Data Sources Home, to `mp.exe` (**Browse...**; **Download** opens USGS's page for it). The path is kept in the home folder's `settings.csv`, not in the library, because it belongs to this machine. Without it, the stages try the environment variable `LUCAS_MP` and then the PATH; if they find no mp the records are still written, and the output says mp did not run. An error from mp fails the stage.
 
-![The Data Sources page of the Definitions project, with the Metadata parser (mp) row outlined: the path to mp.exe, greyed out here like the Data Sources Home above it, then Browse and Download](images/fig-B.10.png)
+![The Data Sources page of the Definitions project, with the Metadata parser (mp) row outlined: the path to mp.exe, greyed out here like the Data Sources Home above it, then Browse and Download](images/fig-B.11.png)
 
-*Figure B.10. The path to mp.exe on the Data Sources page.*
+*Figure B.11. The path to mp.exe on the Data Sources page.*
 
 ### B.8 From the folder to a published release
 
