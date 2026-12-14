@@ -34,6 +34,7 @@ md_parse_log <- function(lines) {
     tm <- grep(" Total time: ", body, value = TRUE); tm <- tm[startsWith(tm, name) & !grepl("post processing|saving results", tm)]
     body <- body[!grepl(": (pass|fail|FAIL|warn)( |$)", body) & !grepl("=> Total time:| Total time: |^-+$", body) & !startsWith(body, "[Warning]")]
     body <- body[!grepl(paste0("^[0-9]+ [A-Za-z -]+: wrote "), body) & !startsWith(body, "Software: ")]
+    body <- body[!grepl("^[0-9]+ [A-Za-z -]+ time: ", body)]   # a stage's timing lines (shared.R, tm_*): how long this machine took, not how the data were made
     list(name = name, number = sub(" - .*", "", name), lines = md_scrub_paths(body), time = sub(".* Total time: ", "", tm[1] %||% NA_character_))
   })
   list(syncrosim = sub("^SyncroSim Version: ", "", grep("^SyncroSim Version: ", lines, value = TRUE)[1] %||% NA_character_),
@@ -98,9 +99,9 @@ md_build_facts <- function(lib, sid) {
 }
 
 # Writes a Build result's record into `out` and runs mp on it, for stage 12 and tools/model-record.R. The record's name carries the result id
-md_write_record <- function(lib, sid, out, dir, file = "model.xml", info_scenario = NA_integer_) {
+md_write_record <- function(lib, sid, out, dir, file = "model.xml", info_scenario = NA_integer_, extend = NULL) {
   info <- NULL; if (!is.na(info_scenario)) { con <- DBI::dbConnect(RSQLite::SQLite(), lib, flags = RSQLite::SQLITE_RO); info <- md_read_info(con, info_scenario); DBI::dbDisconnect(con) }
-  facts <- md_build_facts(lib, sid); x <- md_model_content(facts, dir, info)
+  facts <- md_build_facts(lib, sid); x <- md_model_content(facts, dir, info); if (is.function(extend)) x <- extend(x)   # extend: src/release.R's rl_model_extend adds the carbon capacity files
   dir.create(out, showWarnings = FALSE, recursive = TRUE); f <- file.path(out, file); xml2::write_xml(md_csdgm(x), f)
   list(file = f, content = x, mp = md_mp(f, md_mp_default(facts$home)))
 }

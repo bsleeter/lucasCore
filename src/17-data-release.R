@@ -25,10 +25,13 @@ out <- pick("OutputFolder"); if (is.na(out) || !nzchar(out)) out <- file.path(di
 every <- pick("MapEvery"); if (is.na(every)) every <- 1L
 if (every < 1) fail("Data Release: maps every %s years: give 1 or more", every)
 if (dir.exists(out) && length(list.files(out))) fail("Data Release: %s already holds files: choose an empty folder, so that a release never mixes two runs of this stage", out)
+# what the release holds (the What to Include page): a library that has not met the sheet yet takes the defaults
+cs <- tryCatch(read_ds("DataReleaseContent"), error = function(e) NULL)
+content <- tryCatch(rl_content(cs), error = function(e) fail("What to Include: %s", conditionMessage(e)))
 progressBar()
 
 r <- tryCatch(rl_release(lib, id[1], unique(na.omit(runs$RunScenarioId)), out, pkg_file("defaults", "metadata"), every = as.integer(every),
-                         console = file.path(rsyncrosim::filepath(rsyncrosim::session()), "SyncroSim.Console.exe"), say = function(m) say("%s", m), info_scenario = run_scenario_id()),
+                         console = file.path(rsyncrosim::filepath(rsyncrosim::session()), "SyncroSim.Console.exe"), say = function(m) say("%s", m), info_scenario = run_scenario_id(), content = content),
               error = function(e) fail("Data Release: %s", conditionMessage(e)))
 progressBar()
 

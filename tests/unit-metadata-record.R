@@ -22,7 +22,7 @@ log <- c("RunLog", "SyncroSim Version: 3.1.29.0", "Packages:", "core -> 3.1.29",
   "[Warning] The package 'lucasCore' was built for an undetermined version of SyncroSim", "-----", "STARTING SIMULATION: 11/02/2026 : 10:10:25 PM", "-----",
   "START TRANSFORMER: 1 - Study Area and Strata", "Strata: primary = FIA ecodivisions; secondary = States; tertiary = Federal Lands",
   "Study area: County: Placer California (40 x 60 cells of 1000 m)", "1 Study Area - study area has cells: pass 2000 cells",
-  "1 - Study Area and Strata post processing => Total time: 00:00:00", "1 - Study Area and Strata Total time: 00:01:10", "END TRANSFORMER: 1 - Study Area and Strata",
+  "1 Study Area time: 32 s in R (start and packages 3, SyncroSim session 3); 12 sheet reads 10 s", "1 - Study Area and Strata post processing => Total time: 00:00:00", "1 - Study Area and Strata Total time: 00:01:10", "END TRANSFORMER: 1 - Study Area and Strata",
   "START TRANSFORMER: 3 - Carbon Flows", "FIA DataMart: cached tables (D:/example/Data Sources/FIA/DataMart/fia-conditions.rds)",
   "Decay calibration: 56 cells, 12 with >= 200 FIA plots (own fit)", "3 Carbon Flows - decay fits: pass 56 cells", "3 - Carbon Flows Total time: 00:02:00",
   "END TRANSFORMER: 3 - Carbon Flows", "SIMULATION COMPLETE", "Total simulation time: 00:03:10")
@@ -32,6 +32,7 @@ expect("log: start date as YYYYMMDD", identical(lg$date, "20261102"))
 expect("log: two stages, numbered", identical(vapply(lg$stages, `[[`, "", "number"), c("1", "3")))
 l3 <- lg$stages[[2]]$lines
 expect("log: checks and timing lines dropped", !any(grepl(": pass|Total time", unlist(lapply(lg$stages, `[[`, "lines")))))
+expect("log: a stage's own timing lines dropped", !any(grepl(" time: ", unlist(lapply(lg$stages, `[[`, "lines")))))
 expect("log: stage run time kept", identical(lg$stages[[1]]$time, "00:01:10"))
 expect("log: absolute paths cut to the file name", any(grepl("(fia-conditions.rds)", l3, fixed = TRUE)) && !any(grepl("lucas-master", l3)), paste(l3, collapse = " | "))
 B <- intToUtf8(92)

@@ -2,38 +2,89 @@ File,Column,Definition,Type,Units,Domain,NullValue
 state-classes.csv,run,"Short name of the simulation run (the release's run folder name).",text,,run names in the release,
 state-classes.csv,iteration,"Monte Carlo iteration of the run.",integer,,1 to the run's iterations,
 state-classes.csv,year,"Simulation year (the area at the end of the timestep).",integer,year,the run's start to end year,
-state-classes.csv,primary_stratum,"Primary stratum: the FIA ecological division (ECOMAP 2007) the cells are in.",text,,definitions.csv kind Stratum,
-state-classes.csv,secondary_stratum,"Secondary stratum: the Build Options secondary strata unit (default: state).",text,,definitions.csv kind Stratum,NA
-state-classes.csv,tertiary_stratum,"Tertiary stratum: the Build Options tertiary strata unit (default: federal land manager).",text,,definitions.csv kind Stratum,NA
+state-classes.csv,primary_stratum,"Primary stratum: the FIA ecological division (ECOMAP 2007) the cells are in (All when the release adds this stratum's units together).",text,,definitions.csv kind Stratum,
+state-classes.csv,secondary_stratum,"Secondary stratum: the Build Options secondary strata unit (default: state) (All when the release adds this stratum's units together).",text,,definitions.csv kind Stratum,NA
+state-classes.csv,tertiary_stratum,"Tertiary stratum: the Build Options tertiary strata unit (default: federal land manager) (All when the release adds this stratum's units together).",text,,definitions.csv kind Stratum,NA
 state-classes.csv,state_class,"Land-use and land-cover state class.",text,,definitions.csv kind StateClass,
 state-classes.csv,area_ha,"Area in the state class.",real,hectares,0 or more,
 transitions.csv,run,"Short name of the simulation run.",text,,run names in the release,
 transitions.csv,iteration,"Monte Carlo iteration of the run.",integer,,1 to the run's iterations,
 transitions.csv,year,"Simulation year in which the transitions happened.",integer,year,the run's start + 1 to end year,
-transitions.csv,primary_stratum,"Primary stratum (FIA ecological division).",text,,definitions.csv kind Stratum,
-transitions.csv,secondary_stratum,"Secondary stratum unit.",text,,definitions.csv kind Stratum,NA
-transitions.csv,tertiary_stratum,"Tertiary stratum unit.",text,,definitions.csv kind Stratum,NA
+transitions.csv,primary_stratum,"Primary stratum (FIA ecological division) (All when the release adds this stratum's units together).",text,,definitions.csv kind Stratum,
+transitions.csv,secondary_stratum,"Secondary stratum unit (All when the release adds this stratum's units together).",text,,definitions.csv kind Stratum,NA
+transitions.csv,tertiary_stratum,"Tertiary stratum unit (All when the release adds this stratum's units together).",text,,definitions.csv kind Stratum,NA
 transitions.csv,transition_group,"Transition group (land-use change or disturbance). Groups overlap (a group and its [Type] members count the same area), so do not add across groups.",text,,definitions.csv kind TransitionGroup,
 transitions.csv,area_ha,"Area that made a transition of the group in the year.",real,hectares,0 or more,
 stocks.csv,run,"Short name of the simulation run.",text,,run names in the release,
 stocks.csv,iteration,"Monte Carlo iteration of the run.",integer,,1 to the run's iterations,
 stocks.csv,year,"Simulation year (the stock at the end of the timestep).",integer,year,the run's start to end year,
-stocks.csv,primary_stratum,"Primary stratum (FIA ecological division).",text,,definitions.csv kind Stratum,
-stocks.csv,secondary_stratum,"Secondary stratum unit.",text,,definitions.csv kind Stratum,NA
-stocks.csv,tertiary_stratum,"Tertiary stratum unit.",text,,definitions.csv kind Stratum,NA
+stocks.csv,primary_stratum,"Primary stratum (FIA ecological division) (All when the release adds this stratum's units together).",text,,definitions.csv kind Stratum,
+stocks.csv,secondary_stratum,"Secondary stratum unit (All when the release adds this stratum's units together).",text,,definitions.csv kind Stratum,NA
+stocks.csv,tertiary_stratum,"Tertiary stratum unit (All when the release adds this stratum's units together).",text,,definitions.csv kind Stratum,NA
 stocks.csv,state_class,"State class holding the carbon.",text,,definitions.csv kind StateClass,
 stocks.csv,stock_group,"Carbon stock group (pool or sum of pools). Groups overlap (Total Ecosystem holds the others), so do not add across groups.",text,,definitions.csv kind StockGroup,
 stocks.csv,carbon_t,"Carbon in the stock group.",real,metric tons of carbon,0 or more,
 flows.csv,run,"Short name of the simulation run.",text,,run names in the release,
 flows.csv,iteration,"Monte Carlo iteration of the run.",integer,,1 to the run's iterations,
 flows.csv,year,"Simulation year of the flow.",integer,year,the run's start + 1 to end year,
-flows.csv,primary_stratum,"Primary stratum (FIA ecological division).",text,,definitions.csv kind Stratum,
-flows.csv,secondary_stratum,"Secondary stratum unit.",text,,definitions.csv kind Stratum,NA
-flows.csv,tertiary_stratum,"Tertiary stratum unit.",text,,definitions.csv kind Stratum,NA
+flows.csv,primary_stratum,"Primary stratum (FIA ecological division) (All when the release adds this stratum's units together).",text,,definitions.csv kind Stratum,
+flows.csv,secondary_stratum,"Secondary stratum unit (All when the release adds this stratum's units together).",text,,definitions.csv kind Stratum,NA
+flows.csv,tertiary_stratum,"Tertiary stratum unit (All when the release adds this stratum's units together).",text,,definitions.csv kind Stratum,NA
 flows.csv,state_class,"State class the flow comes from.",text,,definitions.csv kind StateClass,
 flows.csv,transition_type,"Transition type that triggered the flow; NA for annual (baseline) flows such as growth and decay.",text,,definitions.csv kind TransitionType,NA
 flows.csv,flow_group,"Carbon flow group. Groups overlap, so do not add across groups.",text,,definitions.csv kind FlowGroup,
 flows.csv,carbon_t,"Carbon moved by the flow group in the year. CO2e groups are in metric tons of CO2 equivalent.",real,metric tons of carbon (CO2e groups: metric tons CO2e),any real number (net groups may be negative),
+state-classes-summary.csv,run,"Short name of the simulation run (the release's run folder name).",text,,run names in the release,
+state-classes-summary.csv,year,"Simulation year (the area at the end of the timestep).",integer,year,the run's start to end year,
+state-classes-summary.csv,primary_stratum,"Primary stratum: the FIA ecological division (ECOMAP 2007) the cells are in (All when the release adds this stratum's units together).",text,,definitions.csv kind Stratum,
+state-classes-summary.csv,secondary_stratum,"Secondary stratum: the Build Options secondary strata unit (default: state) (All when the release adds this stratum's units together).",text,,definitions.csv kind Stratum,NA
+state-classes-summary.csv,tertiary_stratum,"Tertiary stratum: the Build Options tertiary strata unit (default: federal land manager) (All when the release adds this stratum's units together).",text,,definitions.csv kind Stratum,NA
+state-classes-summary.csv,state_class,"Land-use and land-cover state class.",text,,definitions.csv kind StateClass,
+state-classes-summary.csv,mean,"Mean of the run's iterations. Area in the state class. An iteration with no row for this combination counts as zero.",real,hectares,0 or more,
+state-classes-summary.csv,minimum,"Lowest value among the run's iterations (zero when an iteration has no row for this combination).",real,hectares,0 or more,
+state-classes-summary.csv,maximum,"Highest value among the run's iterations.",real,hectares,0 or more,
+state-classes-summary.csv,lower,"The <low>th percentile of the run's iterations (R's default method, type 7). It describes the spread of the iterations and is not a confidence interval.",real,hectares,0 or more,
+state-classes-summary.csv,upper,"The <high>th percentile of the run's iterations (R's default method, type 7). It describes the spread of the iterations and is not a confidence interval.",real,hectares,0 or more,
+state-classes-summary.csv,iterations,"Number of iterations summarized.",integer,,1 or more,
+transitions-summary.csv,run,"Short name of the simulation run.",text,,run names in the release,
+transitions-summary.csv,year,"Simulation year in which the transitions happened.",integer,year,the run's start + 1 to end year,
+transitions-summary.csv,primary_stratum,"Primary stratum (FIA ecological division) (All when the release adds this stratum's units together).",text,,definitions.csv kind Stratum,
+transitions-summary.csv,secondary_stratum,"Secondary stratum unit (All when the release adds this stratum's units together).",text,,definitions.csv kind Stratum,NA
+transitions-summary.csv,tertiary_stratum,"Tertiary stratum unit (All when the release adds this stratum's units together).",text,,definitions.csv kind Stratum,NA
+transitions-summary.csv,transition_group,"Transition group (land-use change or disturbance). Groups overlap (a group and its [Type] members count the same area), so do not add across groups.",text,,definitions.csv kind TransitionGroup,
+transitions-summary.csv,mean,"Mean of the run's iterations. Area that made a transition of the group in the year. An iteration with no row for this combination counts as zero.",real,hectares,0 or more,
+transitions-summary.csv,minimum,"Lowest value among the run's iterations (zero when an iteration has no row for this combination).",real,hectares,0 or more,
+transitions-summary.csv,maximum,"Highest value among the run's iterations.",real,hectares,0 or more,
+transitions-summary.csv,lower,"The <low>th percentile of the run's iterations (R's default method, type 7). It describes the spread of the iterations and is not a confidence interval.",real,hectares,0 or more,
+transitions-summary.csv,upper,"The <high>th percentile of the run's iterations (R's default method, type 7). It describes the spread of the iterations and is not a confidence interval.",real,hectares,0 or more,
+transitions-summary.csv,iterations,"Number of iterations summarized.",integer,,1 or more,
+stocks-summary.csv,run,"Short name of the simulation run.",text,,run names in the release,
+stocks-summary.csv,year,"Simulation year (the stock at the end of the timestep).",integer,year,the run's start to end year,
+stocks-summary.csv,primary_stratum,"Primary stratum (FIA ecological division) (All when the release adds this stratum's units together).",text,,definitions.csv kind Stratum,
+stocks-summary.csv,secondary_stratum,"Secondary stratum unit (All when the release adds this stratum's units together).",text,,definitions.csv kind Stratum,NA
+stocks-summary.csv,tertiary_stratum,"Tertiary stratum unit (All when the release adds this stratum's units together).",text,,definitions.csv kind Stratum,NA
+stocks-summary.csv,state_class,"State class holding the carbon.",text,,definitions.csv kind StateClass,
+stocks-summary.csv,stock_group,"Carbon stock group (pool or sum of pools). Groups overlap (Total Ecosystem holds the others), so do not add across groups.",text,,definitions.csv kind StockGroup,
+stocks-summary.csv,mean,"Mean of the run's iterations. Carbon in the stock group. An iteration with no row for this combination counts as zero.",real,metric tons of carbon,0 or more,
+stocks-summary.csv,minimum,"Lowest value among the run's iterations (zero when an iteration has no row for this combination).",real,metric tons of carbon,0 or more,
+stocks-summary.csv,maximum,"Highest value among the run's iterations.",real,metric tons of carbon,0 or more,
+stocks-summary.csv,lower,"The <low>th percentile of the run's iterations (R's default method, type 7). It describes the spread of the iterations and is not a confidence interval.",real,metric tons of carbon,0 or more,
+stocks-summary.csv,upper,"The <high>th percentile of the run's iterations (R's default method, type 7). It describes the spread of the iterations and is not a confidence interval.",real,metric tons of carbon,0 or more,
+stocks-summary.csv,iterations,"Number of iterations summarized.",integer,,1 or more,
+flows-summary.csv,run,"Short name of the simulation run.",text,,run names in the release,
+flows-summary.csv,year,"Simulation year of the flow.",integer,year,the run's start + 1 to end year,
+flows-summary.csv,primary_stratum,"Primary stratum (FIA ecological division) (All when the release adds this stratum's units together).",text,,definitions.csv kind Stratum,
+flows-summary.csv,secondary_stratum,"Secondary stratum unit (All when the release adds this stratum's units together).",text,,definitions.csv kind Stratum,NA
+flows-summary.csv,tertiary_stratum,"Tertiary stratum unit (All when the release adds this stratum's units together).",text,,definitions.csv kind Stratum,NA
+flows-summary.csv,state_class,"State class the flow comes from.",text,,definitions.csv kind StateClass,
+flows-summary.csv,transition_type,"Transition type that triggered the flow; NA for annual (baseline) flows such as growth and decay.",text,,definitions.csv kind TransitionType,NA
+flows-summary.csv,flow_group,"Carbon flow group. Groups overlap, so do not add across groups.",text,,definitions.csv kind FlowGroup,
+flows-summary.csv,mean,"Mean of the run's iterations. Carbon moved by the flow group in the year. CO2e groups are in metric tons of CO2 equivalent. An iteration with no row for this combination counts as zero.",real,metric tons of carbon (CO2e groups: metric tons CO2e),any real number (net groups may be negative),
+flows-summary.csv,minimum,"Lowest value among the run's iterations (zero when an iteration has no row for this combination).",real,metric tons of carbon (CO2e groups: metric tons CO2e),any real number (net groups may be negative),
+flows-summary.csv,maximum,"Highest value among the run's iterations.",real,metric tons of carbon (CO2e groups: metric tons CO2e),any real number (net groups may be negative),
+flows-summary.csv,lower,"The <low>th percentile of the run's iterations (R's default method, type 7). It describes the spread of the iterations and is not a confidence interval.",real,metric tons of carbon (CO2e groups: metric tons CO2e),any real number (net groups may be negative),
+flows-summary.csv,upper,"The <high>th percentile of the run's iterations (R's default method, type 7). It describes the spread of the iterations and is not a confidence interval.",real,metric tons of carbon (CO2e groups: metric tons CO2e),any real number (net groups may be negative),
+flows-summary.csv,iterations,"Number of iterations summarized.",integer,,1 or more,
 definitions.csv,kind,"What the row defines: StateClass, TransitionGroup, TransitionType, StockType, StockGroup, FlowType, FlowGroup or Stratum.",text,,the eight kinds,
 definitions.csv,name,"The name as it appears in the tables.",text,,,
 definitions.csv,code,"Integer code used in the maps (state classes and strata); blank for kinds that are not mapped.",integer,,,NA
@@ -64,6 +115,9 @@ compare-carbon.csv,npp,"Mean net primary productivity.",real,teragrams of carbon
 compare-carbon.csv,nep,"Mean net ecosystem productivity.",real,teragrams of carbon per year,,NA
 compare-carbon.csv,lulc_loss,"Mean losses to land-use and land-cover change: fire emissions and harvest.",real,teragrams of carbon per year,,NA
 compare-carbon.csv,nbp,"Mean net biome productivity.",real,teragrams of carbon per year,,NA
+compare-carbon.csv,hwp_stored,"Carbon stored in harvested wood products (in use, in landfills and in dumps) at the end, from the Wood Products stage. Blank where that stage did not follow the run.",real,teragrams of carbon,,NA
+compare-carbon.csv,hwp_stock_change,"Mean yearly change in the carbon stored in harvested wood products.",real,teragrams of carbon per year,,NA
+compare-carbon.csv,nbp_with_products,"Mean net biome productivity plus the mean yearly change in the carbon stored in harvested wood products.",real,teragrams of carbon per year,,NA
 compare-land.csv,run,"Short name of the simulation run.",text,,run names in the release,
 compare-land.csv,role,"The run's part in the comparison.",text,,"History, Baseline or Run",
 compare-land.csv,start_year,"First year of the run.",integer,year,,
@@ -73,8 +127,110 @@ compare-land.csv,harvest,"Forest harvested, summed over the years.",real,square 
 compare-land.csv,urbanization,"Area urbanized, summed over the years.",real,square kilometers,,
 compare-land.csv,forest_change,"Change in forest area, start to end.",real,square kilometers,,
 compare-land.csv,developed_change,"Change in developed area, start to end.",real,square kilometers,,
+compare-capacity.csv,run,"Short name of the simulation run.",text,,run names in the release,
+compare-capacity.csv,role,"The run's part in the comparison.",text,,"History, Baseline or Run",
+compare-capacity.csv,start_year,"First year of the run.",integer,year,,
+compare-capacity.csv,end_year,"Last year of the run.",integer,year,,
+compare-capacity.csv,capacity,"Carbon carrying capacity of the study area: live biomass, dead wood and litter under potential natural vegetation and its natural fire regime, from the Build.",real,teragrams of carbon,,
+compare-capacity.csv,upper_bound,"The same pools at the old-growth end: the capacity's upper bound.",real,teragrams of carbon,,NA
+compare-capacity.csv,stock_start,"The run's live biomass, dead wood and litter at the start.",real,teragrams of carbon,,
+compare-capacity.csv,stock_end,"The run's live biomass, dead wood and litter at the end.",real,teragrams of carbon,,
+compare-capacity.csv,share_start,"The stock at the start as a share of the capacity.",real,percent,,
+compare-capacity.csv,share_end,"The stock at the end as a share of the capacity.",real,percent,,
+compare-capacity.csv,deficit_end,"Capacity minus the stock at the end.",real,teragrams of carbon,,
+compare-capacity.csv,vs_baseline,"The share at the end minus the baseline run's.",real,percentage points,,NA
+compare-capacity.csv,deficit_land_use,"Part of the end deficit on developed and farmed land, from the maps.",real,teragrams of carbon,,NA
+compare-capacity.csv,deficit_cover,"Part of the end deficit on natural non-forest land whose potential cover is forest.",real,teragrams of carbon,,NA
+compare-capacity.csv,deficit_disturbed,"Part of the end deficit on disturbed land waiting to return.",real,teragrams of carbon,,NA
+compare-capacity.csv,deficit_live,"Part of the end deficit in the live biomass of land in its potential cover (stand age and stocking).",real,teragrams of carbon,,NA
+compare-capacity.csv,deficit_dead,"Part of the end deficit in the dead wood and litter of land in its potential cover.",real,teragrams of carbon,,NA
+compare-cost.csv,run,"Short name of the simulation run.",text,,run names in the release,
+compare-cost.csv,role,"The run's part in the comparison.",text,,Baseline or Run,
+compare-cost.csv,iterations,"Monte Carlo iterations of the run.",integer,,,
+compare-cost.csv,cost,"Management costs over the run, the mean of the iterations.",real,US dollars,,
+compare-cost.csv,revenue,"Management revenue over the run (salvaged timber), the mean of the iterations.",real,US dollars,,
+compare-cost.csv,net_cost,"Costs minus revenue.",real,US dollars,,
+compare-cost.csv,net_cost_low,"Net cost of the lowest iteration.",real,US dollars,,
+compare-cost.csv,net_cost_high,"Net cost of the highest iteration.",real,US dollars,,
+compare-cost.csv,extra_net_cost,"Net cost minus the baseline run's.",real,US dollars,,NA
+compare-cost.csv,carbon_gain,"Total ecosystem carbon at the end minus the baseline run's. Wood products are not counted.",real,metric tons of carbon,,NA
+compare-cost.csv,usd_per_mg_c,"Extra net cost for each metric ton of carbon gained.",real,US dollars per metric ton of carbon,,NA
+compare-cost.csv,usd_per_mg_c_low,"The same for the lowest-cost iteration.",real,US dollars per metric ton of carbon,,NA
+compare-cost.csv,usd_per_mg_c_high,"The same for the highest-cost iteration.",real,US dollars per metric ton of carbon,,NA
+compare-cost.csv,usd_per_mg_co2e,"Extra net cost for each metric ton of CO2 equivalent gained.",real,US dollars per metric ton of CO2 equivalent,,NA
+compare-cost.csv,carbon_gain_with_products,"Ecosystem carbon plus the carbon stored in harvested wood products at the end, minus the baseline run's. Needs the Wood Products stage on both runs.",real,metric tons of carbon,,NA
+compare-cost.csv,usd_per_mg_c_with_products,"Extra net cost for each metric ton of carbon gained, wood products counted.",real,US dollars per metric ton of carbon,,NA
+compare-cost.csv,usd_per_mg_c_with_products_low,"The same for the lowest-cost iteration.",real,US dollars per metric ton of carbon,,NA
+compare-cost.csv,usd_per_mg_c_with_products_high,"The same for the highest-cost iteration.",real,US dollars per metric ton of carbon,,NA
+compare-cost.csv,usd_per_mg_co2e_with_products,"Extra net cost for each metric ton of CO2 equivalent gained, wood products counted.",real,US dollars per metric ton of CO2 equivalent,,NA
+wood-products.csv,run,"Short name of the simulation run.",text,,run names in the release,
+wood-products.csv,iteration,"Monte Carlo iteration of the run. Blank: all iterations together.",integer,,1 to the run's iterations,NA
+wood-products.csv,year,"Year. The years before the run are the harvest history that fills the product pools (source History), from 1906; a projection's rows also hold the years of the historical run it starts from.",integer,year,,
+wood-products.csv,source,"History: the harvest history before the run, scaled to the run's first decade. Run: the wood the run harvested.",text,,History or Run,
+wood-products.csv,variable,"Removed: carbon in the wood taken off the land in the year. InUse: carbon in products in use. Recovered: carbon recycled in the year. Landfill and Dump: carbon in landfills and in dumps. Stored: InUse plus Landfill plus Dump. EmittedEnergy and EmittedNoEnergy: carbon emitted in the year with and without energy capture. StockChange: the year's change in Stored.",text,,"Removed, InUse, Recovered, Landfill, Dump, Stored, EmittedEnergy, EmittedNoEnergy or StockChange",
+wood-products.csv,mean,"Mean over the draws of the wood products parameters (and over the iterations, where iteration is blank). Pools at the end of the year; flows over the year.",real,metric tons of carbon (flows: per year),,
+wood-products.csv,lower,"Lower bound of the 90% interval of the draws.",real,metric tons of carbon (flows: per year),,
+wood-products.csv,upper,"Upper bound of the 90% interval of the draws.",real,metric tons of carbon (flows: per year),,
+wood-products-end-use.csv,run,"Short name of the simulation run.",text,,run names in the release,
+wood-products-end-use.csv,year,"Year, from the start of the harvest history.",integer,year,,
+wood-products-end-use.csv,end_use,"End use of the products.",text,,end uses of the USFS harvested wood products model,
+wood-products-end-use.csv,in_use,"Carbon in products in use for this end use at the end of the year, the mean over iterations and draws.",real,metric tons of carbon,,
+wood-products-spin-up.csv,run,"Short name of the simulation run.",text,,run names in the release,
+wood-products-spin-up.csv,iteration,"Monte Carlo iteration of the run.",integer,,1 to the run's iterations,
+wood-products-spin-up.csv,region,"Region of the harvest history.",text,,regions of the USFS harvested wood products model,
+wood-products-spin-up.csv,wood,"SW: softwood. HW: hardwood.",text,,SW or HW,
+wood-products-spin-up.csv,run_carbon,"Carbon the run removed in its first decade.",real,metric tons of carbon,,
+wood-products-spin-up.csv,history_volume,"Volume the region's harvest history removed in the same years.",real,million cubic feet,,
+wood-products-spin-up.csv,scale,"The scale applied to the history's volumes to fill the product pools before the run.",real,metric tons of carbon per million cubic feet,,
+carbon-against-capacity.csv,run,"Short name of the simulation run.",text,,run names in the release,
+carbon-against-capacity.csv,year,"Simulation year. A projection's rows also hold the years of the historical run it starts from.",integer,year,,
+carbon-against-capacity.csv,stock,"The run's live biomass, dead wood and litter, the mean of the iterations.",real,teragrams of carbon,,
+carbon-against-capacity.csv,capacity,"Carbon carrying capacity of the study area: live biomass, dead wood and litter under potential natural vegetation and its natural fire regime, from the Build.",real,teragrams of carbon,,
+carbon-against-capacity.csv,upper_bound,"The same pools at the old-growth end: the capacity's upper bound.",real,teragrams of carbon,,NA
+carbon-against-capacity.csv,realised_share,"The stock as a share of the capacity.",real,percent,,
+carbon-against-capacity.csv,deficit,"Capacity minus the stock.",real,teragrams of carbon,,
+carbon-against-capacity.csv,deficit_land_use,"Part of the deficit on developed and farmed land, from the maps. Given for the first and last year.",real,teragrams of carbon,,NA
+carbon-against-capacity.csv,deficit_cover,"Part of the deficit on natural non-forest land whose potential cover is forest.",real,teragrams of carbon,,NA
+carbon-against-capacity.csv,deficit_disturbed,"Part of the deficit on disturbed land waiting to return.",real,teragrams of carbon,,NA
+carbon-against-capacity.csv,deficit_live,"Part of the deficit in the live biomass of land in its potential cover (stand age and stocking).",real,teragrams of carbon,,NA
+carbon-against-capacity.csv,deficit_dead,"Part of the deficit in the dead wood and litter of land in its potential cover.",real,teragrams of carbon,,NA
+carbon-capacity.csv,primary_stratum,"Primary stratum (FIA ecological division).",text,,definitions.csv kind Stratum,
+carbon-capacity.csv,secondary_stratum,"Secondary stratum.",text,,definitions.csv kind Stratum,NA
+carbon-capacity.csv,land_cover,"Land cover of the cells at the start.",text,,land cover groups of the Build,
+carbon-capacity.csv,cells,"Model cells.",integer,,,
+carbon-capacity.csv,mean_capacity,"Mean carbon carrying capacity of the cells: live biomass, dead wood and litter under potential natural vegetation and its natural fire regime.",real,metric tons of carbon per hectare,,
+carbon-capacity.csv,mean_start,"Mean starting stock of the same pools.",real,metric tons of carbon per hectare,,
+carbon-capacity.csv,capacity,"The capacity of the cells together.",real,teragrams of carbon,,
+carbon-capacity.csv,upper_bound,"The same pools at the old-growth end.",real,teragrams of carbon,,
+carbon-capacity.csv,start_stock,"The starting stock of the cells together.",real,teragrams of carbon,,
+carbon-capacity.csv,realised_share,"The starting stock as a share of the capacity.",real,percent,,NA
+carbon-capacity-by-type.csv,primary_stratum,"Primary stratum (FIA ecological division).",text,,definitions.csv kind Stratum,
+carbon-capacity-by-type.csv,state_class,"Forest or forested wetland state class.",text,,definitions.csv kind StateClass,
+carbon-capacity-by-type.csv,cells,"Model cells counted at this type.",integer,,,NA
+carbon-capacity-by-type.csv,return_interval,"Return interval of stand-replacing fire under the natural regime.",integer,years,,
+carbon-capacity-by-type.csv,mean_age,"Mean stand age under that regime.",real,years,,
+carbon-capacity-by-type.csv,live,"Live biomass at the capacity.",real,metric tons of carbon per hectare,,
+carbon-capacity-by-type.csv,dead_wood,"Dead wood at the capacity.",real,metric tons of carbon per hectare,,
+carbon-capacity-by-type.csv,litter,"Litter at the capacity.",real,metric tons of carbon per hectare,,
+carbon-capacity-by-type.csv,capacity,"The carbon carrying capacity: the three pools together, the mean under the natural regime.",real,metric tons of carbon per hectare,,
+carbon-capacity-by-type.csv,upper_bound,"The same pools at the old-growth end.",real,metric tons of carbon per hectare,,
+run-validation.csv,result,"The result scenario that ran the check: a Projection Setup or Projection Climate result the run depends on, or a Wood Products or Run Figures result that worked the run up.",text,,,
+run-validation.csv,stage,"The stage that ran the check.",text,,,
+run-validation.csv,check,"What was checked.",text,,,
+run-validation.csv,status,"Pass or Fail.",text,,Pass or Fail,
+run-validation.csv,detail,"The numbers behind the check.",text,,,NA
+run-data-sources-used.csv,result,"The result scenario that read the dataset.",text,,,
+run-data-sources-used.csv,stage,"The stage that read it.",text,,,
+run-data-sources-used.csv,data_source,"The dataset, by its name on the Data Sources page.",text,,,
+run-data-sources-used.csv,origin,"Where in Data Sources Home it was read from.",text,,,NA
+run-data-sources-used.csv,files,"Files read.",integer,,,NA
+run-data-sources-used.csv,bytes,"Their size.",integer,bytes,,NA
+run-data-sources-used.csv,sha256,"SHA-256 checksum of the files read.",text,,,NA
+run-data-sources-used.csv,note,"A note from the stage.",text,,,NA
 state-class-<run>-<year>.tif,value,"State class code of each model cell at the end of the year. The codes are listed with their names in definitions.csv (kind StateClass, column code).",integer,,definitions.csv kind StateClass code,-9999
 age-<run>-<year>.tif,value,"Stand age (years since the last stand-replacing event) of each model cell at the end of the year.",integer,years,0 or more,-9999
 transition-<group>-<run>-<year>.tif,value,"Transition of the group in each model cell in the year: the code of the transition type (definitions.csv kind TransitionType, column code); 0 = none.",integer,,definitions.csv kind TransitionType code,-9999
+carbon-capacity-<layer>.tif,value,"Carbon carrying capacity of each model cell, from the Build. Layers: natural-regime (live biomass, dead wood and litter under potential natural vegetation and its natural fire regime), upper-bound (the same at the old-growth end), start-stock (the starting stock of the same pools), live (the live biomass part of the capacity), and forest-share (the share of the cell counted at a forest capacity, 0 to 1, not carbon).",real,metric tons of carbon per hectare,0 or more,-9999
+stock-<group>-<run>-it<n>-<year>.tif,value,"Carbon in the stock group in each model cell at the end of the year, in one Monte Carlo iteration (it<n> in the file name).",real,metric tons of carbon per hectare,0 or more,-9999
 carbon-<group>-<run>-<year>.tif,value,"Carbon in the stock group in each model cell at the end of the year, the mean across iterations.",real,metric tons of carbon per hectare,0 or more,-9999
 flow-<group>-<run>-<year>.tif,value,"Carbon moved by the flow group in each model cell in the year, the mean across iterations. CO2e groups are in metric tons of CO2 equivalent per hectare per year.",real,metric tons of carbon per hectare per year (CO2e groups: metric tons CO2e per hectare per year),any real number,-9999

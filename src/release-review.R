@@ -56,7 +56,7 @@ rl_review_checks <- function(out, contents, records, runs, defs, dict, base, inf
       if (anyNA(v)) { nv <- dc[Column == k, NullValue][1]; if (is.na(nv) || !nzchar(nv)) nulls <- c(nulls, sprintf("%s: %s has blanks the dictionary does not define", f, k)) }
       if (!grepl("^[A-Za-z0-9_]+$", k)) lab <- c(lab, sprintf("%s: %s", f, k)) }
     if ("area_ha" %in% names(x) && any(x$area_ha < 0, na.rm = TRUE)) rng <- c(rng, sprintf("%s: negative area", f))
-    if ("year" %in% names(x)) for (r in runs) if (grepl(paste0("/", r$slug, "/tables/"), p, fixed = TRUE) && any(x$year < r$years[1] | x$year > r$years[2], na.rm = TRUE)) rng <- c(rng, sprintf("%s: a year outside %s-%s", f, r$years[1], r$years[2]))
+    if ("year" %in% names(x) && !startsWith(f, "wood-products") && f != "carbon-against-capacity.csv") for (r in runs) if (grepl(paste0("/", r$slug, "/tables/"), p, fixed = TRUE) && any(x$year < r$years[1] | x$year > r$years[2], na.rm = TRUE)) rng <- c(rng, sprintf("%s: a year outside %s-%s", f, r$years[1], r$years[2]))
     rm(x); gc(FALSE) }
   add("tables", "must", !length(tb), "tables have no duplicate rows, empty columns, stray spaces or encoding errors, and each column holds one type", c(sprintf("%d tables read in full", length(csv)), head(tb, 8)))
   add("labels", "must", !length(lab), "column names hold no spaces or special characters", head(lab, 5))

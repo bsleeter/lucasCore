@@ -6,6 +6,39 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
 
 ### Added
 
+- **A data release chooses how much of its runs it holds: the What to Include page.** A run of 11 iterations wrote 8 GB of tables, and the
+  backup of a library with three such runs was 80 GB, more than ScienceBase takes in one file. The new page of a Data Release scenario
+  chooses, with the smaller choice as the default:
+  - **Tables** as a summary across the iterations (`stocks-summary.csv` and the like: mean, minimum, maximum and two percentiles, 10th and
+    90th unless changed, an iteration with no row counting as zero), as every iteration, or both; and which strata they keep (a stratum
+    left out holds `All` and its rows are added together, as does one the run itself was saved without).
+  - **Maps**: the average carbon stock and flow maps or not; state class, age, transition and single-iteration stock maps for no iteration,
+    the iterations listed (iteration 1 unless changed) or every iteration; and groups whose maps hold nothing but zeros are left out.
+  - **Library backup**: the model ready to run (a copy of the library without the results of the runs, their figures and wood products:
+    2 GB for Pyrome 26), the whole library, or none.
+  Each run's record, the parent record and the README say what was chosen. New sheet `DataReleaseContent`, which SyncroSim adds to a
+  library by itself (`ui/DataReleaseContentView.cs`, `src/release.R`, `src/17-data-release.R`, `defaults/metadata/data-dictionary.csv`;
+  `tests/unit-release.R`). **This makes the next release 2.7.0.**
+- **A data release holds what the package has learned to write since the stage was made.** Stage 17 (and
+  `tools/data-release.R`) now also write:
+  - for a projection, the Projection Setup and Projection Climate results it ran on: each of their stages is a process step
+    of the run's record, each dataset they read a cited source, and their checks and datasets are in the run's folder as
+    `run-validation.csv` and `run-data-sources-used.csv`;
+  - harvested wood products, where the Wood Products stage followed the run: `wood-products.csv`,
+    `wood-products-end-use.csv` and `wood-products-spin-up.csv` in the run's tables, its figures with the run's, and the
+    stage as a process step;
+  - carbon against the carrying capacity: `carbon-against-capacity.csv` in the run's tables (from its Run Figures result),
+    and in the model folder the Build's `carbon-capacity.csv`, `carbon-capacity-by-type.csv` and a zip of its five capacity
+    maps;
+  - the comparison's wood products columns in `compare-carbon.csv`, and `compare-capacity.csv` and `compare-cost.csv`
+    where the comparison has them;
+  - the stock maps of each iteration that a run keeps since 2.6.0, all the stock groups of a run in one zip (`stock-<run>.zip`),
+    beside the mean maps.
+
+  Each new table and map is in the data dictionary and is an entity of its record. A table or map the library does not
+  hold is left out. Each folder of a release now counts as a ScienceBase item of its own for the 100-file rule, so a
+  run's tables, maps and figures are three.
+  No sheet changes (`src/release.R`, `defaults/metadata/data-dictionary.csv`; `tests/unit-release.R`).
 - **Run Figures maps the spread of carbon over the iterations.** A run on a Build keeps the stock maps of every iteration
   (2.6.0), so the spread the charts draw around a total can now be mapped cell by cell. The new figure *Spread of carbon over
   the iterations*, after the carbon maps, shows for the run's last year (a) how much each cell's total ecosystem carbon
@@ -42,7 +75,30 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   pages and are to be retaken.
 
 ### Fixed
+- Stage 16 (Model Record) and `tools/model-record.R` now write the record a release holds as `model/model.xml`: with the Build's carbon capacity
+  tables and maps described, which only stage 17 added before (`src/release.R` `rl_model_capacity`, `src/metadata-record.R`). The two differ only in
+  the metadata identifier, which a release keeps on its parent record.
+- **A release of a large library no longer fails on its backup.** ScienceBase takes no file over 30 GB, and the backup of a library
+  holding several runs is larger (80 GB for Pyrome 26), so the stage's own check failed after an hour's work. A backup over 25 GB is
+  now cut into numbered parts (`.part01of04.ssimbak`), and `archive/how-to-rerun.txt` gives the command that joins them
+  (`src/release.R`; `tests/unit-release.R`).
+- **The Data Release and Compare Runs pages know a projection again.** They looked for a run's Projection Start on the run, and since
+  2.6.0 it is in the Projection Setup result the run's scenario depends on, so every projection was labelled historical
+  (`ui/StsimRuns.cs`).
+- **The People page shows the address, city, state, postal code and phone columns.** SyncroSim hides a sheet's optional columns until
+  they are asked for, so a point of contact was left without them; the People columns are no longer optional (`package.xml`).
+- **A run with no maps in the years asked for no longer stops a release**, and the maps of one zip are written in a short working
+  folder, so long transition group names stay inside Windows' path length (`src/release.R`).
+- The Data Release result's page is named Data Release Summary, so the scenario's tree no longer has two pages called Data Release.
 
+- **A data release compares simulated with recorded area only where there is a record.** The comparison in a historical
+  run's record and in the reviewer's summary counted the Build's maps of where a cell may return to forest or shrubland,
+  convert or reforest as recorded change, so it set, for one model, 987 km2 of simulated post-disturbance change against
+  2,009,647 km2 "recorded". Those rows are now left out, and Wetland Change, which has no simulated group of its own name,
+  is compared through the groups the record names (`src/release.R`, `rl_transition_compare`; `tests/unit-release.R`).
+- **The model record's process steps leave out the stages' timing lines.** Each stage's lines on how long its sheet reads,
+  saves and console calls took were written into the record as part of how the data were made (`src/metadata-record.R`,
+  `md_parse_log`; `tests/unit-metadata-record.R`).
 - **The Climate page gives the current dependency order.** Its note said projections depend on the Projection Setup, then the
   Projection Climate result, then the Build. It now gives the order every model uses: the Projection Climate scenario depends
   on the Build and, above it, the Projection Setup, and a projection lists the Projection Climate result on top. The CO2 note

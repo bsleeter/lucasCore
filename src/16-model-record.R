@@ -9,7 +9,7 @@
 # mp runs when the Data Sources page names it (or LUCAS_MP does, or it is on the PATH); an error from mp fails the stage, and no mp only says so.
 # =============================================================================
 source(file.path(rsyncrosim::ssimEnvironment()$PackageDirectory, "src", "shared.R"))
-source(pkg_file("src", "metadata.R")); source(pkg_file("src", "metadata-record.R"))
+source(pkg_file("src", "metadata.R")); source(pkg_file("src", "metadata-record.R")); source(pkg_file("src", "release.R"))
 STAGE <- "16 Model Record"
 progressBar(type = "begin", totalSteps = 2)
 
@@ -19,10 +19,12 @@ if (!length(id)) fail("no Build result: add the Build result as this scenario's 
 if (length(id) > 1) say("%d results among the dependencies: the record describes the first, %d", length(id), id[1])
 progressBar()
 
-r <- md_write_record(main_library(), id[1], file.path(TD(), "ModelRecord"), pkg_file("defaults", "metadata"), sprintf("model-record-%d.xml", id[1]), info_scenario = run_scenario_id())
+# the record is the one a release holds as model/model.xml: with the Build's carbon capacity tables and maps described, where it has them
+r <- md_write_record(main_library(), id[1], file.path(TD(), "ModelRecord"), pkg_file("defaults", "metadata"), sprintf("model-record-%d.xml", id[1]), info_scenario = run_scenario_id(),
+                     extend = rl_model_extend(main_library(), id[1], pkg_file("defaults", "metadata"), file.path(TD(), "ModelRecord", "capacity")))
 m <- r$mp; x <- r$content; bad <- if (is.null(m)) 0L else sum(m$Level == "Error")
 mp <- if (is.null(m)) "not run: mp not found (set it on the Data Sources page)" else paste(c(sprintf("%d errors, %d warnings", bad, sum(m$Level == "Warning")), head(m$Message, 5)), collapse = "; ")
-say("Model record: %s for Build result %d, %d lineage sources, %d process steps; mp %s", basename(r$file), id[1], length(x$quality$sources), length(x$quality$steps), mp)
+say("Model record: %s for Build result %d, %d lineage sources, %d process steps, %d files described; mp %s", basename(r$file), id[1], length(x$quality$sources), length(x$quality$steps), length(x$entities), mp)
 if (length(x$draft)) say("Still placeholder or drafted: %s", paste(x$draft, collapse = "; "))
 if (length(x$notes)) say("The record had to infer: %s", paste(x$notes, collapse = "; "))
 check(STAGE, "the record is written, with lineage sources and process steps", file.exists(r$file) && length(x$quality$sources) > 0 && length(x$quality$steps) > 0, basename(r$file))

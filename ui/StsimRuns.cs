@@ -75,17 +75,48 @@ namespace lucasCoreUI
             return new RunItem { Key = rid, Name = s != null ? Name(s) : string.Format("[{0}] (not a result of this project)", rid) };
         }
 
-        // the historical run a run starts from (its Projection Start), or -1
+        // the historical run a run starts from (its Projection Start), or -1. A projection's Projection Start is in the Projection Setup result
+        // its scenario depends on, so the run's own sheet is read first, then its scenario's and that scenario's dependencies'
         public static int History(Project p, int rid)
         {
             try
             {
                 Scenario s = Results(p).FirstOrDefault(x => x.Id == rid);
                 if (s == null) return -1;
-                DataRow r = Live(s.GetDataSheet("lucasCore_ProjectionStart").GetData()).FirstOrDefault();
-                return r == null || r["HistoricalScenarioId"] == DBNull.Value ? -1 : Convert.ToInt32(r["HistoricalScenarioId"]);
+                var chain = new List<Scenario> { s };
+                Scenario par = p.Scenarios.Cast<Scenario>().FirstOrDefault(x => x.Results.Cast<Scenario>().Any(r => r.Id == rid));
+                if (par != null) { chain.Add(par); chain.AddRange(par.Dependencies.Cast<Scenario>()); }
+                foreach (Scenario c in chain)
+                {
+                    DataSheet ds = c.GetDataSheet("lucasCore_ProjectionStart"); if (ds == null) continue;
+                    DataRow r = Live(ds.GetData()).FirstOrDefault();
+                    if (r != null && r["HistoricalScenarioId"] != DBNull.Value) return Convert.ToInt32(r["HistoricalScenarioId"]);
+                }
+            }
+            catch (Exception) { }
+            return HistoryInLibrary(p, rid);
+        }
+
+        // The same from the library file, as src/release.R reads it (rl_history): Studio does not always hold the dependencies of a scenario
+        // that is not open, and then the lists above are empty. A run's answer does not change, so one found is kept
+        private static readonly Dictionary<string, int> s_history = new Dictionary<string, int>();
+        private static int HistoryInLibrary(Project p, int rid)
+        {
+            string key = LibrarySetup.Location(p.Library) + "|" + rid; int h;
+            if (s_history.TryGetValue(key, out h)) return h;
+            try
+            {
+                using (DataStore store = p.Library.CreateDataStore())
+                {
+                    object o = store.ExecuteScalar(string.Format("SELECT ps.HistoricalScenarioId FROM lucasCore_ProjectionStart ps WHERE ps.HistoricalScenarioId IS NOT NULL AND (ps.ScenarioId = {0} " +
+                        "OR ps.ScenarioId IN (SELECT ScenarioId FROM core_ScenarioResult WHERE ResultId = {0}) " +
+                        "OR ps.ScenarioId IN (SELECT d.DependencyId FROM core_ScenarioDependency d JOIN core_ScenarioResult r ON r.ScenarioId = d.ScenarioId WHERE r.ResultId = {0})) LIMIT 1", rid));
+                    h = o == null || o == DBNull.Value ? -1 : Convert.ToInt32(o);
+                }
             }
             catch (Exception) { return -1; }
+            if (h >= 0) s_history[key] = h;
+            return h;
         }
     }
 }

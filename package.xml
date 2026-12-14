@@ -92,15 +92,16 @@
 
 	<dataSheet name="Person" displayName="People" dataScope="Project" displayMember="Name" viewClassName="lucasCoreUI.PeopleView" viewClassAssembly="lucasCoreUI">
 		<!-- to-do 14, Phase 4: people a release can name, so that each release picks them. CSDGM requires an address, phone and email in every contact -->
+		<!-- none of its columns is optional, though all but the name may be blank: SyncroSim hides an optional column until it is asked for, and a contact needs them all -->
 		<column name="Name" displayName="Name (as cited: Sleeter, B.M.)" dataType="String"/>
-		<column name="Orcid" displayName="ORCID" dataType="String" isOptional="True"/>
-		<column name="Organization" dataType="String" isOptional="True"/>
-		<column name="Address" dataType="String" isOptional="True"/>
-		<column name="City" dataType="String" isOptional="True"/>
-		<column name="State" dataType="String" isOptional="True"/>
-		<column name="PostalCode" displayName="Postal code" dataType="String" isOptional="True"/>
-		<column name="Phone" dataType="String" isOptional="True"/>
-		<column name="Email" dataType="String" isOptional="True"/>
+		<column name="Orcid" displayName="ORCID" dataType="String"/>
+		<column name="Organization" dataType="String"/>
+		<column name="Address" dataType="String"/>
+		<column name="City" dataType="String"/>
+		<column name="State" dataType="String"/>
+		<column name="PostalCode" displayName="Postal code" dataType="String"/>
+		<column name="Phone" dataType="String"/>
+		<column name="Email" dataType="String"/>
 	</dataSheet>
 
 	<dataSheet name="StratumSource" displayName="Stratum Sources" dataScope="Project" displayMember="Name" viewClassName="lucasCoreUI.StratumSourcesView" viewClassAssembly="lucasCoreUI">
@@ -1756,6 +1757,24 @@
 		<column name="MapEvery" displayName="Maps every (years; blank or 1 = every year)" dataType="Integer" isOptional="True"/>
 	</dataSheet>
 
+	<dataSheet name="DataReleaseContent" displayName="What to Include" isSingleRow="True" viewClassName="lucasCoreUI.DataReleaseContentView" viewClassAssembly="lucasCoreUI">
+		<!-- stage 17 (src/release.R, rl_content): how much of the runs a release holds. A run of many iterations has gigabytes of tables and maps for each, so the release
+		     can hold a summary across the iterations and the maps of chosen iterations; blank = the default named in each column. Edited on the What to Include page -->
+		<column name="Tables" displayName="Tables (blank = a summary across the iterations)" dataType="Integer" validationType="List" formula1="1:A summary across the iterations|2:Every iteration|3:Both" isOptional="True"/>
+		<column name="PercentileLow" displayName="Lower percentile of the summary (blank = 10)" dataType="Double" validationType="Decimal" validationCondition="Between" formula1="0" formula2="50" isOptional="True"/>
+		<column name="PercentileHigh" displayName="Upper percentile of the summary (blank = 90)" dataType="Double" validationType="Decimal" validationCondition="Between" formula1="50" formula2="100" isOptional="True"/>
+		<column name="TableStrata" displayName="Strata in the tables (blank = all three)" dataType="Integer" validationType="List" formula1="1:All three strata|2:Primary and secondary|3:Primary only|4:None (the whole study area)" isOptional="True"/>
+		<column name="MapStateClass" displayName="State class maps (blank = the iterations listed)" dataType="Integer" validationType="List" formula1="1:None|2:The iterations listed|3:Every iteration" isOptional="True"/>
+		<column name="MapAge" displayName="Age maps (blank = the iterations listed)" dataType="Integer" validationType="List" formula1="1:None|2:The iterations listed|3:Every iteration" isOptional="True"/>
+		<column name="MapTransition" displayName="Transition maps (blank = the iterations listed)" dataType="Integer" validationType="List" formula1="1:None|2:The iterations listed|3:Every iteration" isOptional="True"/>
+		<column name="MapStock" displayName="Carbon stock maps of an iteration (blank = the iterations listed)" dataType="Integer" validationType="List" formula1="1:None|2:The iterations listed|3:Every iteration" isOptional="True"/>
+		<column name="MapCarbon" displayName="Average carbon stock maps (blank = yes)" dataType="Integer" validationType="List" formula1="1:Yes|2:No" isOptional="True"/>
+		<column name="MapFlow" displayName="Average carbon flow maps (blank = yes)" dataType="Integer" validationType="List" formula1="1:Yes|2:No" isOptional="True"/>
+		<column name="MapIterations" displayName="Iterations to map (such as 1, 5, 11; blank = 1)" dataType="String" isOptional="True"/>
+		<column name="MapEmptyGroups" displayName="Maps of groups with nothing in them (blank = left out)" dataType="Integer" validationType="List" formula1="1:Left out|2:Written" isOptional="True"/>
+		<column name="Archive" displayName="Library backup (blank = the model, ready to run)" dataType="Integer" validationType="List" formula1="1:The model, ready to run, without the results of the runs|2:The whole library|3:None" isOptional="True"/>
+	</dataSheet>
+
 	<dataSheet name="ReleaseInformation" displayName="Release Information" isSingleRow="True">
 		<!-- stage 17 (to-do 14, Phase 4): what only a person can supply. Blank = the drafted text or package default, listed as still to supply. The originators are in ReleaseOriginator, on the same page -->
 		<column name="ReleaseStatus" displayName="Release status" dataType="Integer" validationType="List" formula1="1:Draft|2:Provisional|3:Approved" defaultValue="1" isOptional="True"/>
@@ -1790,7 +1809,7 @@
 		<column name="RunScenarioId" displayName="Run (result scenario Id)" dataType="Integer"/>
 	</dataSheet>
 
-	<dataSheet name="OutputDataRelease" displayName="Data Release">
+	<dataSheet name="OutputDataRelease" displayName="Data Release Summary">
 		<!-- stage 17: the release folder on disk, and what is left to supply -->
 		<column name="Folder" displayName="Release folder" dataType="String"/>
 		<column name="Runs" dataType="String"/>
@@ -2293,6 +2312,7 @@
 	<transformer name="DataRelease" displayName="17 - Data Release" isRunnable="True" isMultiprocessing="False" programName="Rscript" programArguments="src/17-data-release.R">
 		<dataSheet name="DataReleaseOptions" type="Input"/>
 		<dataSheet name="DataReleaseRun" type="Input"/>
+		<dataSheet name="DataReleaseContent" type="Input"/>
 		<dataSheet name="ReleaseInformation" type="Input"/>
 		<dataSheet name="ReleaseOriginator" type="Input"/>
 		<dataSheet name="OutputDataRelease" type="Output"/>
@@ -2479,6 +2499,7 @@
 				<item name="ReleaseInformationPage"/>
 				<item name="OutputModelRecord"/>
 				<item name="DataReleasePage"/>
+				<item name="DataReleaseContent"/>
 				<item name="OutputDataRelease"/>
 				<item name="OutputReleaseContents"/>
 			</group>
