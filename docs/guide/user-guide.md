@@ -394,6 +394,34 @@ When a source publishes a new version, the next download says so in Download Res
 
 A library keeps reading the edition it first read; a Build never switches by itself, and its run log says when a newer edition is in the home. To switch, choose the edition in the dataset's drop-down on the Data Sources page (section 1.5, step 8) and confirm. The library's results were built from the old edition, so rebuild before comparing new results with old.
 
+### 1.7 Updating a library to a new version of lucasCore
+
+A library records the version of each package it uses, and Studio opens it with that version for as long as that version is installed. Installing a newer lucasCore (section 1.1) therefore changes nothing in the libraries you have: each keeps its version, and that version's pages, until you change it. Earlier versions stay installed beside the new one.
+
+Changing a library to a newer version changes its structure, and that cannot be undone. Before it starts, SyncroSim makes a backup by itself: a file ending `-PRE-UP.ssimbak` in the folder `<library>.ssim.backup`, beside the library. It does so while **Backup library before applying updates** is ticked on the library's **System > Backup** page, so check that it is ticked.
+
+1. Let any run finish, and install the new package file as in section 1.1.
+2. Open the library, double-click it in the Explorer, and on the **General** tab choose **Packages**. The list shows lucasCore with the version the library uses.
+3. Select **lucasCore** and click **Change...**. Studio first looks at SyncroSim's online package server. Without a connection it says it cannot connect and shows only the versions installed on this computer, which is all you need: click **OK**.
+4. In the **Change Package** dialog, tick the new version and click **OK**.
+5. Studio warns that the change needs a restart and an irreversible library update. Click **OK**. Studio makes the backup and closes.
+6. Start Studio and open the library again. The **Update Library** dialog lists the version the library will have. Click **Apply**.
+7. On **Packages**, check that lucasCore shows the new version.
+
+![The Update Library dialog: This Library must be updated before it can be used, a list with lucasCore and version 2.6.0, and the Apply and Cancel buttons](images/fig-1.22.png)
+
+*Figure 1.22. The Update Library dialog, shown when the library is next opened. The library's folder is greyed out here.*
+
+The update adds the new version's pages, columns and definitions. The scenarios and results already in the library are kept as they are, and a new page starts with its defaults. The package's CHANGELOG lists what each version changed.
+
+**To go back**, restore the backup into a new folder and open the library there. The earlier lucasCore version must still be installed.
+
+```
+"C:\Program Files\SyncroSim\SyncroSim.Console.exe" --restore --lib="<library>.ssim.backup\<name>-PRE-UP.ssimbak" --folder="<new folder>"
+```
+
+> **Do not open a library with a newer package to try it out.** Copy the library first, with its `.ssim.data` folder, and update the copy.
+
 ## 2. How a model is built and run
 
 A lucasCore model is a chain of scenarios. Two **preparation** scenarios run lucasCore stages and write inputs; **runs** are ST-Sim alone and take every input from their dependencies. A dependency supplies whole data feeds, so the order of a scenario's dependencies matters: where two dependencies hold the same feed, the one listed first wins.
@@ -2403,6 +2431,55 @@ The viewer only reads the files: they stay in the library's data folder, under `
 Studio can also draw its own charts and maps from a run's ST-Sim output: the yearly tables (state classes, transitions, stocks and flows) and the maps the run wrote (section 5.2, Output Options). They are made in the **Charts** and **Maps** tabs of the panel below the Explorer, for the runs added to the results list (select the runs in the Explorer, right-click, **Add to Results**). This is standard SyncroSim and works for a lucasCore run as for any ST-Sim run; the SyncroSim documentation (docs.syncrosim.com) describes it. The Run Figures and Compare Runs figures cover most of what such charts and maps would show.
 
 Each stage also saves summary tables in its result: Appendix A lists them by stage and says where each group is in the tree. One of them, **Validation**, holds every stage's checks with **Pass** or **Fail**: look there first when a result looks wrong.
+
+## 9. Troubleshooting
+
+Most problems are one of a small number of causes. A lucasCore stage that stops says why, and its message usually names the page to change.
+
+### 9.1 Where to look first
+
+1. **The run log** (section 4.3). The reason a run stopped is in its last lines. Open it from the Run Monitor, or from the result's **General** tab.
+2. **Validation**, the result's **LUCAS Core > Validation** page (section 4.4). Every stage adds its checks there, with **Pass** or **Fail** and the numbers behind each.
+3. **Data Sources**, in the project's settings (section 1.5). The mark beside each dataset says whether it was found, and where.
+
+Problems with a Data Download have their own list in section 1.6.6.
+
+### 9.2 Installing packages and opening a library
+
+| What you see | Why | What to do |
+| --- | --- | --- |
+| lucasCore warns about missing datasheets when you add it, and is not added | lucasCore was added before stsim | Start again from a new empty library and add stsim first (section 1.3) |
+| A warning triangle beside a package, and a run log that says a package was built for another or an undetermined version of SyncroSim | SyncroSim's own check of the package's version | Nothing. It does not affect runs |
+| *The Library was opened successfully, but some Packages failed to load*, and lucasCore has a red warning mark on the Packages page | The lucasCore version the library records is not installed on this computer. Studio looks for it online first and may say it cannot connect | Install that version's package file (section 1.1), or change the library to a version that is installed (section 1.7) |
+| A page this guide describes is missing, or looks different | The library still uses an earlier lucasCore | Check the version on **General > Packages**, and update the library (section 1.7) |
+| Studio will not open the library, or a run stops saying the database is locked | Another program has the library open: a second Studio, the SyncroSim console, or a script reading the `.ssim` file | Close the other program and try again. Do not read a library with your own scripts while it is running |
+
+### 9.3 A run that stops
+
+| What you see | Why | What to do |
+| --- | --- | --- |
+| The run stops within seconds, saying there is no Build result or that the scenario must depend on a Build result | The scenario has no dependency, or the wrong one | Add the result it needs to the scenario's **Dependencies** (chapter 2 lists what each scenario depends on) |
+| *Data Sources: ... is not set and is not in Data Sources Home*, or that a dataset was not found or does not cover the study area | The stage cannot find a national dataset for this study area | Run a Data Download scenario for the study area (section 1.6), or set the dataset's path on the Data Sources page (section 1.5) |
+| Stage 1 stops and names tertiary units | The study area's tertiary map has units the project's list lacks | Press **Update** on the Build Options page, then run again (section 3.3.5) |
+| A stage ends with *validation check(s) failed* | A check on what the stage made did not pass | Open **Validation** and read the failed rows. The detail column gives the numbers |
+| A message that begins with a page's name, such as *Climate:* or *Projection Allocation:* | A setting on that page is missing or does not fit the others | Open the page the message names and change what it says |
+| A message that says to run the Projection Setup again | The projection asks for years or draws its Projection Setup did not make | Run the Projection Setup again, then the projection (chapter 6) |
+| An R error that there is no package of some name | An R package is missing from the R that SyncroSim runs | Install it in the R named on the library's **System > Tools > R** page (section 1.4) |
+
+Do not change a library, or install or change a package, while a run is going. Let the run finish first.
+
+### 9.4 The data release
+
+| What you see | Why | What to do |
+| --- | --- | --- |
+| The check that no file passes ScienceBase's 30 GB fails | A table of every iteration, or a zip of maps, is too large | Choose a summary across the iterations, fewer iterations to map, or fewer strata on **What to Include** (section B.4) |
+| The stage will not write to the release folder | The folder already holds files | Choose a new or empty folder |
+| The stage fails with a list of what is still to supply | The release status is Provisional or Approved and something is missing | Fill in the Release Information page, or set the status to Draft while you work (section B.3) |
+| The summary says mp did not run | The path to `mp.exe` is not set | Set it on the Data Sources page (section B.7) |
+
+### 9.5 Reporting a problem
+
+Send the whole run log, the lucasCore version from **General > Packages**, and the failed rows of **Validation**.
 
 ## Appendix A. Summary outputs by stage
 
