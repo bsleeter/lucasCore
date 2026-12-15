@@ -2775,3 +2775,94 @@ To have records checked by mp, set **Metadata parser (mp)** on the project's **D
 6. Upload the folder to ScienceBase by hand, without `review/`. Files over 500 MB need the cloud uploader rather than the form. Contact ScienceBase for a release over about 1 TB.
 
 A data release that cites lucasCore should cite it as released software. Until lucasCore has a USGS software release with a DOI, the records cite its GitHub repository.
+
+## Glossary
+
+The words this guide uses, with the section that says more.
+
+### SyncroSim and ST-Sim
+
+| Term | Meaning |
+| --- | --- |
+| Library | One model's file (`.ssim`) with its folder of maps and other files (`.ssim.data`). It holds the projects, scenarios and results (section 1.2) |
+| Project | The lists every scenario of a library shares: state classes, strata, stocks and flows. A new library has one, named Definitions (section 1.3) |
+| Scenario | One set of inputs with the stages that run on them. Scenarios are edited; results are not |
+| Result (result scenario) | The copy SyncroSim makes of a scenario when it runs, named with the time of the run and kept under the scenario's Results folder. It holds the inputs as run and everything the run wrote |
+| Result ID | The number in square brackets before a result's name. Dependencies and several pages ask for it |
+| Dependency | A result, or sometimes a scenario, that another scenario takes its data from. Where two dependencies hold the same page, the one listed first wins (chapter 2) |
+| Pipeline | The stages a scenario runs, in order (General > Pipeline) |
+| Package | An add-on to SyncroSim. This guide uses two: stsim (ST-Sim) and lucasCore (section 1.3) |
+| ST-Sim | The state-and-transition simulation model that runs the land cover, transitions and carbon of every run |
+| State class | What a cell is: a land cover class or a forest type group. lucasCore writes 89 of them, from NLCD land cover and FIA forest type groups |
+| Transition | A change of a cell from one state class to another, or an event within a class: land-use change, harvest, fire, mortality |
+| Stocks and flows | The carbon pools of a cell and the movements of carbon among them and to the atmosphere. lucasCore has 14 pools |
+| Strata | The three sets of units ST-Sim reports by. Primary: the FIA ecodivisions. Secondary and tertiary: the sources chosen on Build Options, such as counties and federal lands (section 3.3) |
+| Iteration | One repetition of a run. Iterations differ in the amounts of change drawn for them and in where the change falls (section 6.2) |
+| Timestep | One year |
+| Multiprocessing | Running several jobs at once. Set for the library (sections 1.4 and 5.3) |
+| Run log | The text record of a run: what each stage read, chose and checked, and why a run stopped (section 4.3) |
+
+### lucasCore
+
+| Term | Meaning |
+| --- | --- |
+| Stage | One numbered step of lucasCore, 0 to 18. A scenario's pipeline lists the stages it runs (Appendix A) |
+| Preparation scenario | A scenario that runs lucasCore stages and writes the inputs a model needs: the Build, the Projection Setup |
+| Run | A scenario that is ST-Sim alone and takes every input from its dependencies: the historical run, each projection |
+| Data Sources Home | The folder the Data Download fills and every stage reads the national datasets from (sections 1.5 and 1.6) |
+| Data Download | The scenario (stage 15) that fetches the datasets for a study area into Data Sources Home, once per region |
+| Region | A named folder of Data Sources Home holding the datasets clipped to one study area |
+| Edition | One release of a source dataset. A library keeps reading the edition it first read until you change it (section 1.6.8) |
+| Study area | The units the model covers, named on the Study Area page, or a boundary file of your own (section 3.2) |
+| Build | The scenario (stages 0 to 8) that turns national data into what an ST-Sim run needs for one study area (chapter 3) |
+| Build ensemble | A Build with other Builds beside it, each with one or more settings changed, to show how much the start of the model depends on those choices (section 3.11) |
+| Growth curve | Merchantable volume and live-tree carbon by stand age, fitted to FIA for each ecodivision and forest type (section 3.5) |
+| Spin-up stocks | The carbon each pool starts with, by class and age, which stage 4 makes before the model's first year |
+| Climate multiplier | A yearly factor that raises or lowers growth and decay for the climate of that year. Stage 7 makes them for the historical years from PRISM, stage 11 for the projection years from LOCA2 (section 3.4) |
+| Historical run | The ST-Sim run from the Build's start year to its end year, with the transitions the record shows (chapter 5) |
+| Projection Setup | The scenario (stages 9 and 10) that prepares what projections need: how much of each transition, where it can go, and the starting maps (chapter 6) |
+| Hand-over | The historical run's final state class, age and stock maps, which the Projection Setup makes the projection's start |
+| Draw | One random pick. The Projection Setup draws whole historical years to set the amounts of change in each projection year and iteration. The Build can also draw FIA plots and climate responses |
+| Suitability surface | A map of how likely each cell is to take a kind of change, fitted on the annual NLCD record. It guides where projected land-use change and harvest fall (section 6.4) |
+| Climate future | One LOCA2 scenario, climate model and replicate. Each is a Projection Climate scenario (stage 11) of its own (section 7.1) |
+| Projection | An ST-Sim run from the historical end year forward, on a Projection Climate result, a Projection Setup result and a Build result (chapter 7) |
+| Tile | One piece of the study area that runs as a job of its own under spatial multiprocessing. The pieces are joined when the run ends (section 5.3) |
+| Validation | The page where every stage lists its checks, each Pass or Fail (section 4.4) |
+| Data Sources Used | The page where every stage lists the files it read |
+| Model record | The FGDC metadata record of a Build, written by stages 16 and 17 (Appendix B) |
+| Data release | The folder stage 17 writes for a USGS release: tables, maps, metadata records, a review packet and a backup of the library (Appendix B) |
+
+### Abbreviations and data sources
+
+| Name | What it is |
+| --- | --- |
+| C-CAP | NOAA Coastal Change Analysis Program land cover |
+| CBM-CFS3 | Carbon Budget Model of the Canadian Forest Sector, the source of the turnover and decay rates |
+| CDL | USDA Cropland Data Layer |
+| CONUS | The conterminous United States |
+| DOM | Dead organic matter: the dead wood, litter and soil pools |
+| Ecodivision | An FIA ecological division. The ecodivisions are the primary strata |
+| FGDC | Federal Geographic Data Committee, whose metadata standard (CSDGM) the records follow |
+| FIA | USFS Forest Inventory and Analysis, the national forest plot network |
+| FPA-FOD | Fire Program Analysis Fire-Occurrence Database |
+| GAP status | The protection level of a parcel in PAD-US |
+| gNATSGO | Gridded National Soil Survey Geographic Database, the source of soil carbon |
+| HUC | Hydrologic unit code: a watershed |
+| LANDFIRE | The interagency vegetation, fuel and disturbance maps |
+| LCMS | USFS Landscape Change Monitoring System, the source of clearcut and partial harvest |
+| LOCA2 | Localized Constructed Analogs, version 2: the downscaled climate projections |
+| mp | The USGS metadata parser, which checks FGDC records |
+| MTBS | Monitoring Trends in Burn Severity, the source of historical fire |
+| NCCPI | National Commodity Crop Productivity Index |
+| NLCD | National Land Cover Database. The annual NLCD is the land cover record the model is built on |
+| NPP | Net primary productivity |
+| PAD-US | Protected Areas Database of the United States |
+| PRISM | The gridded historical climate of the United States from Oregon State University |
+| Pyrome | A region with a similar fire regime. P26 is the Northern Sierra Nevada |
+| Q10 | How much faster a dead pool decays when it is 10 degrees C warmer |
+| RAP | Rangeland Analysis Platform |
+| RCMAP | Rangeland Condition Monitoring Assessment and Projection |
+| ScienceBase | The USGS repository where data releases are published |
+| SSP | Shared Socioeconomic Pathway: a climate scenario, such as SSP2-4.5 |
+| TreeMap | The USFS map that gives each forest pixel an FIA plot, and with it a forest type and stand age |
+| WUI | Wildland-urban interface |
