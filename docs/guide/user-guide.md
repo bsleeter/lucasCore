@@ -223,7 +223,7 @@ The sources, and what each is used for:
 | LANDFIRE EVT 2016, RCMAP vegetation state 1985, C-CAP, USFS forest type groups | Forest type and non-forest cover detail (stage 5) |
 | NASA CMS Forest Age 1990 | Initial stand age when the Stand Age Source is NASA CMS (stage 5); TreeMap is the default |
 | USFS LCMS annual change | Clearcut and partial harvest (stages 6 and 10) |
-| MTBS burn severity, interagency fire perimeters | Historical fire and fire sizes (stages 6 and 9) |
+| MTBS burn severity, interagency fire perimeters | Historical fire and fire sizes (stages 6 and 9). MTBS classes 2, 3 and 4 are low, medium and high severity; class 1 (unburned to low) is left unburned |
 | LANDFIRE disturbance, mean fire return interval | Spin-up return intervals and disturbance detail (stages 4-6) |
 | FSim burn probability, FPA-FOD | Projected fire placement and ignitions, fire method 2 (stage 9) |
 | PRISM, LOCA2 | Historical and projected climate multipliers (stages 7 and 11) |

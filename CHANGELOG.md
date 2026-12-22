@@ -105,11 +105,27 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
 - With the three fire changes above, the Sierra Nevada example's 22 largest fires of 2015 to 2023 emit 15.0 Tg C against the state's
   15.7 (they emitted 37.2), and fire and clearing emission for 1986 to 2023 falls from 87.9 to 43.9 Tg C; carbon in standing dead
   wood in 2023 rises from 52 to 67 Tg C (`dev/fia/35-sierra-fire-test.R`, `36-sierra-fire-compare.R`).
+- **MTBS class 1 (unburned to low) is no longer burned.** The Build burned MTBS classes 1 and 2 as low-severity fire, which kills 20%
+  of the trees. Two years after a fire the tree canopy of class 1 has changed as that of forest outside the fires has (8% of it lost
+  against 6%), while class 2 has lost 28%, moderate 52% and high 67% (Sierra Nevada, fire years 2013, 2018, 2020 and 2021,
+  `dev/fia/37-mtbs-class1-canopy.R`). Low severity is now class 2 alone (`defaults/transitions/sources.csv`). In the Sierra Nevada
+  class 1 was 16% of the mapped burned area and 32% of the low-severity area. **Burned area, severity shares and everything a
+  projection takes from the historical fire record change**: run a Build again from the historical transitions stage on. A surface
+  fire under the canopy of class 1 is not counted. Fire method 3 still reads classes 1 and 2 of a lucasFireC2F run as low severity.
 - **Salvage logging kills all of the roots, not half.** Its rows sent half of the coarse roots to fine woody debris and half of the
   fine roots to dead fine roots, and left the other halves alive, while it takes every stem, branch and leaf. The two missing rows
   of the CBM-CFS3 matrix its shares follow (salvage after insects) are added: coarse roots to dead coarse roots 0.5 and fine roots
   to litter 0.5, as in a clearcut (`defaults/stockflow/event-pathways.csv`). Salvage acts on disturbed classes, where live roots
   are small, so totals change little.
+- **Sources corrected and recorded.** Three DOIs in the sage recovery source text (`defaults/stockflow/shrub-age.csv`: Nelson and
+  others 2014 and Bates and others 2020 are in International Journal of Wildland Fire; Baker 2006 ends FAROSE). In
+  `defaults/metadata/citations.csv` the Cropland Data Layer row gives the years the package reads (2014-2025) and the surface water row
+  the first author's initials (Sarbanes, A.A.). A stale comment on the sage woody share in `tools/make_grass_shrub.R` now gives the
+  curve the code uses. Recorded where they came from: the clearcut emission of 29% of litter and duff (`defaults/spinup/README.md`),
+  the CO2 equivalents of methane and carbon monoxide (`src/wetland-params.R`) and the CBM-CFS3 tables (`defaults/cbm/README.md`).
+- **The strata figure says when a unit is too small to draw.** The figure samples the model grid, so a unit of a few cells could be
+  counted in the panel's subtitle and absent from its legend (Los Angeles County, 10 cells, in the Sierra Nevada example). The subtitle
+  now reads, for example, "23 units; 1 too small to draw at this scale" (`src/figures.R`).
 - Stage 16 (Model Record) and `tools/model-record.R` now write the record a release holds as `model/model.xml`: with the Build's carbon capacity
   tables and maps described, which only stage 17 added before (`src/release.R` `rl_model_capacity`, `src/metadata-record.R`). The two differ only in
   the metadata identifier, which a release keeps on its parent record.

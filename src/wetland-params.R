@@ -23,6 +23,10 @@ suppressPackageStartupMessages(library(data.table))
 
 # the Q10s are lucasWet's (user 2026-11-24; the Barataria model): methane 2.57 (Delwiche et al. 2021; 3.83 until then) and 1.5 for what an
 # emergent wetland's litter and soil lose otherwise (SoilQ10: the group Q10 Wetland Flows; 2.0 on the soil's CO2 alone until then)
+# MethaneCO2e, and the other weights of the "(CO2e)" flow groups (defaults/stockflow/stsim_FlowTypeGroupMembership.csv), are Mg CO2e per
+# Mg of carbon emitted: CO2 3.67 (44/12); methane 33.5 = 16/12 x a 100-year warming potential of 25 (IPCC AR4; 25 gives 33.3, AR6's 27
+# for methane that is not fossil gives 36); carbon monoxide 4.66 = 28/12 x a warming potential of 2 (AR4 gives 1.9 for its indirect
+# effect; not re-read). The three came with the LUCAS flow groups (stage 3a, 2026-10-20); where LUCAS took them from is not recorded.
 WETLAND_OPTION_DEFAULTS <- list(MethaneQ10 = 2.57, SoilQ10 = 1.5, ForestedSoilQ10 = 2, MethaneCapShare = 0.3, MethaneCO2e = 33.5, UncertaintyDraws = 0L)
 FORESTED_WETLAND_SOIL_Q10 <- "Q10 Wetland Soil"   # the forested wetland classes' soil CO2: ForestedSoilQ10, 2.0 when blank (the value of defaults/climate/flow-multipliers.csv)
 # the fixed Q10s by climate flow group that stages 7 and 11 hand to climate_flows (src/climate.R), one setting each: methane; the

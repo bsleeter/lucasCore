@@ -14,7 +14,7 @@ Ag Expansion: Pasture [Type],NlcdGain,81,
 Ag Contraction: Cropland,NlcdLoss,82,modal NLCD cell stops being 82
 Ag Contraction: Pasture,NlcdLoss,81,
 Ag Contraction,NaturalVeg,,each type's destination class is gated to the nearest natural class of the start year
-Fire: Low Severity [Type],Mtbs,1|2,MTBS 1 = unburned to low (kept as low; the CONUS 1km build did the same)
+Fire: Low Severity [Type],Mtbs,2,"MTBS 1 = unburned to low is left unburned since 2.7.0: its tree canopy changes as unburned forest's does (dev/fia/37-mtbs-class1-canopy.R); it was low severity until then, as in the CONUS 1km build"
 Fire: Medium Severity [Type],Mtbs,3,
 Fire: High Severity [Type],Mtbs,4,
 Forest Harvest: Forest Clearcut [Type],Lcms,9>standrep,"LCMS Tree Removal on last year's forest that NLCD shows as shrub or grass that year or within two (user decision 2026-10-23; was the NLCD rule 41|42|43>52|71)"

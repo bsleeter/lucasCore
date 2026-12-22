@@ -20,3 +20,9 @@ by tree (dev/fia/26-fire-budget.R, 27-fire-flow-fit.R) fire leaves 92% of stem c
 table's rows now hold for every type. A share entered in Carbon Assumptions: Fire Snag Share still writes state-class rows
 (src/dom.R fire_snag_rows): what is neither standing nor burned goes to down wood.
 With the measured decay calibration the spin-up's last disturbance is high-severity fire (no fitted clearcut share).
+
+Clearcut rows of the event table (`defaults/stockflow/event-pathways.csv`, and the FIA measured dead wood preset of Disturbance Flows):
+the 29% of litter and of the aboveground slow pool (duff) emitted, and the 13% of branches and foliage left as slash, were fitted on
+2026-10-27 to FIA plots measured before and after a stand-replacing cut (California, Mediterranean Mountains, 11 pairs;
+dev/fia/08-event-shares.R, 09-fit-events.R): the forest floor after the cut was 71% of the forest floor before, and slash was 4% of
+the live aboveground wood. The 29% is assigned to site preparation (piling and burning); FIA does not record what became of it.

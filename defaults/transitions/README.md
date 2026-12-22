@@ -12,8 +12,10 @@
   - `NaturalVeg`: a named group; each of its types may reach only the nearest natural state class of the start year (state class map
     with developed, agriculture, water, ice and barren removed and filled from neighbours). One multiplier per type, in the start year.
   - `Mtbs`: MTBS burn severity values (1 unburned to low, 2 low, 3 moderate, 4 high; 5 increased greenness and 6 non-mapping are
-    ignored). Class 1 counts as low severity, as in the CONUS 1km build; it is mostly unburned ground inside fire perimeters, so
-    dropping it from the low row would cut the low-severity area substantially.
+    ignored). Class 1 is left unburned (since 2.7.0; it was low severity, as in the CONUS 1km build): two years after a fire its tree
+    canopy has changed as that of forest outside the fires has (8% lost against 6%; class 2 loses 28%; Sierra Nevada, four fire years,
+    dev/fia/37-mtbs-class1-canopy.R). In the Sierra Nevada it was 16% of the mapped area and 32% of the low-severity area. A surface
+    fire under the canopy of class 1 is not counted.
   - `NlcdClearcut`: `from>to` classes of the modal annual NLCD (model grid) between year-1 and year, where less than half the cell
     burned (MTBS fraction) in either year. Mapped on the same NLCD as the state class map, so every clearcut cell was forest in some
     year and is a forest class; only the pathway minimum age can stop it (and stage 6 raises the age of cut cells to that minimum in

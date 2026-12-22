@@ -266,7 +266,7 @@ chap_age <- function(e, scale, m, deep) {
 # same class and window, 1988-2022 fires). So by years since a high-severity fire a, for each class in shrub-age.csv:
 #   Net Growth(a)  = the class's mature Net Growth x G(a): Growth0 in the fire year, Growth1 the year after, 1 from then on (RAP: total
 #                    NPP 0.8-0.9 of the unburned neighbours in the first two years, about 1 or more after)
-#   woody shares   wood and coarse roots (the shrubs' own pools) = the mature shares x W(a), W(a) = 1 - exp(-WoodyK x max(0, a + 1 - WoodyLag))
+#   woody shares   wood and coarse roots (the shrubs' own pools) = the mature shares x W(a), W(a) = (1 - exp(-WoodyK x (a + 1)))^WoodyP, with no lag
 #   other shares   foliage and fine roots take the rest, in the mature foliage : fine root ratio (the herbaceous layer filling in)
 # from AgeMax on the mature values. Turnover and decay stay the class's. Starting pools by age: the mature steady state after the
 # class's high-severity fire (defaults/stockflow/nonforest-fire.csv, which tools/make_nonforest_fire.R writes as the fire rows), grown on

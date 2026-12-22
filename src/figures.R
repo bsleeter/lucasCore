@@ -216,7 +216,8 @@ build_figures <- function(I, outdir) {
     P <- list()
     for (j in seq_along(I$strata)) { r <- I$strata[[j]]; if (is.null(r) || nrow(unique(r)) < 2) next
       p <- cats(r, I$strata_names[[j]], n = 40, label = function(x) sub("^[^:]*: ", "", x)); p$title <- tl[j]
-      p$sub <- sprintf("%d units%s", nrow(unique(r)), if ("Other" %in% p$lab) "; the 40 largest named" else ""); P[[length(P) + 1]] <- p }
+      nu <- nrow(unique(r)); hid <- nu - length(p$lab)   # the frame samples the grid (about 1,600 points along its long side), so a unit of a few cells may fall between the points
+      p$sub <- sprintf("%d units%s", nu, if ("Other" %in% p$lab) "; the 40 largest named" else if (hid > 0) sprintf("; %d too small to draw at this scale", hid) else ""); P[[length(P) + 1]] <- p }
     if (length(P)) map_figure("strata", "Study area and strata", P,
       sprintf("The strata levels of the model grid; a level with a single unit is not mapped. Each unit has its own colour; past 40 units a level's smallest are grouped as Other.%s", relief)) }
 
