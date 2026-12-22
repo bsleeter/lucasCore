@@ -1,9 +1,5 @@
 Name,Description,Units,IsAuto
 AG Very Fast ->,,,
-Annual Net CO2 Emissions (CO2e),Equivalent to NetCO2emissions_removals_CO2e in the CBMCFS3,,
-Annual Net CO2 Removals (CO2e),Inverse of NetCO2emissions_removals_CO2e in the CBMCFS3,,
-Annual Net Emissions (CO2e),Includes all gasses,,
-Annual Net Removals (CO2e),Includes all gasses,,
 BG Slow ->,,,
 BG Very Fast ->,,,
 Biomass Turnover: Total,,,

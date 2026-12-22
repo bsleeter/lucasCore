@@ -1,0 +1,31 @@
+# =============================================================================
+# unit-stock-groups.R - the stock reporting groups add up (each carbon pool counted once in every total it belongs to), and no flow group is empty
+# =============================================================================
+# Plain R, no SyncroSim. Run: Rscript tests/unit-stock-groups.R (from the package root)
+suppressPackageStartupMessages(library(data.table))
+fails <- 0L; n <- 0L
+check <- function(what, ok) { n <<- n + 1L; if (!isTRUE(ok)) fails <<- fails + 1L; cat(if (isTRUE(ok)) "PASS " else "FAIL ", what, "\n", sep = "") }
+m <- fread("defaults/stockflow/stsim_StockTypeGroupMembership.csv", colClasses = "character", na.strings = NULL)
+g <- fread("defaults/stsim/stsim_StockGroup.csv", sep = ",", na.strings = ""); st <- fread("defaults/stsim/stsim_StockType.csv", sep = ",", na.strings = "")
+of <- function(grp) sort(m[StockGroupId == grp, StockTypeId]); same <- function(a, b) identical(sort(a), sort(b)); apart <- function(a, b) !length(intersect(a, b))
+check("no pool is in a group twice", !anyDuplicated(m[, .(StockTypeId, StockGroupId)]))
+check("every group named is in the group list", all(m$StockGroupId %in% g$Name))
+check("every pool named is in the pool list", all(m$StockTypeId %in% st$Name))
+check("every group but Atmosphere has members", all(setdiff(g$Name, "Atmosphere") %in% m$StockGroupId))
+check("the four aboveground pools are above ground", all(paste("DOM: Aboveground", c("Very Fast", "Fast", "Medium", "Slow")) %in% of("DOM: Aboveground")))
+check("no aboveground pool or snag is below ground", !any(grepl("Aboveground|Snag", of("DOM: Belowground"))))
+check("above and below ground share no pool", apart(of("DOM: Aboveground"), of("DOM: Belowground")))
+check("above and below ground make up all dead organic matter", same(c(of("DOM: Aboveground"), of("DOM: Belowground")), of("DOM: Total")))
+check("soil and the rest share no pool", apart(of("DOM: Soil"), of("DOM: No Soil")))
+check("soil and the rest make up all dead organic matter", same(c(of("DOM: Soil"), of("DOM: No Soil")), of("DOM: Total")))
+check("deep soil and peat are dead organic matter in the soil", all(c("Deep Soil", "DOM: Peat") %in% of("DOM: Total")) && all(c("Deep Soil", "DOM: Peat") %in% of("DOM: Belowground")))
+check("standing and down dead wood make up dead wood", same(c(of("DOM: Standing Deadwood"), of("DOM: Down Deadwood")), of("DOM: Deadwood")))
+check("litter and dead wood make up what is not soil", same(c(of("DOM: Litter"), of("DOM: Deadwood")), of("DOM: No Soil")))
+check("biomass above and below ground make up biomass", apart(of("Biomass: Aboveground"), of("Biomass: Belowground")) && same(c(of("Biomass: Aboveground"), of("Biomass: Belowground")), of("Biomass: Total")))
+check("biomass and dead organic matter make up the ecosystem", apart(of("Biomass: Total"), of("DOM: Total")) && same(c(of("Biomass: Total"), of("DOM: Total")), of("Total Ecosystem")))
+check("no membership carries a weight", all(m$Value == ""))
+# flow groups: none is listed without members (four Annual Net groups, empty since the first package commit, were removed 2026-12-22)
+fg <- fread("defaults/stsim/stsim_FlowGroup.csv", sep = ",", na.strings = ""); fm <- fread("defaults/stockflow/stsim_FlowTypeGroupMembership.csv", colClasses = "character", na.strings = NULL)
+check("every flow group has members", all(fg$Name %in% fm$FlowGroupId))
+check("every flow group with members is in the list", all(fm$FlowGroupId %in% fg$Name))
+cat(sprintf("%d checks, %d failed\n", n, fails)); if (fails) quit(status = 1)

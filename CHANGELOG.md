@@ -4,6 +4,11 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
 
 ## Unreleased
 
+### Fixed
+
+- The dead organic matter reporting groups hold the pools their names say. "DOM: Belowground" held the four aboveground pools (leaf litter, branch litter, down stems, humus) and "DOM: Aboveground" only the snags; the four are now in "DOM: Aboveground". Deep soil and peat, counted in "DOM: Soil" and "Total Ecosystem", were missing from "DOM: Total" and "DOM: Belowground" and are now in both, so above and below ground add up to "DOM: Total", and biomass and "DOM: Total" add up to "Total Ecosystem". No pool or flow changes: only the group totals of a run, from a library's next Build. "DOM: Total" rises where there is deep soil or peat carbon.
+- Four flow groups that never had members are no longer listed: "Annual Net Emissions (CO2e)", "Annual Net Removals (CO2e)", "Annual Net CO2 Emissions (CO2e)" and "Annual Net CO2 Removals (CO2e)". Nothing read them. "Net Biome Productivity (CO2e)" reports the net of all gases. A library made before this keeps the empty names.
+
 ## 2.7.0 - 2026-12-22
 
 ### Added

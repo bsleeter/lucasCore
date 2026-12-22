@@ -80,9 +80,9 @@ of <- rd(D("stockflow", "stsim_OutputFilterFlows.csv")); keys <- c(paste(new_ft,
 of <- rbind(of[!FlowGroupId %in% c(keys, "Organic Soil")], data.table(FlowGroupId = keys, Summary = "Yes", Spatial = "No", AvgSpatial = "No"))
 wr(of, D("stockflow", "stsim_OutputFilterFlows.csv"))
 mt <- rd(D("stsim", "stsim_FlowMultiplierType.csv")); wr(mt[Name != "Organic Soil Share"], D("stsim", "stsim_FlowMultiplierType.csv"))
-# the Peat stock: soil, as Deep Soil (DOM: Soil, Total Ecosystem), beside it on the diagram; a starting map from stage 8
+# the Peat stock: soil, as Deep Soil (DOM: Soil, DOM: Belowground, DOM: Total, Total Ecosystem), beside it on the diagram; a starting map from stage 8
 sm <- rd(D("stockflow", "stsim_StockTypeGroupMembership.csv")); sm <- sm[StockTypeId != PEAT_STOCK]
-sm <- rbind(sm, data.table(StockTypeId = PEAT_STOCK, StockGroupId = c("DOM: Soil", "Total Ecosystem")), fill = TRUE); wr(sm, D("stockflow", "stsim_StockTypeGroupMembership.csv"))
+sm <- rbind(sm, data.table(StockTypeId = PEAT_STOCK, StockGroupId = c("DOM: Belowground", "DOM: Soil", "DOM: Total", "Total Ecosystem")), fill = TRUE); wr(sm, D("stockflow", "stsim_StockTypeGroupMembership.csv"))
 dg <- rd(D("stockflow", "stsim_FlowPathwayDiagram.csv")); dg <- dg[StockTypeId != PEAT_STOCK]
 stopifnot(!"F6" %in% dg$Location); wr(rbind(dg, data.table(StockTypeId = PEAT_STOCK, Location = "F6")), D("stockflow", "stsim_FlowPathwayDiagram.csv"))
 st <- rd(D("initialstocks", "stock-types.csv")); if (!PEAT_STOCK %in% st$StockTypeId) st <- rbind(st, data.table(StockTypeId = PEAT_STOCK), fill = TRUE)

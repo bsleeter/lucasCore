@@ -42,12 +42,12 @@ expect("a prefixed unit takes its prefix's pattern, not the primary-stratum one"
 expect("the pattern fills in the name", grepl("Ponderosa Pine Group", md_define(defs, "StateClass", "Forest: Ponderosa Pine Group")$Definition, fixed = TRUE))
 
 # ---- precedence ---------------------------------------------------------------------------------------------------------
-n <- c("Fire", "Forest: Redwood Group", "Annual Net Emissions (CO2e)", "Water: All")
+n <- c("Fire", "Forest: Redwood Group", "Lateral Flux (CO2e)", "Water: All")
 r <- md_define(defs, "TransitionGroup", "Fire", own = c(Fire = "My fire definition"))
 expect("a library's own description wins", r$From == "library" && r$Definition == "My fire definition")
 r <- md_define(defs, "TransitionGroup", "Fire", own = c(Fire = "  "))
 expect("a blank library description does not", r$From == "exact")
-r <- md_define(defs, "FlowGroup", "Annual Net Emissions (CO2e)", fallback = c(`Annual Net Emissions (CO2e)` = "Includes all gasses"))
+r <- md_define(defs, "FlowGroup", "Lateral Flux (CO2e)", fallback = c(`Lateral Flux (CO2e)` = "Includes all gasses"))
 expect("the stsim default description beats a pattern", r$From == "stsim")
 r <- md_define(defs, "StockType", "Atmosphere", fallback = c(Atmosphere = "Used for baseline flows"))
 expect("an exact row beats the stsim default description", r$From == "exact")
