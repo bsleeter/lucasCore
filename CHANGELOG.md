@@ -75,6 +75,36 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
   pages and are to be retaken.
 
 ### Fixed
+- **High-severity fire no longer burns the stems it kills.** In stands of 11 years and over the fire sent 35% of stem carbon and 70% of
+  branch carbon to the atmosphere, and 50% to 67% of stems in the four Sierra Nevada forest types, where the burned share was whatever
+  a fitted snag share left over. In the Sierra Nevada example the 22 largest fires of 2015 to 2023 emitted 2.4 times the state's estimate.
+  Followed tree by tree in FIA plots burned between two visits (1,655 conditions in the 11 western states, `dev/fia/26-fire-budget.R`,
+  `27-fire-flow-fit.R`), 97% of the live carbon is killed, 92% of the killed carbon is still standing at the fire and the standing dead
+  hold 98% of their carbon in the fire year, as field studies of combustion found (1% to 3% of live wood). The default rows are now:
+  stems 92% to snags, 6% to down logs, 2% burned; branches and bark 84% to snags, 10% to fine woody debris, 6% burned
+  (`defaults/stockflow/event-pathways.csv` and the FIA measured dead wood preset of Disturbance Flows). The four per-type fire snag
+  shares are withdrawn (Fire Snag Share ships empty); a share entered there now sends what is neither left standing nor burned to down
+  wood, not to the atmosphere. Stands younger than 11 years, the live-pool rows of medium- and low-severity fire and the CBM defaults
+  preset are unchanged.
+  **Every Build's carbon flows, decay calibration and starting stocks change**: run a Build again from the carbon flows stage on. A
+  library whose Carbon Assumptions were filled before this keeps its old rows until Disturbance Flows and Fire Snag Share are filled
+  again from the Carbon Method page.
+- **A fire no longer burns the dead wood and litter it has just made.** The rows that burn the dead pools in high-, medium- and
+  low-severity fire carried the same flow type as the rows that kill the trees (`LULC: Emission Live`, order 11), and in a run they
+  acted on each pool after the killed carbon had been added: a high-severity fire burned 68% of the branch snags and 12% of the stem
+  snags it had made that year, and its fallen foliage with the litter. These rows now carry `LULC: Emission DOM` (order 10), which is
+  applied first, so a fire burns each dead pool as it stood before the fire (483 rows of `defaults/stockflow/event-pathways.csv`;
+  `src/dom.R` `sheet_to_events` writes the same for Disturbance Flows rows). The shares are unchanged. In run outputs fire's dead-pool
+  emission moves from the LULC: Emission Live group to LULC: Emission DOM. The clearcut rows are left as they were.
+- **Dead-pool burn shares in forest fire corrected against their source.** The shares are the combustion factors of Campbell and
+  others (2007). Duff in medium- and low-severity fire held that paper's mineral soil values (8% and 4%) and now burns 50% (the
+  paper's duff values are 51% and 54%; high severity stays at the 80% fitted to FIA). Fine woody debris used two different rows of
+  the paper and burned more at low than at medium severity; it is now 79%, 73% and 67% at high, medium and low severity (was 79%,
+  58%, 61%). Down logs were an assumption in the paper (24%, 8%, 4%) and are raised to 50%, 40% and 30%, the low end of what was
+  measured in Sierra Nevada fires (56% to 84%). Litter and snags keep their shares. The CBM defaults preset keeps the LUCAS values.
+- With the three fire changes above, the Sierra Nevada example's 22 largest fires of 2015 to 2023 emit 15.0 Tg C against the state's
+  15.7 (they emitted 37.2), and fire and clearing emission for 1986 to 2023 falls from 87.9 to 43.9 Tg C; carbon in standing dead
+  wood in 2023 rises from 52 to 67 Tg C (`dev/fia/35-sierra-fire-test.R`, `36-sierra-fire-compare.R`).
 - Stage 16 (Model Record) and `tools/model-record.R` now write the record a release holds as `model/model.xml`: with the Build's carbon capacity
   tables and maps described, which only stage 17 added before (`src/release.R` `rl_model_capacity`, `src/metadata-record.R`). The two differ only in
   the metadata identifier, which a release keeps on its parent record.

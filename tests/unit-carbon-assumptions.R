@@ -35,8 +35,16 @@ expect("balance check finds no pool over 1 in the defaults", eb$v <= 1 + 1e-4, s
 # 3. fire snag shares
 old <- new.env(); tf <- tempfile(fileext = ".R"); writeLines(system2("git", c("-C", pkg, "show", "1ed1bed:src/dom.R"), stdout = TRUE), tf); sys.source(tf, envir = old)
 fss <- data.table(StateClass = c("Forest: A", "Forest: B"), Share = c(0.28, 0.42))
-o <- k(rbind(ev, old$fire_snag_rows(ev, fss), fill = TRUE)[!is.na(FromStateClassId)]); n <- k(fire_snag_rows(ev, fss)[!is.na(FromStateClassId)])
-expect("fire snag share rows equal the earlier implementation's", identical(o$k, n$k) && max(abs(o$v - n$v)) < 1e-9, sprintf("%d rows", nrow(n)))
+tg <- tempfile(fileext = ".csv"); writeLines(system2("git", c("-C", pkg, "show", "1ed1bed:defaults/stockflow/event-pathways.csv"), stdout = TRUE), tg); ev0 <- fread(tg, colClasses = "character", na.strings = "")   # the table before fire sent wood to down wood
+o <- k(rbind(ev0, old$fire_snag_rows(ev0, fss), fill = TRUE)[!is.na(FromStateClassId)]); n <- k(fire_snag_rows(ev0, fss)[!is.na(FromStateClassId)])
+expect("fire snag share on rows without a down wood flow: the earlier implementation's rows", identical(o$k, n$k) && max(abs(o$v - n$v)) < 1e-9, sprintf("%d rows", nrow(n)))
+# with a down wood flow (the default rows since 2.7.0): the share is left standing, the burned share stays, the rest goes to down wood
+fs <- fire_snag_rows(ev, data.table(StateClass = "Forest: A", Share = 0.5))[FromStateClassId == "Forest: A" & FromAgeMin == "11"]; g <- function(fr, to) sum(as.numeric(fs[FromStockTypeId == fr & grepl(to, ToStockTypeId), Multiplier]))
+got <- c(g("Biomass: Merchantable", "Snag Stem"), g("Biomass: Merchantable", "Aboveground Medium"), g("Biomass: Merchantable", "^Atmosphere"), g("Biomass: Other Wood", "Snag Branch"), g("Biomass: Other Wood", "Aboveground Fast"), g("Biomass: Other Wood", "^Atmosphere"))
+want <- c(0.5 * 0.92 / 0.896, 1 - 0.5 * 0.92 / 0.896 - 0.02, 0.02, 0.5 * 0.84 / 0.896, 1 - 0.5 * 0.84 / 0.896 - 0.06, 0.06)
+expect("fire snag share with a down wood flow: remainder to down wood, burned share unchanged", max(abs(got - want)) < 1e-5, paste(round(got, 4), collapse = " / "))
+d11 <- ev[TransitionGroupId == FIRE_HS & is.na(FromStateClassId) & FromAgeMin == "11" & FromStockTypeId %in% c("Biomass: Merchantable", "Biomass: Other Wood"), .(burned = sum(as.numeric(Multiplier[grepl("^Atmosphere", ToStockTypeId)])), total = sum(as.numeric(Multiplier))), by = FromStockTypeId]
+expect("high-severity fire burns no more than 2% of stems and 6% of branches in stands of 11 years and over, and moves the whole pool", all(d11$burned <= c(0.02, 0.06) + 1e-9) && all(abs(d11$total - 1) < 1e-9), paste(sprintf("%s %.3f", d11$FromStockTypeId, d11$burned), collapse = "; "))
 
 # 4. preset files
 pre <- function(m, s) fread(file.path(pkg, "defaults", "carbon-assumptions", m, paste0(s, ".csv")), colClasses = "character", na.strings = "")

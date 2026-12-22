@@ -15,7 +15,7 @@ StratumId,StateClassId,Disturbance,AgeMin,FromStockTypeId,ToStockTypeId,Share
 ,,Clearcut,,Biomass: Other Wood,DOM: Aboveground Fast,0.04
 ,,Clearcut,,Biomass: Other Wood,Atmosphere,0.96
 ,,High-severity fire,,DOM: Aboveground Fast,Atmosphere,0.79
-,,High-severity fire,,DOM: Aboveground Medium,Atmosphere,0.24
+,,High-severity fire,,DOM: Aboveground Medium,Atmosphere,0.5
 ,,High-severity fire,,DOM: Aboveground Slow,Atmosphere,0.8
 ,,High-severity fire,,DOM: Aboveground Very Fast,Atmosphere,1
 ,,High-severity fire,,DOM: Belowground Very Fast,Atmosphere,0.08
@@ -31,13 +31,22 @@ StratumId,StateClassId,Disturbance,AgeMin,FromStockTypeId,ToStockTypeId,Share
 ,,High-severity fire,0,Biomass: Other Wood,DOM: Snag Branch,0.34
 ,,High-severity fire,11,Biomass: Foliage,Atmosphere,0.69
 ,,High-severity fire,11,Biomass: Foliage,DOM: Aboveground Very Fast,0.29
-,,High-severity fire,11,Biomass: Merchantable,Atmosphere,0.35
-,,High-severity fire,11,Biomass: Merchantable,DOM: Snag Stem,0.65
-,,High-severity fire,11,Biomass: Other Wood,Atmosphere,0.7
-,,High-severity fire,11,Biomass: Other Wood,DOM: Snag Branch,0.3
+,,High-severity fire,11,Biomass: Merchantable,Atmosphere,0.02
+,,High-severity fire,11,Biomass: Merchantable,DOM: Snag Stem,0.92
+,,High-severity fire,11,Biomass: Merchantable,DOM: Aboveground Medium,0.06
+,,High-severity fire,11,Biomass: Other Wood,Atmosphere,0.06
+,,High-severity fire,11,Biomass: Other Wood,DOM: Snag Branch,0.84
+,,High-severity fire,11,Biomass: Other Wood,DOM: Aboveground Fast,0.1
 ,,Clearcut,,DOM: Aboveground Very Fast,Atmosphere,0.29
 ,,Clearcut,,DOM: Aboveground Slow,Atmosphere,0.29
 ,,Clearcut,,DOM: Aboveground Medium,Atmosphere,0.5
+,,Drought and insect mortality,,Biomass: Merchantable,DOM: Snag Stem,0.83
+,,Drought and insect mortality,,Biomass: Other Wood,DOM: Snag Branch,0.83
+,,Drought and insect mortality,,Biomass: Foliage,DOM: Aboveground Very Fast,0.83
+,,Drought and insect mortality,,Biomass: Coarse Root,DOM: Aboveground Fast,0.415
+,,Drought and insect mortality,,Biomass: Coarse Root,DOM: Belowground Fast,0.415
+,,Drought and insect mortality,,Biomass: Fine Root,DOM: Aboveground Very Fast,0.415
+,,Drought and insect mortality,,Biomass: Fine Root,DOM: Belowground Very Fast,0.415
 ,Grassland: Annual,High-severity fire,,Biomass: Coarse Root,DOM: Aboveground Fast,0
 ,Grassland: Annual,High-severity fire,,Biomass: Coarse Root,DOM: Belowground Fast,0
 ,Grassland: Annual,High-severity fire,,Biomass: Fine Root,Atmosphere,0
@@ -56,6 +65,8 @@ StratumId,StateClassId,Disturbance,AgeMin,FromStockTypeId,ToStockTypeId,Share
 ,Grassland: Annual,High-severity fire,,Biomass: Merchantable,DOM: Snag Stem,0
 ,Grassland: Annual,High-severity fire,,Biomass: Other Wood,Atmosphere,0
 ,Grassland: Annual,High-severity fire,,Biomass: Other Wood,DOM: Snag Branch,0
+,Grassland: Annual,High-severity fire,,Biomass: Merchantable,DOM: Aboveground Medium,0
+,Grassland: Annual,High-severity fire,,Biomass: Other Wood,DOM: Aboveground Fast,0
 ,Grassland: Natural Perennial,High-severity fire,,Biomass: Coarse Root,DOM: Aboveground Fast,0
 ,Grassland: Natural Perennial,High-severity fire,,Biomass: Coarse Root,DOM: Belowground Fast,0
 ,Grassland: Natural Perennial,High-severity fire,,Biomass: Fine Root,Atmosphere,0
@@ -74,6 +85,8 @@ StratumId,StateClassId,Disturbance,AgeMin,FromStockTypeId,ToStockTypeId,Share
 ,Grassland: Natural Perennial,High-severity fire,,Biomass: Merchantable,DOM: Snag Stem,0
 ,Grassland: Natural Perennial,High-severity fire,,Biomass: Other Wood,Atmosphere,0
 ,Grassland: Natural Perennial,High-severity fire,,Biomass: Other Wood,DOM: Snag Branch,0
+,Grassland: Natural Perennial,High-severity fire,,Biomass: Merchantable,DOM: Aboveground Medium,0
+,Grassland: Natural Perennial,High-severity fire,,Biomass: Other Wood,DOM: Aboveground Fast,0
 ,Grassland: Irrigated Perennial,High-severity fire,,Biomass: Coarse Root,DOM: Aboveground Fast,0
 ,Grassland: Irrigated Perennial,High-severity fire,,Biomass: Coarse Root,DOM: Belowground Fast,0
 ,Grassland: Irrigated Perennial,High-severity fire,,Biomass: Fine Root,Atmosphere,0
@@ -92,6 +105,8 @@ StratumId,StateClassId,Disturbance,AgeMin,FromStockTypeId,ToStockTypeId,Share
 ,Grassland: Irrigated Perennial,High-severity fire,,Biomass: Merchantable,DOM: Snag Stem,0
 ,Grassland: Irrigated Perennial,High-severity fire,,Biomass: Other Wood,Atmosphere,0
 ,Grassland: Irrigated Perennial,High-severity fire,,Biomass: Other Wood,DOM: Snag Branch,0
+,Grassland: Irrigated Perennial,High-severity fire,,Biomass: Merchantable,DOM: Aboveground Medium,0
+,Grassland: Irrigated Perennial,High-severity fire,,Biomass: Other Wood,DOM: Aboveground Fast,0
 ,Shrubland: Sage,High-severity fire,,Biomass: Coarse Root,DOM: Aboveground Fast,0
 ,Shrubland: Sage,High-severity fire,,Biomass: Coarse Root,DOM: Belowground Fast,0.9
 ,Shrubland: Sage,High-severity fire,,Biomass: Fine Root,Atmosphere,0
@@ -110,6 +125,8 @@ StratumId,StateClassId,Disturbance,AgeMin,FromStockTypeId,ToStockTypeId,Share
 ,Shrubland: Sage,High-severity fire,,Biomass: Merchantable,DOM: Snag Stem,0.4
 ,Shrubland: Sage,High-severity fire,,Biomass: Other Wood,Atmosphere,0.6
 ,Shrubland: Sage,High-severity fire,,Biomass: Other Wood,DOM: Snag Branch,0.4
+,Shrubland: Sage,High-severity fire,,Biomass: Merchantable,DOM: Aboveground Medium,0
+,Shrubland: Sage,High-severity fire,,Biomass: Other Wood,DOM: Aboveground Fast,0
 ,Shrubland: Native Sage Steppe,High-severity fire,,Biomass: Coarse Root,DOM: Aboveground Fast,0
 ,Shrubland: Native Sage Steppe,High-severity fire,,Biomass: Coarse Root,DOM: Belowground Fast,0.6
 ,Shrubland: Native Sage Steppe,High-severity fire,,Biomass: Fine Root,Atmosphere,0
@@ -128,6 +145,8 @@ StratumId,StateClassId,Disturbance,AgeMin,FromStockTypeId,ToStockTypeId,Share
 ,Shrubland: Native Sage Steppe,High-severity fire,,Biomass: Merchantable,DOM: Snag Stem,0.4
 ,Shrubland: Native Sage Steppe,High-severity fire,,Biomass: Other Wood,Atmosphere,0.6
 ,Shrubland: Native Sage Steppe,High-severity fire,,Biomass: Other Wood,DOM: Snag Branch,0.4
+,Shrubland: Native Sage Steppe,High-severity fire,,Biomass: Merchantable,DOM: Aboveground Medium,0
+,Shrubland: Native Sage Steppe,High-severity fire,,Biomass: Other Wood,DOM: Aboveground Fast,0
 ,Shrubland: Invaded Sage Steppe,High-severity fire,,Biomass: Coarse Root,DOM: Aboveground Fast,0
 ,Shrubland: Invaded Sage Steppe,High-severity fire,,Biomass: Coarse Root,DOM: Belowground Fast,0.3
 ,Shrubland: Invaded Sage Steppe,High-severity fire,,Biomass: Fine Root,Atmosphere,0
@@ -146,6 +165,8 @@ StratumId,StateClassId,Disturbance,AgeMin,FromStockTypeId,ToStockTypeId,Share
 ,Shrubland: Invaded Sage Steppe,High-severity fire,,Biomass: Merchantable,DOM: Snag Stem,0.4
 ,Shrubland: Invaded Sage Steppe,High-severity fire,,Biomass: Other Wood,Atmosphere,0.6
 ,Shrubland: Invaded Sage Steppe,High-severity fire,,Biomass: Other Wood,DOM: Snag Branch,0.4
+,Shrubland: Invaded Sage Steppe,High-severity fire,,Biomass: Merchantable,DOM: Aboveground Medium,0
+,Shrubland: Invaded Sage Steppe,High-severity fire,,Biomass: Other Wood,DOM: Aboveground Fast,0
 ,Shrubland: Non-sage,High-severity fire,,Biomass: Coarse Root,DOM: Aboveground Fast,0
 ,Shrubland: Non-sage,High-severity fire,,Biomass: Coarse Root,DOM: Belowground Fast,0.5
 ,Shrubland: Non-sage,High-severity fire,,Biomass: Fine Root,Atmosphere,0
@@ -164,6 +185,8 @@ StratumId,StateClassId,Disturbance,AgeMin,FromStockTypeId,ToStockTypeId,Share
 ,Shrubland: Non-sage,High-severity fire,,Biomass: Merchantable,DOM: Snag Stem,0.4
 ,Shrubland: Non-sage,High-severity fire,,Biomass: Other Wood,Atmosphere,0.6
 ,Shrubland: Non-sage,High-severity fire,,Biomass: Other Wood,DOM: Snag Branch,0.4
+,Shrubland: Non-sage,High-severity fire,,Biomass: Merchantable,DOM: Aboveground Medium,0
+,Shrubland: Non-sage,High-severity fire,,Biomass: Other Wood,DOM: Aboveground Fast,0
 ,Shrubland: Chaparral,High-severity fire,,Biomass: Coarse Root,DOM: Aboveground Fast,0
 ,Shrubland: Chaparral,High-severity fire,,Biomass: Coarse Root,DOM: Belowground Fast,0.25
 ,Shrubland: Chaparral,High-severity fire,,Biomass: Fine Root,Atmosphere,0
@@ -182,6 +205,8 @@ StratumId,StateClassId,Disturbance,AgeMin,FromStockTypeId,ToStockTypeId,Share
 ,Shrubland: Chaparral,High-severity fire,,Biomass: Merchantable,DOM: Snag Stem,0.45
 ,Shrubland: Chaparral,High-severity fire,,Biomass: Other Wood,Atmosphere,0.55
 ,Shrubland: Chaparral,High-severity fire,,Biomass: Other Wood,DOM: Snag Branch,0.45
+,Shrubland: Chaparral,High-severity fire,,Biomass: Merchantable,DOM: Aboveground Medium,0
+,Shrubland: Chaparral,High-severity fire,,Biomass: Other Wood,DOM: Aboveground Fast,0
 ,Wetland: Estuarine Emergent,High-severity fire,,Biomass: Coarse Root,DOM: Aboveground Fast,0
 ,Wetland: Estuarine Emergent,High-severity fire,,Biomass: Coarse Root,DOM: Belowground Fast,0
 ,Wetland: Estuarine Emergent,High-severity fire,,Biomass: Fine Root,Atmosphere,0
@@ -200,6 +225,8 @@ StratumId,StateClassId,Disturbance,AgeMin,FromStockTypeId,ToStockTypeId,Share
 ,Wetland: Estuarine Emergent,High-severity fire,,Biomass: Merchantable,DOM: Snag Stem,0
 ,Wetland: Estuarine Emergent,High-severity fire,,Biomass: Other Wood,Atmosphere,0
 ,Wetland: Estuarine Emergent,High-severity fire,,Biomass: Other Wood,DOM: Snag Branch,0
+,Wetland: Estuarine Emergent,High-severity fire,,Biomass: Merchantable,DOM: Aboveground Medium,0
+,Wetland: Estuarine Emergent,High-severity fire,,Biomass: Other Wood,DOM: Aboveground Fast,0
 ,Wetland: Palustrine Emergent,High-severity fire,,Biomass: Coarse Root,DOM: Aboveground Fast,0
 ,Wetland: Palustrine Emergent,High-severity fire,,Biomass: Coarse Root,DOM: Belowground Fast,0
 ,Wetland: Palustrine Emergent,High-severity fire,,Biomass: Fine Root,Atmosphere,0
@@ -218,10 +245,5 @@ StratumId,StateClassId,Disturbance,AgeMin,FromStockTypeId,ToStockTypeId,Share
 ,Wetland: Palustrine Emergent,High-severity fire,,Biomass: Merchantable,DOM: Snag Stem,0
 ,Wetland: Palustrine Emergent,High-severity fire,,Biomass: Other Wood,Atmosphere,0
 ,Wetland: Palustrine Emergent,High-severity fire,,Biomass: Other Wood,DOM: Snag Branch,0
-,,Drought and insect mortality,,Biomass: Merchantable,DOM: Snag Stem,0.83
-,,Drought and insect mortality,,Biomass: Other Wood,DOM: Snag Branch,0.83
-,,Drought and insect mortality,,Biomass: Foliage,DOM: Aboveground Very Fast,0.83
-,,Drought and insect mortality,,Biomass: Coarse Root,DOM: Aboveground Fast,0.415
-,,Drought and insect mortality,,Biomass: Coarse Root,DOM: Belowground Fast,0.415
-,,Drought and insect mortality,,Biomass: Fine Root,DOM: Aboveground Very Fast,0.415
-,,Drought and insect mortality,,Biomass: Fine Root,DOM: Belowground Very Fast,0.415
+,Wetland: Palustrine Emergent,High-severity fire,,Biomass: Merchantable,DOM: Aboveground Medium,0
+,Wetland: Palustrine Emergent,High-severity fire,,Biomass: Other Wood,DOM: Aboveground Fast,0

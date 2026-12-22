@@ -687,8 +687,8 @@
 
 	<!-- Carbon Assumptions: Fire Snag Share - per forest type (optionally per ecodivision): the share of live aboveground wood (stands 11
 	     years and older) high-severity fire leaves standing as snags, split between stems and branches as the blank fire rows split them;
-	     the rest of that wood burns. Applied on top of the Disturbance Flows rows of the cell; a Disturbance Flows row for an ecodivision
-	     names a more specific level and wins for its pool. Empty = defaults/spinup/fire-snag-share.csv (fitted to FIA plots after fire). -->
+	     what is neither left standing nor burned goes to down wood. Applied on top of the Disturbance Flows rows of the cell; a Disturbance Flows row for an ecodivision
+	     names a more specific level and wins for its pool. Empty = the Disturbance Flows rows as they are (the package ships no shares). -->
 	<dataSheet name="FireSnagShare" displayName="Fire Snag Share">
 		<column name="StratumId" displayName="Ecodivision (blank = all)" dataType="Integer" validationType="Datasheet" formula1="stsim_Stratum" isOptional="True"/>
 		<column name="StateClassId" displayName="Forest Type" dataType="Integer" validationType="Datasheet" formula1="stsim_StateClass"/>

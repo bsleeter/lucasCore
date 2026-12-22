@@ -122,16 +122,21 @@ dom_by_age <- function(mats, live, ri, hist, last, max_age = nrow(live) - 1) {
 # the FIA-comparable sums of a DOM-by-age matrix
 fia_dom_sums <- function(dom) sapply(FIA_DOM, function(p) rowSums(dom[, p, drop = FALSE]))
 
-# rows for high-severity fire's live wood pairs from the per-forest-type snag shares (Carbon Assumptions: Fire Snag Share, else
-# defaults/spinup/fire-snag-share.csv): share = the part of live aboveground wood left standing (stems share x 0.65 / 0.545, branches
-# share x 0.30 / 0.545 of the pool, the blank rows' split), the rest of the pool burned (emission rows rescaled together). The rows
+# rows for high-severity fire's live wood pairs from the per-forest-type snag shares (Carbon Assumptions: Fire Snag Share; the package
+# ships none, defaults/spinup/fire-snag-share.csv): share = the part of live aboveground wood left standing. It is split between stems
+# and branches as the rows it replaces split theirs (a stand 70% stem wood by carbon: with the default rows, stems share x 0.92 / 0.896
+# and branches share x 0.84 / 0.896 of the pool, no more than the pool less what burns). What is neither left standing nor burned goes to
+# the pool's down wood (stems to down logs, branches to fine woody debris); the burned share is not changed. Until 2.7.0 the remainder
+# was burned, which emitted a third to two thirds of the stems (dev/fia/26-fire-budget.R); rows with no down wood flow (a library's
+# Disturbance Flows filled before then) still work that way. The rows
 # start from what the cell's wood pairs resolve to without the share and are written for its class (and ecodivision, when the share row
 # names one), at every age row - older stands (FromAgeMin >= 11) get the share, younger ones keep their values - because in ST-Sim a
 # more specific row hides the less specific rows of its pair at every age. events: the event flow table (text columns); shares:
 # StateClass name, Share, optional Stratum name. Returns the events with those rows in place of any at the same level.
 FIRE_HS <- "Fire: High Severity [Type]"
 fire_snag_rows <- function(events, shares) {
-  WOOD <- c(`Biomass: Merchantable` = "DOM: Snag Stem", `Biomass: Other Wood` = "DOM: Snag Branch"); SPLIT <- c(`Biomass: Merchantable` = 0.65, `Biomass: Other Wood` = 0.30)
+  WOOD <- c(`Biomass: Merchantable` = "DOM: Snag Stem", `Biomass: Other Wood` = "DOM: Snag Branch"); DOWN <- c(`Biomass: Merchantable` = "DOM: Aboveground Medium", `Biomass: Other Wood` = "DOM: Aboveground Fast")
+  WT <- c(`Biomass: Merchantable` = 0.7, `Biomass: Other Wood` = 0.3)   # a stand's live aboveground wood by carbon
   events <- data.table::copy(events); if (!"FromStratumId" %in% names(events)) events[, FromStratumId := NA_character_]
   if (!nrow(shares)) return(events)
   if (!"Stratum" %in% names(shares)) shares[, Stratum := NA_character_]
@@ -139,12 +144,16 @@ fire_snag_rows <- function(events, shares) {
     x <- event_rows(events, FIRE_HS, c0, s)[FromStockTypeId %in% names(WOOD)][, `:=`(FromStratumId = s, FromStateClassId = c0)]
     if (!nrow(x)) return(NULL)
     old <- suppressWarnings(as.numeric(x$FromAgeMin)) >= 11 & !is.na(x$FromAgeMin)
+    base <- sapply(names(WOOD), function(fr) sum(as.numeric(x$Multiplier[old & x$FromStockTypeId == fr & x$ToStockTypeId == WOOD[[fr]]])))
+    all <- sum(WT[names(WOOD)] * base)
     for (fr in names(WOOD)) { k <- old & x$FromStockTypeId == fr
-      snag <- shares$Share[j] * SPLIT[[fr]] / 0.545
-      x[k & ToStockTypeId == WOOD[[fr]], Multiplier := as.character(round(snag, 6))]
-      em <- k & grepl("^Atmosphere", x$ToStockTypeId); other <- k & !em & x$ToStockTypeId != WOOD[[fr]]
-      rest <- 1 - snag - sum(as.numeric(x$Multiplier[other])); v <- as.numeric(x$Multiplier[em])
-      if (sum(v) > 0) x[em, Multiplier := as.character(round(v / sum(v) * rest, 6))] }
+      em <- k & grepl("^Atmosphere", x$ToStockTypeId); down <- k & x$ToStockTypeId == DOWN[[fr]]; other <- k & !em & !down & x$ToStockTypeId != WOOD[[fr]]
+      fixed <- sum(as.numeric(x$Multiplier[other])); burn <- sum(as.numeric(x$Multiplier[em]))
+      snag <- if (all > 0) shares$Share[j] * base[[fr]] / all else 0
+      if (any(down)) { snag <- min(snag, 1 - fixed - burn); x[k & ToStockTypeId == WOOD[[fr]], Multiplier := as.character(round(snag, 6))]
+        x[down, Multiplier := as.character(round(max(0, 1 - snag - fixed - burn), 6))]
+      } else { x[k & ToStockTypeId == WOOD[[fr]], Multiplier := as.character(round(snag, 6))]   # rows without a down wood flow: the rest burns, as before
+        rest <- 1 - snag - fixed; v <- as.numeric(x$Multiplier[em]); if (sum(v) > 0) x[em, Multiplier := as.character(round(v / sum(v) * rest, 6))] } }
     x }), use.names = TRUE)
   if (!nrow(new)) return(events)
   same <- paste(events$TransitionGroupId, events$FromStratumId, events$FromStateClassId, events$FromStockTypeId) %in%
@@ -178,8 +187,8 @@ sheet_to_events <- function(x, template, classes) {
     exp <- exp[!paste(grp, StratumId, StateClassId, FromStockTypeId, ToStockTypeId) %in% own]   # an explicit ecodivision + class row wins
     x <- rbind(x[!(!is.na(StratumId) & is.na(StateClassId))], exp) }
   atm <- x$ToStockTypeId == "Atmosphere"; n <- sum(atm)
-  gas <- x[atm][rep(seq_len(n), each = 3)][, `:=`(to = rep(paste0("Atmosphere: ", names(GAS_SPLIT)), n), ft = rep(paste0("LULC: Emission Live ", names(GAS_SPLIT)), n),
-                                                     v = Share * rep(GAS_SPLIT, n))]
+  gas <- x[atm][rep(seq_len(n), each = 3)][, `:=`(to = rep(paste0("Atmosphere: ", names(GAS_SPLIT)), n), ft = paste0(rep(ifelse(startsWith(x$FromStockTypeId[atm], "DOM:") & x$grp[atm] == FIRE_HS, "LULC: Emission DOM ", "LULC: Emission Live "), each = 3), rep(names(GAS_SPLIT), n)),
+                                                     v = Share * rep(GAS_SPLIT, n))]   # a fire burns the dead pools as they stood before it (order 10), then adds what it kills (order 11)
   rows <- rbind(x[!atm][, `:=`(to = ToStockTypeId, ft = data.table::fcase(ToStockTypeId == "Forestry Sector", "LULC: Harvest Live",
                                                                         startsWith(FromStockTypeId, "DOM:") & startsWith(ToStockTypeId, "DOM:"), "LULC: Transfer DOM",
                                                                         default = "LULC: Mortality Live"), v = Share)], gas)

@@ -1,0 +1,31 @@
+# =============================================================================
+# 36-sierra-fire-compare.R - the Sierra Nevada copy: old fire flows (Build 18, Historical 19) against new (Build 35, Historical 37)
+# =============================================================================
+# Same code, curves, stand ages and forest area in both; only the high-severity fire flows differ. A: decay multipliers. B: fluxes by
+# year. C: stocks by year. D: where each pool's carbon went in high-severity fire, forest classes, all years. Read-only.
+# Usage: Rscript dev/fia/36-sierra-fire-compare.R [old historical] [new historical] [old build] [new build]
+# =============================================================================
+suppressPackageStartupMessages({ library(DBI); library(data.table) })
+pkg <- local({ d <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1]))); while (!file.exists(file.path(d, "package.xml")) && dirname(d) != d) d <- dirname(d); d })
+a <- as.integer(commandArgs(TRUE)); a <- c(a, c(19L, 37L, 18L, 35L)[(length(a) + 1):4])[1:4]; HO <- a[1]; HN <- a[2]; BO <- a[3]; BN <- a[4]; out <- file.path(pkg, "dev/fia/out-fire-budget")
+con <- dbConnect(RSQLite::SQLite(), sprintf("file:%s?mode=ro&immutable=1", file.path(pkg, "dev/libs/Sierra Nevada fire test.ssim")), flags = RSQLite::SQLITE_RO); q <- function(s) as.data.table(dbGetQuery(con, s)); options(width = 220)
+cal <- q(sprintf("SELECT o.ScenarioId s, st.Name eco, c.Name type, o.SnagDecayMultiplier snag, o.DownWoodDecayMultiplier logs, o.FineWoodyDecayMultiplier fwd, o.LitterDecayMultiplier litter, o.DuffDecayMultiplier duff, o.SoilDecayMultiplier soil, o.MeasuredPlots mp FROM lucasCore_OutputDecayCalibration o JOIN stsim_StateClass c ON c.StateClassId = o.StateClassId LEFT JOIN stsim_Stratum st ON st.StratumId = o.StratumId WHERE o.ScenarioId IN (%d, %d)", BO, BN))
+cat("A. Decay multipliers old -> new, Mediterranean Mountains, the four main types\n"); w <- melt(cal[grepl("Mediterranean Mountains", eco) & grepl("Mixed Conifer|Fir/Spruce|Ponderosa|Western Oak", type) & grepl("^Forest", type)], id.vars = c("s", "eco", "type", "mp"))
+w <- dcast(w, type + variable ~ s, value.var = "value", fun.aggregate = mean); setnames(w, c("type", "pool", "old", "new")); print(dcast(w[, .(type = sub("Forest: | Group", "", sub(" Group$", "", type)), pool, v = sprintf("%.2f -> %.2f", old, new))], type ~ pool, value.var = "v"))
+cat("multipliers at a bound (<=0.11 or >=9.9), new Build:", nrow(melt(cal[s == BN & mp > 0, .(snag, logs, fwd, litter, duff)], measure.vars = 1:5)[value <= 0.11 | value >= 9.9]), "\n")
+fl <- q(sprintf("SELECT f.ScenarioId s, f.Timestep y, g.Name grp, SUM(f.Amount) amt FROM stsim_OutputFlow f JOIN stsim_FlowGroup g ON g.FlowGroupId = f.FlowGroupId WHERE f.ScenarioId IN (%d, %d) AND g.Name NOT LIKE '%%[Type]' GROUP BY 1, 2, 3", HO, HN))
+st <- q(sprintf("SELECT k.ScenarioId s, k.Timestep y, g.Name grp, SUM(k.Amount) amt FROM stsim_OutputStock k JOIN stsim_StockGroup g ON g.StockGroupId = k.StockGroupId WHERE k.ScenarioId IN (%d, %d) AND g.Name NOT LIKE '%%[Type]' GROUP BY 1, 2, 3", HO, HN))
+wide <- function(d) { x <- dcast(d, grp + y ~ s, value.var = "amt"); setnames(x, c("grp", "year", "old", "new")); x[, `:=`(old = old / 1e6, new = new / 1e6)][] }
+F <- wide(fl); S <- wide(st); fwrite(F, file.path(out, "sierra-flows-by-year.csv")); fwrite(S, file.path(out, "sierra-stocks-by-year.csv"))
+cat("\nB. Fluxes, Tg C per year: mean 1986-2023 and the large fire years\n"); G <- c("Net Primary Productivity", "Emission: Total Rh", "Net Ecosystem Productivity", "LULC: Emission", "LULC: Emission Live", "LULC: Emission DOM", "LULC: Mortality", "LULC: Harvest", "Net Biome Productivity")
+B <- F[grp %in% G, .(mean_old = mean(old), mean_new = mean(new), y2020_old = old[year == 2020], y2020_new = new[year == 2020], y2021_old = old[year == 2021], y2021_new = new[year == 2021], sum_old = sum(old), sum_new = sum(new)), by = grp][match(G, grp)]
+print(B[, lapply(.SD, function(v) if (is.numeric(v)) round(v, 2) else v)])
+cat("\nLULC: Emission by year (Tg C), years above 2 Tg C in the old run\n"); print(F[grp == "LULC: Emission" & old > 2, .(year, old = round(old, 2), new = round(new, 2), new_over_old = round(new / old, 2))])
+cat("\nC. Stocks, Tg C\n"); print(dcast(S[year %in% c(1985, 2000, 2019, 2023) & grp %in% c("Biomass: Total", "DOM: Standing Deadwood", "DOM: Down Deadwood", "DOM: Litter", "DOM: Soil", "DOM: Total", "Total Ecosystem"), .(grp, year, v = sprintf("%.1f -> %.1f", old, new))], grp ~ year, value.var = "v"))
+f <- q(sprintf("SELECT o.ScenarioId s, tt.Name fire, a.Name fr, b.Name tt, SUM(o.Amount) amt FROM stsim_OutputFlow o JOIN stsim_FlowGroup g ON g.FlowGroupId = o.FlowGroupId JOIN stsim_StateClass sc ON sc.StateClassId = o.FromStateClassId JOIN stsim_TransitionType tt ON tt.TransitionTypeId = o.TransitionTypeId
+        JOIN stsim_StockType a ON a.StockTypeId = o.FromStockTypeId JOIN stsim_StockType b ON b.StockTypeId = o.ToStockTypeId WHERE o.ScenarioId IN (%d, %d) AND tt.Name LIKE 'Fire: %%' AND sc.Name LIKE 'Forest: %%' AND g.Name LIKE '%%[Type]' GROUP BY 1, 2, 3, 4", HO, HN)); dbDisconnect(con)
+f[, to := fifelse(grepl("^Atmosphere", tt), "Atmosphere", sub("^DOM: ", "", tt))][, from := sub("^Biomass: |^DOM: ", "", fr)]; L <- c("Merchantable", "Other Wood", "Foliage", "Coarse Root", "Fine Root")
+z <- f[, .(TgC = sum(amt) / 1e6), by = .(s, fire, from, to)]; z[, share := TgC / sum(TgC), by = .(s, fire, from)]; fwrite(z, file.path(out, "sierra-fire-flows.csv"))
+w <- dcast(z[fire == "Fire: High Severity"], from + to ~ s, value.var = c("TgC", "share")); setnames(w, c("from", "to", "TgC_old", "TgC_new", "share_old", "share_new"))
+cat("\nD. High-severity fire, forest classes, 1986-2023: carbon leaving each pool by destination\n"); print(w[order(match(from, L), from, to)][, .(from, to, TgC_old = round(TgC_old, 2), TgC_new = round(TgC_new, 2), share_old = round(share_old, 3), share_new = round(share_new, 3))], nrows = 100)
+t <- z[, .(TgC = sum(TgC)), by = .(s, fire, what = paste(fifelse(from %in% L, "live", "dead"), fifelse(to == "Atmosphere", "emitted", "moved")))]; cat("\nTotals by severity (Tg C, 1986-2023)\n"); print(dcast(t, fire + what ~ s, value.var = "TgC"))

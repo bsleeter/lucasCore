@@ -846,8 +846,8 @@ The other pages now hold the method's rows; edit any of them, or press Fill agai
 | Live Turnover | Turnover rates and splits of the live pools, in place of the CBM ones | Stem turnover fitted to FIA mortality, 161 rows; the other rates CBM's |
 | Dead Organic Matter Parameters | Base decay rate, reference temperature, Q10 and share emitted of each dead pool | CBM-CFS3 values, 9 pools |
 | Spin-up | Return interval, share of past cycles ended by clearcut, last disturbance outside fire perimeters | Empty: LANDFIRE intervals (worked out by the Build), all high-severity fire, clearcut; the page lists them |
-| Disturbance Flows | Where high-severity fire, clearcut and drought and insect mortality move each pool's carbon | 226 rows fitted to FIA |
-| Fire Snag Share | The share of live wood high-severity fire leaves standing, per forest type | 4 forest types fitted to FIA |
+| Disturbance Flows | Where high-severity fire, clearcut and drought and insect mortality move each pool's carbon. A fire burns each dead pool as it stood before the fire; the wood and litter it kills are not burned that year | 248 rows fitted to FIA |
+| Fire Snag Share | The share of live wood high-severity fire leaves standing, per forest type; the rest goes to down wood, less the small share burned | Empty: the Disturbance Flows rows apply (92% of stems, 84% of branches) |
 | Decay Calibration Settings | Mature age, years without fire or cutting, minimum plots and snags, multiplier ranges | 60, 30, 30, 200, 200, 0.05-20, 0.02-50 |
 | Mature Age by Forest Type | A forest type's own mature age, and optionally its own years without fire or cutting, for the measured calibration | Empty: every type uses Decay Calibration Settings' values |
 | Fixed Decay Multipliers | Decay multipliers you set instead of calibrating | Empty: every pool calibrated; the page lists the Build's multipliers |

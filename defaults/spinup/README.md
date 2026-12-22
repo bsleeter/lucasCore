@@ -14,10 +14,9 @@ up to 1,099 on organic soils. Stage 3b fits each cell's soil decay so the belowg
 it; cells not listed take their forest type's median soil multiplier. FIA soil carbon is not used (user 2026-10-20: not reliable).
 Provisional: stage 5 recomputes the targets from its own forest type map at the model's resolution.
 
-`fire-snag-share.csv` (to-do 19, 2026-10-27): the share of a stand's live aboveground wood (stand age 11+) that high-severity fire
-leaves as snags, per forest type, fitted to FIA standing dead carbon on plots 0-20 years after high-severity fire (California,
-Mediterranean Mountains; docs/dom-calibration-proposal.md). Stage 3 writes it as state-class rows of the fire's flow pathways (stem
-snags = share x 0.65 / 0.545, branch snags = share x 0.30 / 0.545 of the pool, the rest burned), repeating every age row of the
-pairs it changes - in ST-Sim a class row hides the blank rows of its pair at every age (dev/stsim/01-flow-row-precedence.R). Types not
-listed keep the event table's rows (0.65 of stems, 0.30 of branches: 0.545 of live wood, the pooled before/after plot pairs).
+`fire-snag-share.csv`: empty since 2.7.0. It held, per forest type, the share of live aboveground wood high-severity fire leaves as
+snags, fitted to FIA standing dead carbon 0-20 years after fire, with the rest burned; that burned 50% to 67% of the stems. Followed tree
+by tree (dev/fia/26-fire-budget.R, 27-fire-flow-fit.R) fire leaves 92% of stem carbon standing and burns about 2%, which the event
+table's rows now hold for every type. A share entered in Carbon Assumptions: Fire Snag Share still writes state-class rows
+(src/dom.R fire_snag_rows): what is neither standing nor burned goes to down wood.
 With the measured decay calibration the spin-up's last disturbance is high-severity fire (no fitted clearcut share).

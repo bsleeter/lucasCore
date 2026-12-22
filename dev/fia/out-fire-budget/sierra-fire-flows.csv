@@ -1,0 +1,117 @@
+s,fire,from,to,TgC,share
+19,Fire: High Severity,Coarse Root,Aboveground Fast,4.4253580496773,0.5
+19,Fire: High Severity,Coarse Root,Belowground Fast,4.4253580496773,0.5
+19,Fire: High Severity,Fine Root,Atmosphere,0.0902739515795692,0.084210526324021
+19,Fire: High Severity,Fine Root,Aboveground Very Fast,0.490864611661514,0.45789473683799
+19,Fire: High Severity,Fine Root,Belowground Very Fast,0.490864611661514,0.45789473683799
+19,Fire: High Severity,Foliage,Atmosphere,2.13907352777047,0.704542018832602
+19,Fire: High Severity,Foliage,Aboveground Very Fast,0.897045639848276,0.295457981167399
+19,Fire: High Severity,Merchantable,Atmosphere,20.5968963479489,0.586780803195512
+19,Fire: High Severity,Merchantable,Snag Stem,14.5046206679139,0.413219196804488
+19,Fire: High Severity,Other Wood,Atmosphere,13.7284028177786,0.806615507097265
+19,Fire: High Severity,Other Wood,Snag Branch,3.29135777073581,0.193384492902735
+19,Fire: High Severity,Aboveground Fast,Atmosphere,4.2827185634497,1
+19,Fire: High Severity,Aboveground Medium,Atmosphere,1.12639597471929,1
+19,Fire: High Severity,Aboveground Slow,Atmosphere,2.59253731837487,1
+19,Fire: High Severity,Aboveground Very Fast,Atmosphere,5.30563979279558,1
+19,Fire: High Severity,Belowground Very Fast,Atmosphere,0.0679579252416476,1
+19,Fire: High Severity,Peat,Atmosphere,0.000616490792439292,1
+19,Fire: High Severity,Snag Branch,Atmosphere,2.65355531531175,1
+19,Fire: High Severity,Snag Stem,Atmosphere,2.25017045419484,1
+19,Fire: Low Severity,Coarse Root,Aboveground Fast,1.710324184783,0.5
+19,Fire: Low Severity,Coarse Root,Belowground Fast,1.710324184783,0.5
+19,Fire: Low Severity,Fine Root,Atmosphere,0.0779076334379288,0.186046511647258
+19,Fire: Low Severity,Fine Root,Aboveground Very Fast,0.170422948123691,0.406976744176371
+19,Fire: Low Severity,Fine Root,Belowground Very Fast,0.170422948123691,0.406976744176371
+19,Fire: Low Severity,Foliage,Atmosphere,0.452080494853688,0.402788516366112
+19,Fire: Low Severity,Foliage,Aboveground Very Fast,0.670296326939247,0.597211483633889
+19,Fire: Low Severity,Merchantable,Atmosphere,0.0192098912086834,0.00161423338326479
+19,Fire: Low Severity,Merchantable,Snag Stem,11.881108493876,0.998385766616735
+19,Fire: Low Severity,Other Wood,Atmosphere,0.0403544363408091,0.00672296748748873
+19,Fire: Low Severity,Other Wood,Snag Branch,5.96211938432063,0.993277032512511
+19,Fire: Low Severity,Aboveground Fast,Atmosphere,2.13487121895718,1
+19,Fire: Low Severity,Aboveground Medium,Atmosphere,0.332265108998936,1
+19,Fire: Low Severity,Aboveground Slow,Atmosphere,0.214241830111259,1
+19,Fire: Low Severity,Aboveground Very Fast,Atmosphere,5.31794339366647,1
+19,Fire: Low Severity,Belowground Very Fast,Atmosphere,0.0315667696135053,1
+19,Fire: Low Severity,Peat,Atmosphere,0.0011873914165008,1
+19,Fire: Low Severity,Snag Branch,Atmosphere,2.8341018917439,1
+19,Fire: Low Severity,Snag Stem,Atmosphere,0.394856356145799,1
+19,Fire: Medium Severity,Coarse Root,Aboveground Fast,1.89210097649803,0.5
+19,Fire: Medium Severity,Coarse Root,Belowground Fast,1.89210097649803,0.5
+19,Fire: Medium Severity,Fine Root,Atmosphere,0.0378480575941505,0.0747663551494641
+19,Fire: Medium Severity,Fine Root,Aboveground Very Fast,0.2341848563324,0.462616822425268
+19,Fire: Medium Severity,Fine Root,Belowground Very Fast,0.2341848563324,0.462616822425268
+19,Fire: Medium Severity,Foliage,Atmosphere,0.66628436601251,0.54232918495612
+19,Fire: Medium Severity,Foliage,Aboveground Very Fast,0.562276413113584,0.457670815043881
+19,Fire: Medium Severity,Merchantable,Atmosphere,0.0371493242019128,0.00278662965627153
+19,Fire: Medium Severity,Merchantable,Snag Stem,13.2941249333246,0.997213370343728
+19,Fire: Medium Severity,Other Wood,Atmosphere,0.32012361268187,0.0474781847997398
+19,Fire: Medium Severity,Other Wood,Snag Branch,6.42241749397864,0.95252181520026
+19,Fire: Medium Severity,Aboveground Fast,Atmosphere,1.56658275390914,1
+19,Fire: Medium Severity,Aboveground Medium,Atmosphere,0.321146087399072,1
+19,Fire: Medium Severity,Aboveground Slow,Atmosphere,0.21130655760361,1
+19,Fire: Medium Severity,Aboveground Very Fast,Atmosphere,3.096294114738,1
+19,Fire: Medium Severity,Belowground Very Fast,Atmosphere,0.0218198508491135,1
+19,Fire: Medium Severity,Peat,Atmosphere,0.000443672007997321,1
+19,Fire: Medium Severity,Snag Branch,Atmosphere,4.70669384376086,1
+19,Fire: Medium Severity,Snag Stem,Atmosphere,0.673057165993199,1
+41,Fire: High Severity,Coarse Root,Aboveground Fast,4.42480303550033,0.5
+41,Fire: High Severity,Coarse Root,Belowground Fast,4.42480303550033,0.5
+41,Fire: High Severity,Fine Root,Atmosphere,0.0902575804769534,0.0842105263246349
+41,Fire: High Severity,Fine Root,Aboveground Very Fast,0.490775593787143,0.457894736837683
+41,Fire: High Severity,Fine Root,Belowground Very Fast,0.490775593787143,0.457894736837683
+41,Fire: High Severity,Foliage,Atmosphere,2.1383880623826,0.704529623143753
+41,Fire: High Severity,Foliage,Aboveground Very Fast,0.89681158307827,0.295470376856247
+41,Fire: High Severity,Merchantable,Atmosphere,0.722362157942826,0.0205815936612019
+41,Fire: High Severity,Merchantable,Aboveground Medium,2.10381610144279,0.0599420770615956
+41,Fire: High Severity,Merchantable,Snag Stem,32.2713059215669,0.919476329277203
+41,Fire: High Severity,Other Wood,Atmosphere,1.05065951546784,0.0617352709914266
+41,Fire: High Severity,Other Wood,Aboveground Fast,1.69689922027947,0.0997074044129758
+41,Fire: High Severity,Other Wood,Snag Branch,14.2712296909489,0.838557324595598
+41,Fire: High Severity,Aboveground Fast,Atmosphere,0.789289836391987,1
+41,Fire: High Severity,Aboveground Medium,Atmosphere,2.23739338588393,1
+41,Fire: High Severity,Aboveground Slow,Atmosphere,2.59762154927012,1
+41,Fire: High Severity,Aboveground Very Fast,Atmosphere,3.92131281608125,1
+41,Fire: High Severity,Belowground Very Fast,Atmosphere,0.0272648788850411,1
+41,Fire: High Severity,Peat,Atmosphere,0.000617241352118823,1
+41,Fire: High Severity,Snag Branch,Atmosphere,0.415828270636907,1
+41,Fire: High Severity,Snag Stem,Atmosphere,0.518538894515081,1
+41,Fire: Low Severity,Coarse Root,Aboveground Fast,1.71080445123143,0.5
+41,Fire: Low Severity,Coarse Root,Belowground Fast,1.71080445123143,0.5
+41,Fire: Low Severity,Fine Root,Atmosphere,0.0779215414409644,0.186046511648957
+41,Fire: Low Severity,Fine Root,Aboveground Very Fast,0.170453371878416,0.406976744175522
+41,Fire: Low Severity,Fine Root,Belowground Very Fast,0.170453371878416,0.406976744175522
+41,Fire: Low Severity,Foliage,Atmosphere,0.452301386749291,0.402811644400004
+41,Fire: Low Severity,Foliage,Aboveground Very Fast,0.670559367246544,0.597188355599996
+41,Fire: Low Severity,Merchantable,Atmosphere,0.0188106621272171,0.00158027939590611
+41,Fire: Low Severity,Merchantable,Snag Stem,11.8845667886883,0.998419720604094
+41,Fire: Low Severity,Other Wood,Atmosphere,0.04076221715294,0.00678858504252982
+41,Fire: Low Severity,Other Wood,Snag Branch,5.96376109625754,0.99321141495747
+41,Fire: Low Severity,Aboveground Fast,Atmosphere,1.21403584479331,1
+41,Fire: Low Severity,Aboveground Medium,Atmosphere,2.29900296113238,1
+41,Fire: Low Severity,Aboveground Slow,Atmosphere,2.63991317154058,1
+41,Fire: Low Severity,Aboveground Very Fast,Atmosphere,4.70214934894614,1
+41,Fire: Low Severity,Belowground Very Fast,Atmosphere,0.0236737760407657,1
+41,Fire: Low Severity,Peat,Atmosphere,0.00119390167434925,1
+41,Fire: Low Severity,Snag Branch,Atmosphere,0.46322061915136,1
+41,Fire: Low Severity,Snag Stem,Atmosphere,0.158162435544415,1
+41,Fire: Medium Severity,Coarse Root,Aboveground Fast,1.89263059966501,0.5
+41,Fire: Medium Severity,Coarse Root,Belowground Fast,1.89263059966501,0.5
+41,Fire: Medium Severity,Fine Root,Atmosphere,0.0378554094236158,0.0747663551525368
+41,Fire: Medium Severity,Fine Root,Aboveground Very Fast,0.234230345766806,0.462616822423732
+41,Fire: Medium Severity,Fine Root,Belowground Very Fast,0.234230345766806,0.462616822423732
+41,Fire: Medium Severity,Foliage,Atmosphere,0.666391169157289,0.542273651584177
+41,Fire: Medium Severity,Foliage,Aboveground Very Fast,0.562492379232939,0.457726348415823
+41,Fire: Medium Severity,Merchantable,Atmosphere,0.0356111751842621,0.00267062616164562
+41,Fire: Medium Severity,Merchantable,Snag Stem,13.2987804726227,0.997329373838354
+41,Fire: Medium Severity,Other Wood,Atmosphere,0.318877984277046,0.047289632552658
+41,Fire: Medium Severity,Other Wood,Snag Branch,6.42420643114885,0.952710367447342
+41,Fire: Medium Severity,Aboveground Fast,Atmosphere,0.595682521908012,1
+41,Fire: Medium Severity,Aboveground Medium,Atmosphere,1.53599639860594,1
+41,Fire: Medium Severity,Aboveground Slow,Atmosphere,1.32124956292019,1
+41,Fire: Medium Severity,Aboveground Very Fast,Atmosphere,2.49778323134684,1
+41,Fire: Medium Severity,Belowground Very Fast,Atmosphere,0.0119112775678456,1
+41,Fire: Medium Severity,Peat,Atmosphere,0.000443645160537673,1
+41,Fire: Medium Severity,Snag Branch,Atmosphere,0.343709855080407,1
+41,Fire: Medium Severity,Snag Stem,Atmosphere,0.144324738871317,1
