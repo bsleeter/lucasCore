@@ -105,6 +105,11 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
 - With the three fire changes above, the Sierra Nevada example's 22 largest fires of 2015 to 2023 emit 15.0 Tg C against the state's
   15.7 (they emitted 37.2), and fire and clearing emission for 1986 to 2023 falls from 87.9 to 43.9 Tg C; carbon in standing dead
   wood in 2023 rises from 52 to 67 Tg C (`dev/fia/35-sierra-fire-test.R`, `36-sierra-fire-compare.R`).
+- **Salvage logging kills all of the roots, not half.** Its rows sent half of the coarse roots to fine woody debris and half of the
+  fine roots to dead fine roots, and left the other halves alive, while it takes every stem, branch and leaf. The two missing rows
+  of the CBM-CFS3 matrix its shares follow (salvage after insects) are added: coarse roots to dead coarse roots 0.5 and fine roots
+  to litter 0.5, as in a clearcut (`defaults/stockflow/event-pathways.csv`). Salvage acts on disturbed classes, where live roots
+  are small, so totals change little.
 - Stage 16 (Model Record) and `tools/model-record.R` now write the record a release holds as `model/model.xml`: with the Build's carbon capacity
   tables and maps described, which only stage 17 added before (`src/release.R` `rl_model_capacity`, `src/metadata-record.R`). The two differ only in
   the metadata identifier, which a release keeps on its parent record.
