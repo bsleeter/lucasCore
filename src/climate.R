@@ -2,12 +2,12 @@
 # climate.R - the climate-effect models shared by stage 7 (historical, PRISM) and stage 11 (projection, LOCA2)
 # =============================================================================
 # Climate Options picks the model of each effect; defaults/climate/flow-multipliers.csv lists the flow groups of each:
-#   Forest growth      None | Miami NPP | Tree ring (default)
-#   Non-forest growth  None | Miami NPP | RAP fit (default)
+#   Forest growth      None | NCEAS NPP | Tree ring (default)
+#   Non-forest growth  None | NCEAS NPP | RAP fit (default)
 #   Decomposition      None | Q10 (default)
-#   Wetland growth     None | Miami NPP | Temperature (default) | Temperature and Miami NPP: emergent marsh, the flow group Net Growth
+#   Wetland growth     None | NCEAS NPP | Temperature (default) | Temperature and NCEAS NPP: emergent marsh, the flow group Net Growth
 #                      Wetland: Total (to-do 54, 2026-11-16). Forested wetlands grow on the forest flows and take Forest growth
-#   Miami NPP   forest NPP = min(f(MAT), f(MAP)), non-forest NPP = f(MAP) (Lieth 1975); multiplier = year / normal
+#   NCEAS NPP   forest NPP = min(f(MAT), f(MAP)), non-forest NPP = f(MAP) (Del Grosso and others, 2008, the NCEAS model: its tree and non-tree equations; named Miami NPP until 2026-12, but it is not the Miami model of Lieth, 1975); multiplier = year / normal
 #   Tree ring   1 + PrecipCoef (P/Pn - 1) + PrecipLagCoef (P last year/Pn - 1) + TempCoef (T - Tn), coefficients by ecodivision
 #               (defaults/climate/tree-ring-coefficients.csv, tools/make_tree_ring_coefficients.R)
 #   RAP fit     grass and shrub growth fitted to RAP NPP 1986-2023 at the sample windows, by ecodivision, half variance-scaled
@@ -16,9 +16,9 @@
 #               s_k = (season k's rain - its normal) / the water year's normal, for Oct-Dec, Jan-Mar, Apr-Jun, Jul-Sep of the
 #               October-September water year; pl = last water year / normal - 1; ar = log(water-year normal / 500 mm), clamped to the
 #               range the ecodivision's fit saw. PRISM monthly in stage 7; LOCA2 monthly in stage 11
-#   Temperature the temperature term of Miami NPP alone, f(T) / f(Tn) with f = 1 / (1 + exp(1.584 - 0.0622 T)): about 4% more growth
+#   Temperature the temperature term of NCEAS NPP alone, f(T) / f(Tn) with f = 1 / (1 + exp(1.584 - 0.0622 T)): about 4% more growth
 #               per degree C near 15 C. For tidal marsh, which tides and rivers water (rain is a poor driver of its growth)
-#   Temperature and Miami NPP   Temperature in the cells that start as estuarine emergent marsh, Miami NPP (the smaller of its
+#   Temperature and NCEAS NPP   Temperature in the cells that start as estuarine emergent marsh, NCEAS NPP (the smaller of its
 #               temperature and precipitation terms) in every other cell: inland marsh
 #   Q10         Q10 ^ ((T - Tn) / 10), Q10 read from the CBM DOM table for the listed pools (the same values stage 3 uses)
 #   None        no multiplier: the flow runs at normal climate every year
@@ -26,7 +26,7 @@
 # were fitted to" for PRISM years and LOCA2 years alike (the delta method).
 # =============================================================================
 
-WETLAND_GROWTH <- c("None", "Miami NPP", "Temperature", "Temperature and Miami NPP")   # Climate Options: Wetland Growth, 1 to 4
+WETLAND_GROWTH <- c("None", "NCEAS NPP", "Temperature", "Temperature and NCEAS NPP")   # Climate Options: Wetland Growth, 1 to 4
 TIDAL_MARSH_CLASS <- "Wetland: Estuarine Emergent"
 SOIL_Q10_GROUP <- "Q10 Soil Flows"   # the upland soil's CO2 flow (Emission: BG Slow -> Atmosphere): a multiplier only when the soil's Q10 is not 1
 # the Climate Options columns climate_flows reads: stages 7 and 11 ask for these alone, so a Build that differs only in another
@@ -36,9 +36,9 @@ CLIMATE_EFFECT_COLS <- c("ForestGrowthModel", "NonForestGrowthModel", "Decomposi
 # the flow groups and model of each climate effect, from Climate Options; None effects dropped
 climate_flows <- function(co, stage, q10 = NULL) {   # q10: fixed Q10s by flow group that replace the table's (Wetland Methane)
   choice <- function(v, labels) { v <- v[1]; if (is.null(v) || is.na(v)) return(NA_character_)
-    if (is.numeric(v)) labels[v] else labels[match(tolower(v), tolower(labels))] }
-  model <- c(ForestGrowth = choice(co$ForestGrowthModel, c("None", "Miami NPP", "Tree ring")),
-             NonForestGrowth = choice(co$NonForestGrowthModel, c("None", "Miami NPP", "RAP fit")),
+    if (is.numeric(v)) labels[v] else labels[match(sub("miami npp", "nceas npp", tolower(v), fixed = TRUE), tolower(labels))] }   # the name before the rename still reads
+  model <- c(ForestGrowth = choice(co$ForestGrowthModel, c("None", "NCEAS NPP", "Tree ring")),
+             NonForestGrowth = choice(co$NonForestGrowthModel, c("None", "NCEAS NPP", "RAP fit")),
              Decomposition = choice(co$DecompositionModel, c("None", "Q10")),
              WetlandGrowth = choice(co$WetlandGrowthModel, WETLAND_GROWTH))
   # a scenario or library from before the choice (no value): the default, as the Climate Options page shows it
@@ -145,12 +145,12 @@ climate_params <- function(fm, P, stage, state_class_file = NULL) {
         paste(sprintf("%s %s/%s/%s/%s/%s/%s x%s (%s)", used$StratumId, used$OndCoef, used$JfmCoef, used$AmjCoef, used$JasCoef, used$PrecipLagCoef,
                       used$TempCoef, used$Scale, used$Source), collapse = "; "))
   }
-  # Wetland growth = Temperature and Miami NPP: the cells that start as estuarine emergent marsh (the scenario's state class map)
+  # Wetland growth = Temperature and NCEAS NPP: the cells that start as estuarine emergent marsh (the scenario's state class map)
   tidal <- NULL
-  if ("Temperature and Miami NPP" %in% fm$Model) { scl <- stsim_list("StateClass"); id <- as.integer(scl$Id[match(TIDAL_MARSH_CLASS, scl$Name)])
-    if (is.null(state_class_file) || is.na(state_class_file) || !file.exists(state_class_file) || is.na(id)) { say("Wetland growth: no state class map (or no %s class), so every marsh cell takes Miami NPP", TIDAL_MARSH_CLASS)
+  if ("Temperature and NCEAS NPP" %in% fm$Model) { scl <- stsim_list("StateClass"); id <- as.integer(scl$Id[match(TIDAL_MARSH_CLASS, scl$Name)])
+    if (is.null(state_class_file) || is.na(state_class_file) || !file.exists(state_class_file) || is.na(id)) { say("Wetland growth: no state class map (or no %s class), so every marsh cell takes NCEAS NPP", TIDAL_MARSH_CLASS)
     } else { S <- rast(state_class_file); tidal <- mask(ifel(!is.na(S) & S == id, 1, 0), P)
-      say("Wetland growth: %d cells start as estuarine emergent marsh and take the temperature response; every other cell Miami NPP", as.integer(global(tidal, "sum", na.rm = TRUE)[[1]])) } }
+      say("Wetland growth: %d cells start as estuarine emergent marsh and take the temperature response; every other cell NCEAS NPP", as.integer(global(tidal, "sum", na.rm = TRUE)[[1]])) } }
   # Climate response draws in the run: the tree-ring and RAP fit coefficients of each draw, by the study area's strata
   draws <- NULL; nd <- getOption("lucas.climate.draws", NA_integer_)
   if (!is.na(nd)) for (md in intersect(names(CLIMATE_DRAWS), fm$Model)) { cd <- CLIMATE_DRAWS[[md]]
@@ -173,10 +173,10 @@ RAP_SEASONS <- list(ond = 10:12, jfm = 1:3, amj = 4:6, jas = 7:9)   # months of 
 # what emit() takes for RAP fit: S, the year's rain by season (a list by RAP_SEASONS); S1, last year's; Sn, the 1991-2020 normals
 rap_water_year <- function(S, S1, Sn) list(S = S, Sn = Sn, Pn = Reduce(`+`, Sn), Pl = Reduce(`+`, S1))
 
-miami_t <- function(t) 2540 / (1 + exp(1.584 - 0.0622 * t))   # the temperature term of Miami NPP (Lieth 1975), alone
-miami <- function(t, p, forest) { if (!forest) return(6116 * (1 - exp(-6.05e-5 * p)))
+nceas_t <- function(t) 2540 / (1 + exp(1.584 - 0.0622 * t))   # the temperature term of NCEAS NPP (Del Grosso and others, 2008), alone
+nceas <- function(t, p, forest) { if (!forest) return(6116 * (1 - exp(-6.05e-5 * p)))
   min(2540 / (1 + exp(1.584 - 0.0622 * t)), (0.551 * p^1.055) / exp(0.000306 * p)) }
-climate_normals <- function(Tn, Pn) list(forest = miami(Tn, Pn, TRUE), nonforest = miami(Tn, Pn, FALSE))
+climate_normals <- function(Tn, Pn) list(forest = nceas(Tn, Pn, TRUE), nonforest = nceas(Tn, Pn, FALSE))
 
 # the lon/lat window of the climate data around the model grid
 climate_window <- function(P) ext(project(as.polygons(ext(P) + 20000, crs = crs(P)), "EPSG:4269")) + 0.5   # NAD83 lon/lat: the model grid's datum, so no datum shift (PRISM is NAD83; LOCA2's WGS84 is within a metre)
@@ -191,7 +191,7 @@ climate_emitter <- function(fm, P, prm) {
     r <- mask(project(x, P, method = "bilinear"), P); n <- global(is.na(r) & !is.na(P), "sum")[[1]]
     r <- mask(cover(r, init(P, fill)), P); attr(r, "unfilled") <- n; r }
   # Ty, Py: the year's annual mean temperature and precipitation; Pl: last year's precipitation; Tn, Pn: the 1991-2020 normal of the same
-  # data; nrm: the normal's Miami NPP; wy: the water years RAP fit uses (rap_water_year()): S, the year's seasonal rain (a list by
+  # data; nrm: the normal's NCEAS NPP; wy: the water years RAP fit uses (rap_water_year()): S, the year's seasonal rain (a list by
   # RAP_SEASONS), Sn their 1991-2020 normals, Pn the water-year normal, Pl last water year's rain
   e$emit <- function(y, Ty, Py, Pl, Tn, Pn, nrm, climate, wy = NULL) {
     tr <- NULL   # the tree-ring terms, made once a year for every forest flow group
@@ -210,10 +210,10 @@ climate_emitter <- function(fm, P, prm) {
         pl <- to_grid(wy$Pl / wy$Pn - 1, fill = 0); ta <- tg("dT", Ty - Tn, fill = 0); rp <- list(ar = ar, s = s, pl = pl, ta = ta)   # (rp: kept for the draws)
         max(1 + (cf$ond + cf$ond_a * ar) * s$ond + (cf$jfm + cf$jfm_a * ar) * s$jfm + (cf$amj + cf$amj_a * ar) * s$amj + cf$jas * s$jas +
               (cf$bl + cf$bl_a * ar) * pl + cf$bt * ta, 0)
-      } else if (md == "Miami NPP") { forest <- fm$Role[j] %in% c("ForestGrowth", "WetlandGrowth"); tg(if (forest) "miami forest" else "miami nonforest", miami(Ty, Py, forest) / nrm[[if (forest) "forest" else "nonforest"]])   # marsh: the smaller of the temperature and precipitation terms, as forest
-      } else if (md == "Temperature") { tg("miami t", miami_t(Ty) / miami_t(Tn))
-      } else if (md == "Temperature and Miami NPP") { rm <- tg("miami forest", miami(Ty, Py, TRUE) / nrm$forest)
-        if (is.null(prm$tidal)) rm else { rt <- tg("miami t", miami_t(Ty) / miami_t(Tn)); x <- ifel(prm$tidal == 1, rt, rm); attr(x, "unfilled") <- max(attr(rm, "unfilled"), attr(rt, "unfilled")); x }
+      } else if (md == "NCEAS NPP") { forest <- fm$Role[j] %in% c("ForestGrowth", "WetlandGrowth"); tg(if (forest) "nceas forest" else "nceas nonforest", nceas(Ty, Py, forest) / nrm[[if (forest) "forest" else "nonforest"]])   # marsh: the smaller of the temperature and precipitation terms, as forest
+      } else if (md == "Temperature") { tg("nceas t", nceas_t(Ty) / nceas_t(Tn))
+      } else if (md == "Temperature and NCEAS NPP") { rm <- tg("nceas forest", nceas(Ty, Py, TRUE) / nrm$forest)
+        if (is.null(prm$tidal)) rm else { rt <- tg("nceas t", nceas_t(Ty) / nceas_t(Tn)); x <- ifel(prm$tidal == 1, rt, rm); attr(x, "unfilled") <- max(attr(rm, "unfilled"), attr(rt, "unfilled")); x }
       } else { q <- prm$q10[[g]]; if (inherits(q, "SpatRaster")) q^(tg("dT", Ty - Tn, fill = 0) / 10) else tg(paste("q10", paste(sprintf("%.17g", q), collapse = " ")), q^((Ty - Tn) / 10)) }   # Q10 by ecodivision: a raster
       if (!is.null(attr(r, "unfilled"))) e$unfilled <- max(e$unfilled, attr(r, "unfilled"))
       r <- round(r, 3)
@@ -268,7 +268,7 @@ climate_worker_year <- function(y) { w <- get(".climate_w", envir = globalenv())
   e$rows <- list(); e$summ <- list(); e$draws <- list(); e$unfilled <- 0; x <- climate_year_fields(y, f)
   e$emit(y, x$Ty, x$Py, x$Pl, f$Tn, f$Pn, f$nrm, f$climate, x$wy)
   list(rows = e$rows, summ = e$summ, draws = e$draws, unfilled = e$unfilled) }
-CLIMATE_WORKER_NAMES <- c("climate_emitter", "climate_unpack", "climate_year_fields", "prism_year_fields", "climate_worker_setup", "climate_worker_year", "rap_water_year", "miami", "miami_t",
+CLIMATE_WORKER_NAMES <- c("climate_emitter", "climate_unpack", "climate_year_fields", "prism_year_fields", "climate_worker_setup", "climate_worker_year", "rap_water_year", "nceas", "nceas_t",
                           "climate_draw_values", "climate_draw_rap_values", "RAP_SEASONS", "write_raster", "write_raster_at", "TD", "env", "clear_syncrosim_proj")
 climate_emit_years <- function(em, fm, P, prm, years, fields, label) {
   pfile <- tryCatch(terra::sources(P)[1], error = function(e) ""); onfile <- !is.na(pfile) && nzchar(pfile) && file.exists(pfile)

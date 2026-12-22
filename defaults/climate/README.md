@@ -1,18 +1,18 @@
 # Climate multipliers (stage 7)
 
 - `flow-multipliers.csv`: the flow groups of each climate effect (role), and for decomposition the CBM DOM pools whose Q10 applies.
-  Climate Options (scenario sheet) picks each role's model: forest growth None / Miami NPP / Tree ring (default), non-forest growth
-  None / Miami NPP / RAP fit (default), decomposition None / Q10 (default). None writes no multiplier: the flow runs at normal climate.
+  Climate Options (scenario sheet) picks each role's model: forest growth None / NCEAS NPP / Tree ring (default), non-forest growth
+  None / NCEAS NPP / RAP fit (default), decomposition None / Q10 (default). None writes no multiplier: the flow runs at normal climate.
 - `tree-ring-coefficients.csv`: the tree-ring forest growth response by FIA ecodivision (stsim stratum name and Id):
   `multiplier = 1 + PrecipCoef (P/Pn - 1) + PrecipLagCoef (P last year/Pn - 1) + TempCoef (T - Tn)`, floored at 0, with Pn and Tn the
   1991-2020 mean of the same PRISM files. Built by `tools/make_tree_ring_coefficients.R`: standard ring-width indices of 1,288 CONUS
   ITRDB chronologies (NOAA NCEI, `Data Sources/ITRDB`) regressed on PRISM annual climate at each site (1895-2023, current PRISM release,
   on the 800 m grid, `climate/prism/annual-us30s` in a data home: refitted 2026-11-23, when the model moved from PRISM 4 km to
   800 m; no coefficient moved by more than 0.007 and the leave-one-site-out skill is the same), pooled by ecodivision with a random-effects mean. Ecodivisions with fewer than 10 sites
-  (Marine, Savanna) take the pooled CONUS coefficients. `MiamiBeta` is the ring-width slope on the Miami multiplier (for reference).
+  (Marine, Savanna) take the pooled CONUS coefficients. `MiamiBeta` is the ring-width slope on the NCEAS NPP multiplier (for reference).
 
 Why tree ring is the default (2026-10-20, dev/climate/05-07): predicting each site's annual ring-width index from the other sites'
-coefficients, the Miami forest multiplier does worse than a constant (RMSE 0.285 vs 0.266); Miami's swings are about twice what ring
+coefficients, the NCEAS NPP forest multiplier does worse than a constant (RMSE 0.285 vs 0.266); its swings are about twice what ring
 growth supports (pooled slope 0.51; Mediterranean Mountains 0.27, Marine Mountains 0.14). The tree-ring response does best (RMSE 0.260,
 r 0.42), mostly through last year's precipitation, which matters as much as this year's; temperature has almost no effect. Ring width is
 the most climate-sensitive part of growth and ITRDB sites were chosen for climate sensitivity, so these coefficients are upper bounds on
@@ -39,7 +39,7 @@ are scaled by `Scale` = k^0.5, k = RAP's SD over the fit's in the ecodivision (1
 4-7% more RMSE and beating the window's own mean in 57-69% of windows (84% unscaled). Fully matching RAP's SD would cost far more
 (beats the mean in 27-45%), and part of RAP's variation is likely retrieval noise. Earlier forms (calendar-year and water-year
 total rain, `05-rap-climate-fit.R`) reproduced 0.33-0.45 of the variation. Climate Options: Non-Forest Growth = RAP fit uses it, the
-default since 2026-11-07 (Miami NPP swings 1.0-2.4 times RAP's variation). Rain is PRISM monthly (on the grid Climate Options picks, 800 m or 4 km: `src/prism.R`) in stage 7 and LOCA2 monthly (`loca2_annual("ppt_seasons")`)
+default since 2026-11-07 (NCEAS NPP swings 1.0-2.4 times RAP's variation). Rain is PRISM monthly (on the grid Climate Options picks, 800 m or 4 km: `src/prism.R`) in stage 7 and LOCA2 monthly (`loca2_annual("ppt_seasons")`)
 in stage 11, against each source's own 1991-2020 seasonal normals.
 
 ## Projections (LOCA2)

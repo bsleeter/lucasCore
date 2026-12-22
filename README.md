@@ -73,7 +73,7 @@ lucasCore ships a starter library. An Empty Library does not work: it has no def
      projection end year (blank = no projection; it starts the year after the historical end); Forest Type Map: TreeMap (default), LANDFIRE EVT 2016 (gaps from neighbouring cells or from the USFS map), or USFS forest type groups
    - **Study Area**: one row per unit, from any source ("State: California", "Ecodivision: Mediterranean Mountains", "Pyrome: ...",
      "HUC8: ..."); blank = all of CONUS
-   - **Climate Options**: forest growth (None / Miami NPP / Tree ring), non-forest growth, decomposition; when projecting, the
+   - **Climate Options**: forest growth (None / NCEAS NPP / Tree ring), non-forest growth, decomposition; when projecting, the
      scenario (SSP), climate model and replicate
 5. Run **Build**. Its dependency (Stock-Flow Definitions) and pipeline (stages 1, 5, 2, 3, 4, 6, 7, 8) are already set. California at
    1 km takes about 50 minutes; the result scenario holds every input an ST-Sim historical run needs except Run Control.
@@ -163,7 +163,7 @@ is unchanged). `--units` takes Study Area units, comma-separated (default "Count
 | `tests/phaseA-smoke.R [--units=] [--secondary=] [--tertiary=]` | stage 1; with States strata, compares with the CONUS 1km model | 4 min |
 | `tests/phaseB-growth.R`, `tests/phaseB-flows.R` | stage 2; stages 2-4 | 13, 21 min |
 | `tests/phaseC-initial.R`, `tests/phaseD-transitions.R` | stages 1 + 5; 1 + 5 + 6 | 17, 30 min |
-| `tests/phaseE-climate.R` | stages 1 + 7, then stage 7 with Miami, None, two projections and three refused setups | 25 min |
+| `tests/phaseE-climate.R` | stages 1 + 7, then stage 7 with NCEAS NPP, None, two projections and three refused setups | 25 min |
 | `tests/phaseF-pipeline.R` | the whole build: stages 1, 5, 2, 3, 4, 6, 7, 8 | 51 min (California) |
 | `tests/phaseG-starter.R` | the starter: Growth Curves, then Build depending on it | 35 min |
 | `tests/phaseH-copy-curves.R` | stages 1-4 with curves copied from another library, and three refused sources | 10 min |

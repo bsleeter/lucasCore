@@ -4,6 +4,10 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
 
 ## Unreleased
 
+### Changed
+
+- The growth response called "Miami NPP" is now "NCEAS NPP" on the Climate Options and Ensemble pages, in the logs and in the User Guide, and is credited to Del Grosso and others (2008), whose tree and non-tree equations it has always used. It is not the Miami model of Lieth (1975), which the code comments named. No result changes. Libraries store the choice as a number, so they need no update; an ensemble member already named "Growth by Miami NPP" keeps its name, and a setting file that gives the choice by its old name still reads.
+
 ### Fixed
 
 - The dead organic matter reporting groups hold the pools their names say. "DOM: Belowground" held the four aboveground pools (leaf litter, branch litter, down stems, humus) and "DOM: Aboveground" only the snags; the four are now in "DOM: Aboveground". Deep soil and peat, counted in "DOM: Soil" and "Total Ecosystem", were missing from "DOM: Total" and "DOM: Belowground" and are now in both, so above and below ground add up to "DOM: Total", and biomass and "DOM: Total" add up to "Total Ecosystem". No pool or flow changes: only the group totals of a run, from a library's next Build. "DOM: Total" rises where there is deep soil or peat carbon.

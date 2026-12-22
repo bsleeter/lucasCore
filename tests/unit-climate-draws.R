@@ -79,10 +79,10 @@ expect("the iteration after the last draw names the package's own maps", identic
 expect("every iteration, and the rows with none, has the 1.0 map the year after the last", all(basename(rows[Timestep == 2003, MultiplierFileName]) == "One.tif") &&
        nrow(rows[Timestep == 2003 & !is.na(Iteration)]) == 4 * ng && nrow(rows[Timestep == 2003 & is.na(Iteration)]) == ng)
 expect("the stage's checks pass and the log names the draws", all(vapply(checks, `[[`, TRUE, "ok")) && any(grepl("every draw has a map", vapply(checks, `[[`, "", "what"))) && any(grepl("3 draws of the tree-ring coefficients", said)))
-# no draws asked for: no Iteration rows; Miami NPP with a number: said and ignored
+# no draws asked for: no Iteration rows; NCEAS NPP with a number: said and ignored
 r0 <- run(within(co, ResponseDraws <- NA)); expect("blank: the rows are as before, with no iteration", !"Iteration" %in% names(r0$out$rows) || all(is.na(r0$out$rows$Iteration)))
 said <- character(); r2 <- run(within(co, ForestGrowthModel <- 2L))
-expect("forest growth by Miami NPP: the setting is ignored and the log says so", (!"Iteration" %in% names(r2$out$rows) || all(is.na(r2$out$rows$Iteration))) && any(grepl("has no draws", said)))
+expect("forest growth by NCEAS NPP: the setting is ignored and the log says so", (!"Iteration" %in% names(r2$out$rows) || all(is.na(r2$out$rows$Iteration))) && any(grepl("has no draws", said)))
 # ---- the RAP fit (non-forest growth) -------------------------------------------------------------------------------------------
 DR <- fread(file.path(pkg, "defaults/climate/draws/rap-climate-coefficients.csv")); CR <- fread(file.path(pkg, "defaults/climate/rap-climate-coefficients.csv")); rc <- e$CLIMATE_DRAWS[["RAP fit"]]$cols
 expect("the package holds as many draws of the RAP fit coefficients, each with every stratum and every coefficient", setequal(DR$Draw, seq_len(nd)) && all(rc %in% names(DR)) &&
@@ -112,7 +112,7 @@ expect("the package's own non-forest map is the fit's, and each draw's holds tha
        all(vapply(1:3, function(k) isTRUE(all.equal(vr(k), wr(DR[Draw == k][match(cells, Id)]), tolerance = 1e-6)), TRUE)), paste(vr(1), collapse = " "))
 expect("the iteration after the last draw names the package's own non-forest maps too", identical(sort(rb$rows[Iteration == 4 & Timestep <= 2002 & FlowGroupId == gn[1], MultiplierFileName]), sort(rb$rows[is.na(Iteration) & Timestep <= 2002 & FlowGroupId == gn[1], MultiplierFileName])))
 said <- character(); r3 <- runb(within(co, { NonForestGrowthModel <- 3L; ForestGrowthModel <- 2L }))
-expect("non-forest growth by RAP fit with forest growth by Miami NPP: draws for the non-forest group only, and the log says which has none",
-       setequal(unique(r3$rows[!is.na(Iteration) & Timestep <= 2002, FlowGroupId]), gn) && any(grepl("forest growth is Miami NPP, which has no draws", said)))
+expect("non-forest growth by RAP fit with forest growth by NCEAS NPP: draws for the non-forest group only, and the log says which has none",
+       setequal(unique(r3$rows[!is.na(Iteration) & Timestep <= 2002, FlowGroupId]), gn) && any(grepl("forest growth is NCEAS NPP, which has no draws", said)))
 expect("stage 7 stops when another set of draws in the run has a different number", any(grepl("give the same number in each", readLines(file.path(pkg, "src/7-climate-multipliers.R")), fixed = TRUE)))
 cat(sprintf("\n%d passed, %d failed\n", ok, bad)); if (bad) quit(status = 1)

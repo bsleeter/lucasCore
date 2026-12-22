@@ -42,9 +42,9 @@ Climate sensitivity,No climate effects,Co2Series,1
 Climate sensitivity,CO2 off,Co2Series,1
 Climate sensitivity,CO2 low,Co2Series,2
 Climate sensitivity,CO2 high,Co2Series,4
-Climate sensitivity,Growth by Miami NPP,ForestGrowthModel,2
-Climate sensitivity,Growth by Miami NPP,NonForestGrowthModel,2
-Climate sensitivity,Growth by Miami NPP,WetlandGrowthModel,2
+Climate sensitivity,Growth by NCEAS NPP,ForestGrowthModel,2
+Climate sensitivity,Growth by NCEAS NPP,NonForestGrowthModel,2
+Climate sensitivity,Growth by NCEAS NPP,WetlandGrowthModel,2
 Decomposition response,Decomposition Q10 low,LitterQ10,1.4
 Decomposition response,Decomposition Q10 low,DeadWoodQ10,1.4
 Decomposition response,Decomposition Q10 high,LitterQ10,3

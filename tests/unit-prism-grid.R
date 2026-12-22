@@ -72,7 +72,7 @@ for (n in names(stubs)) assign(n, stubs[[n]], envir = e)
 for (n in c("rast", "focal", "global", "res", "project", "mask", "cover", "init", "values", "ifel", "classify")) assign(n, get(n, asNamespace("terra")), envir = e)
 P <- rast(xmin = -75.80, xmax = -75.60, ymin = 36.20, ymax = 36.30, resolution = 0.002, crs = "EPSG:4269", vals = 1L)
 fm <- e$climate_flows(data.frame(ForestGrowthModel = 1L, NonForestGrowthModel = 1L, DecompositionModel = 1L, WetlandGrowthModel = 3L), "t"); prm <- e$climate_params(fm, P, "t", NULL)
-wt <- round(e$miami_t(22) / e$miami_t(20), 3)
+wt <- round(e$nceas_t(22) / e$nceas_t(20), 3)
 reach <- function(cell) { f <- rast(xmin = -76.5, xmax = -75, ymin = 35.5, ymax = 37, resolution = cell, crs = "EPSG:4269"); x <- crds(f)[, 1]
   field <- function(v) setValues(f, ifelse(x < -75.75, v, NA)); em <- e$climate_emitter(fm, P, prm)
   em$emit(2001, field(22), field(1000), field(1000), field(20), field(1000), e$climate_normals(20, 1000), "test")

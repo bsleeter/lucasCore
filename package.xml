@@ -512,10 +512,10 @@
 	</dataSheet>
 
 	<dataSheet name="ClimateOptions" displayName="Climate Options" isSingleRow="True" viewClassName="lucasCoreUI.ClimateOptionsView" viewClassAssembly="lucasCoreUI">
-		<column name="ForestGrowthModel" displayName="Forest Growth (None = normal climate every year)" dataType="Integer" validationType="List" formula1="1:None|2:Miami NPP|3:Tree ring" defaultValue="3"/>
-		<column name="NonForestGrowthModel" displayName="Non-Forest Growth" dataType="Integer" validationType="List" formula1="1:None|2:Miami NPP|3:RAP fit" defaultValue="3"/>
+		<column name="ForestGrowthModel" displayName="Forest Growth (None = normal climate every year)" dataType="Integer" validationType="List" formula1="1:None|2:NCEAS NPP|3:Tree ring" defaultValue="3"/>
+		<column name="NonForestGrowthModel" displayName="Non-Forest Growth" dataType="Integer" validationType="List" formula1="1:None|2:NCEAS NPP|3:RAP fit" defaultValue="3"/>
 		<column name="DecompositionModel" displayName="Decomposition" dataType="Integer" validationType="List" formula1="1:None|2:Q10" defaultValue="2"/>
-		<column name="WetlandGrowthModel" displayName="Wetland Growth (emergent marsh)" dataType="Integer" isOptional="True" validationType="List" formula1="1:None|2:Miami NPP|3:Temperature|4:Temperature and Miami NPP" defaultValue="3"/>
+		<column name="WetlandGrowthModel" displayName="Wetland Growth (emergent marsh)" dataType="Integer" isOptional="True" validationType="List" formula1="1:None|2:NCEAS NPP|3:Temperature|4:Temperature and NCEAS NPP" defaultValue="3"/>
 		<!-- the PRISM grid stages 2, 3 and 7 read (src/prism.R): 800 m since lucasCore 1.9, or the 4 km grid of every earlier Build. No value = 800 m -->
 		<column name="PrismGrid" displayName="PRISM Grid (the historical climate, and the normals of the growth curves and decay rates)" dataType="Integer" isOptional="True" validationType="List" formula1="1:800 m|2:4 km" defaultValue="1"/>
 		<!-- Climate response draws in the run (uncertainty work package 5; src/climate.R climate_draws): iteration k of a run uses draw k of

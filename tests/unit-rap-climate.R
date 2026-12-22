@@ -55,7 +55,7 @@ local({ write_raster <- function(r, f, type) { f <- file.path(wd, f); terra::wri
   expect("a rainless year is floored at 0, not negative", all(v >= 0) && all(v < 1)) })
 # the model knows it
 cl <- paste(cl, collapse = "\n")
-expect("src/climate.R offers RAP fit for non-forest growth", grepl('c("None", "Miami NPP", "RAP fit")', cl, fixed = TRUE) && grepl("rap-climate-coefficients.csv", cl, fixed = TRUE))
+expect("src/climate.R offers RAP fit for non-forest growth", grepl('c("None", "NCEAS NPP", "RAP fit")', cl, fixed = TRUE) && grepl("rap-climate-coefficients.csv", cl, fixed = TRUE))
 px <- paste(readLines(file.path(pkg, "package.xml")), collapse = "\n")
-expect("package.xml lists 3:RAP fit for Non-Forest Growth", grepl('name="NonForestGrowthModel"[^>]*formula1="1:None\\|2:Miami NPP\\|3:RAP fit"', px))
+expect("package.xml lists 3:RAP fit for Non-Forest Growth", grepl('name="NonForestGrowthModel"[^>]*formula1="1:None\\|2:NCEAS NPP\\|3:RAP fit"', px))
 cat(sprintf("\n%d passed, %d failed\n", ok, bad)); if (bad) quit(status = 1)
