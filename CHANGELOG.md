@@ -4,6 +4,8 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
 
 ## Unreleased
 
+## 2.7.0 - 2026-12-22
+
 ### Added
 
 - **A data release chooses how much of its runs it holds: the What to Include page.** A run of 11 iterations wrote 8 GB of tables, and the
@@ -18,7 +20,7 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
     2 GB for Pyrome 26), the whole library, or none.
   Each run's record, the parent record and the README say what was chosen. New sheet `DataReleaseContent`, which SyncroSim adds to a
   library by itself (`ui/DataReleaseContentView.cs`, `src/release.R`, `src/17-data-release.R`, `defaults/metadata/data-dictionary.csv`;
-  `tests/unit-release.R`). **This makes the next release 2.7.0.**
+  `tests/unit-release.R`).
 - **A data release holds what the package has learned to write since the stage was made.** Stage 17 (and
   `tools/data-release.R`) now also write:
   - for a projection, the Projection Setup and Projection Climate results it ran on: each of their stages is a process step
