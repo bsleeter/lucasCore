@@ -555,6 +555,23 @@ namespace lucasCoreUI
             AddMembership(store, "Emission: BG Slow -> Atmosphere", "Q10 Soil Flows", "1");
         }
 
+        // ---- 2.7 (data release content, 2026-12): the What to Include page of a Data Release scenario (lucasCore_DataReleaseContent) is a
+        // new table, which SyncroSim adds by itself; a blank sheet takes the defaults named on the page, so no row is written. No column
+        // was added to an existing sheet. The fire carbon flows, the salvage root rows and MTBS class 1 left unburned are in the package
+        // defaults (defaults/stockflow, defaults/carbon-assumptions, defaults/transitions): a library takes them with its next Build,
+        // and its earlier Builds and runs stay as they are. The check is for a library whose table an earlier 2.7 development copy made
+        // without a column. No apostrophe in the description ------------------------------------------------------------------------
+        [Update(2.7, "lucasCore 2.7: the What to Include page of a Data Release scenario, which chooses the tables, maps and library backup a release holds; the fire carbon flows and MTBS class 1 left unburned come with the next Build")]
+        public static void Update_2_700(DataStore store)
+        {
+            const string t = "lucasCore_DataReleaseContent";
+            string[] ints = { "Tables", "TableStrata", "MapStateClass", "MapAge", "MapTransition", "MapStock", "MapCarbon", "MapFlow", "MapEmptyGroups", "Archive" };
+            foreach (string c in ints) AddColumn(store, t, c, "INTEGER");
+            AddColumn(store, t, "PercentileLow", "DOUBLE");
+            AddColumn(store, t, "PercentileHigh", "DOUBLE");
+            AddColumn(store, t, "MapIterations", "TEXT");
+        }
+
         // ---- 1.5 (wetland methane, 2026-11): wetland classes release part of what their soil and litter emit as CH4 (src/flows.R,
         // src/nonforest-solve.R). The rows are the ones defaults/stsim and defaults/stockflow gained (generated from them). The three
         // Wetland Methane sheets are new tables, which SyncroSim adds by itself. A library keeps running on its earlier Builds; the
