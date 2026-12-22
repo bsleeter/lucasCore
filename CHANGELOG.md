@@ -4,6 +4,8 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
 
 ## Unreleased
 
+## 2.7.1 - 2026-12-22
+
 ### Changed
 
 - The growth response called "Miami NPP" is now "NCEAS NPP" on the Climate Options and Ensemble pages, in the logs and in the User Guide, and is credited to Del Grosso and others (2008), whose tree and non-tree equations it has always used. It is not the Miami model of Lieth (1975), which the code comments named. No result changes. Libraries store the choice as a number, so they need no update; an ensemble member already named "Growth by Miami NPP" keeps its name, and a setting file that gives the choice by its old name still reads.
