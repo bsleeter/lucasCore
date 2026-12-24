@@ -171,7 +171,9 @@ if (startsWith(fmap, "TreeMap")) {
     win <- function(r) project(as.polygons(ext(R) + 3000, crs = crs(R)), crs(r))
     hit <- Filter(function(f) { r <- rast(f); !is.null(intersect(ext(r), ext(win(r)))) }, tiles)
     if (!length(hit)) fail("no USFS forest type group tile covers the study area (%s)", ftf)
-    us <- lapply(hit, function(f) { r <- rast(f); levels(r) <- NULL; crop(r, win(r)) })
+    # the tiles carry no no-data flag: 65535 fills each outside its own region, and would count as a group in the crosswalk check
+    # and hide the next tile's pixels in the mosaic (seen where a study area reaches a tile's edge: El Dorado County, PSW and RMS)
+    us <- lapply(hit, function(f) { r <- rast(f); levels(r) <- NULL; NAflag(r) <- 65535; crop(r, win(r)) })
     attr_hit <- paste(sub("_ForestType[.]tif$", "", basename(hit)), collapse = ", ")
     r <- if (length(us) == 1) us[[1]] else do.call(merge, us); attr(r, "tiles") <- attr_hit; r }
   ftu <- function(u) { xu <- xsrc("USFS Forest Type Group"); classify(u, cbind(xu$Code, ftg(xu$Id)), others = NA) }

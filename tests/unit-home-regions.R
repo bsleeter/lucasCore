@@ -71,6 +71,13 @@ pick <- function(col, box) { p <- home_pick(home, col, layout[Column == col, Hom
 expect("study area inside P26 reads P26 (smallest)", identical(pick("TestFile", P26 + c(5000, 5000, -5000, -5000)), "regions/P26"))
 expect("study area in CA outside P26 reads CA", identical(pick("TestFile", c(-2300000, 1300000, -2200000, 1400000)), "regions/CA"))
 expect("study area in FAR reads FAR", identical(pick("TestFile", FAR + c(1, 1, -1, -1)), "regions/FAR"))
+# a Build grid snapped outward to a coarse cell reaches past its own region's box by part of a cell (El Dorado County at 1,000 m:
+# 471 m); the grid's box less one cell still reads that region, where the grid's full box would turn it down
+g <- terra::rast(xmin = P26[1] - 471, xmax = P26[3] + 215, ymin = P26[2] - 386, ymax = P26[4] + 394, resolution = 1000, crs = "EPSG:5070")
+full <- as.vector(terra::ext(g))[c(1, 3, 2, 4)]
+expect("a coarse grid's full box does not fit its region", isFALSE(manifest_covers(file.path(home, "regions/P26"), "TestFile", full)))
+expect("a coarse grid's box less one cell reads its own region", identical(pick("TestFile", grid_box(g)), "regions/P26"))
+expect("grid_box takes one cell off every side", isTRUE(all.equal(grid_box(g), full + c(1000, 1000, -1000, -1000))))
 expect("national dataset read at the top", identical(pick("TestNational", P26), "the top of the home"))
 nc <- home_pick(home, "TestFile", "t/file/*.tif", c(0, 0, 10, 10))
 expect("nothing covers: a folder is still returned for the coverage message", !is.null(nc) && isFALSE(manifest_covers(nc$dir, "TestFile", c(0, 0, 10, 10))))

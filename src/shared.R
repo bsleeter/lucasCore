@@ -315,7 +315,7 @@ study_box <- function() {
     ic <- as.data.table(datasheet(scn, "stsim_InitialConditionsSpatial", optional = TRUE, lookupsAsFactors = FALSE, cols = "StratumFileName"))
     sa <- read_ds("StudyArea"); want <- if (nrow(sa)) unique(as.character(sa$UnitId)) else character()
     if (nrow(ic) && "StratumFileName" %in% names(ic) && !is.na(ic$StratumFileName[1]) && file.exists(ic$StratumFileName[1])) {
-      r <- terra::rast(ic$StratumFileName[1]); as.vector(terra::ext(terra::project(terra::as.polygons(terra::ext(r), crs = terra::crs(r)), "EPSG:5070")))[c(1, 3, 2, 4)]
+      grid_box(terra::rast(ic$StratumFileName[1]))   # less one cell, as home_coverage checks it: or a coarse grid turns down its own region folder
     } else if (!is.null(bd <- study_boundary())) as.numeric(sf::st_bbox(bd$poly)) else if (!length(want)) c(-2400000, 200000, 2300000, 3200000) else {
       if (!exists("strata_polygons", mode = "function")) source(pkg_file("src", "strata.R"))
       ul <- stsim_list("SecondaryStratum"); uid <- as.integer(ul$Id)[match(want, ul$Name)]
@@ -355,8 +355,8 @@ data_sources_used <- function() {
 # the named columns against a wider extent (a fitting region, a kernel's reach) without changing the stage's own.
 .home_cov <- new.env(); .home_cov$used <- character(); .home_cov$box <- NULL; .home_cov$what <- "the study area"; .home_cov$dirs <- list(); .home_cov$read <- list()
 home_coverage <- function(x, cols = NULL, what = "the study area", warn_only = FALSE) {
-  e <- if (inherits(x, "SpatRaster")) { r <- terra::res(x)[1]; terra::as.polygons(terra::ext(x) - r, crs = terra::crs(x)) } else if (inherits(x, "SpatVector")) terra::as.polygons(terra::ext(x), crs = terra::crs(x)) else terra::vect(sf::st_as_sfc(sf::st_bbox(x)))
-  box <- as.vector(terra::ext(terra::project(e, "EPSG:5070")))[c(1, 3, 2, 4)]
+  box <- if (inherits(x, "SpatRaster")) grid_box(x) else { e <- if (inherits(x, "SpatVector")) terra::as.polygons(terra::ext(x), crs = terra::crs(x)) else terra::vect(sf::st_as_sfc(sf::st_bbox(x)))
+    as.vector(terra::ext(terra::project(e, "EPSG:5070")))[c(1, 3, 2, 4)] }
   if (is.null(cols)) { .home_cov$box <- box; .home_cov$what <- what; cols <- .home_cov$used } else cols <- intersect(cols, .home_cov$used)
   for (k in cols) if (warn_only) tryCatch(home_covers(k, box, what), error = function(e) say("Warning: %s", sub("^.*?Data Sources: ", "", conditionMessage(e)))) else home_covers(k, box, what)
   invisible(box) }

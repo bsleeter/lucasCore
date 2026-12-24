@@ -8,6 +8,11 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
 
 - Data Download takes a national file that is already in its place at the top of the data home, for every dataset kept as one file, not only the Cropland Data Layer. It checks that the file reads and spans the conterminous United States, records it as a national copy supplied by hand, and fetches nothing. Before, a file copied into place was asked for again, and the download failed when the source refused the request, as the Forest Service Research Data Archive now does for FSim burn probability and forest ownership.
 
+### Fixed
+
+- A Build on a coarse grid reads its own region folder in the Data Sources Home. The grid is snapped outward to its cell size, so at 1,000 m it reached up to a cell past the box its Data Download recorded (471 m for El Dorado County); the choice among region folders allowed 1 m, turned the region down, and read another region's copy or stopped. The choice now takes one cell off the grid's box, as each stage's coverage check already did.
+- The USFS forest type group map is read with its fill value (65535) as no data. The tiles carry no no-data flag, so where a study area reached the edge of a tile the fill value stopped the Build at the crosswalk check in the initial conditions stage, and in the mosaic of two tiles it hid the pixels of the second. A Build that reads this map (as the forest type map, or to fill the gaps of LANDFIRE EVT) across a tile edge now takes forest types from both tiles, which can change the forest type of cells near that edge.
+
 ## 2.7.1 - 2026-12-22
 
 ### Changed

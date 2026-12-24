@@ -139,6 +139,12 @@ manifest_covers <- function(home, column, box) {
   # within a metre: the box goes through text in manifest.csv (15 significant digits)
   box[1] >= e[1] - 1 && box[2] >= e[2] - 1 && box[3] <= e[3] + 1 && box[4] <= e[4] + 1 }
 
+# a Build grid's box in EPSG:5070 (xmin, ymin, xmax, ymax), less one cell on every side: the grid is snapped outward to its cell
+# size, so its outer cells reach up to a cell past the study area a Data Download was run for (El Dorado County at 1,000 m: 471 m
+# past its region's box). The same box chooses among region folders (home_pick) and is checked in each stage (home_coverage)
+grid_box <- function(r) { e <- terra::ext(r) - terra::res(r)[1]
+  as.vector(terra::ext(terra::project(terra::as.polygons(e, crs = terra::crs(r)), "EPSG:5070")))[c(1, 3, 2, 4)] }
+
 # ---- regions (Home layout: By region; plan, "Second study areas: home layout") ---------------------------------------------
 # A home folder keeps national copies at its top and one folder per region under regions/<name>/, each laid out like a home
 # (its own manifest.csv and files.csv). A Data Download writes only into its own region folder (or the top, for national
