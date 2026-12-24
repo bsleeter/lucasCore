@@ -323,7 +323,11 @@ study_box <- function() {
       rows <- sources_from_sheet(as.data.table(datasheet(prj, ds("StratumSource"), optional = TRUE, lookupsAsFactors = FALSE)))
       by_num <- setNames(rows, vapply(rows, function(s) as.character(s$Number), ""))
       parts <- split(unit_native(uid), unit_source(uid))
-      bb <- do.call(rbind, lapply(names(parts), function(k) { sp <- strata_polygons(by_num[[k]], env$PackageDirectory); as.numeric(sf::st_bbox(sp[sp$StratumId %in% parts[[k]], ])) }))
+      # stage 1 widens the study area by a modal source's fill distance (States, Counties: 29 km), and a Data Download buffers its
+      # region by at least that: the box is widened the same way, or the bare units fit inside a smaller region that the grid does not
+      bb <- do.call(rbind, lapply(names(parts), function(k) { s <- by_num[[k]]; sp <- strata_polygons(s, env$PackageDirectory)
+        fd <- if (identical(tolower(s$Fill), "modal")) suppressWarnings(as.numeric(s$FillDistance)) else 0; if (!length(fd) || is.na(fd)) fd <- 0
+        as.numeric(sf::st_bbox(sf::st_transform(sp[sp$StratumId %in% parts[[k]], ], 5070))) + c(-fd, -fd, fd, fd) }))
       c(min(bb[, 1]), min(bb[, 2]), max(bb[, 3]), max(bb[, 4])) } },
     error = function(e) { say("Data Sources Home: the study area is not known yet (%s); reading the top of the home first", conditionMessage(e)); NULL })
   .home_cov$study_box <- b; b }
