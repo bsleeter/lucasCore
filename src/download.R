@@ -142,6 +142,20 @@ commit_staged <- function(stage, place, path, store, column, log = message) {
   sp <- normalizePath(path, winslash = "/", mustWork = FALSE); st <- normalizePath(stage, winslash = "/", mustWork = FALSE)
   if (identical(sp, st)) place else if (startsWith(sp, paste0(st, "/"))) file.path(place, substring(sp, nchar(st) + 2)) else path }
 
+# A national file put in its place at the top of the home by hand (2026-12-23: the Forest Service archive began to refuse automated
+# requests, and FSim burn probability and forest ownership, copied into their places from an older download, were asked for again
+# and failed). Any dataset whose home place is one file (a HomePath with a pattern) has the rule: the file found there, with no
+# done manifest row at the top, is taken when it reads as a raster or a vector layer and spans the conterminous United States
+# (4,000 by 2,400 km, or 50 by 20 degrees). Returns NULL (not a one-file place, or nothing there), else list(path, ok, why)
+national_by_hand <- function(home, homepath) {
+  if (is.null(home) || is.na(homepath) || !grepl("*", strsplit(homepath, "|", fixed = TRUE)[[1]][1], fixed = TRUE)) return(NULL)
+  p <- home_path(home, homepath); if (is.na(p)) return(NULL)
+  e <- tryCatch({ x <- if (grepl("[.](tif|tiff|img|vrt)$", p, ignore.case = TRUE)) terra::rast(p) else terra::vect(p, proxy = TRUE)
+    list(ext = as.vector(terra::ext(x)), ll = isTRUE(terra::is.lonlat(x))) }, error = function(e) NULL)
+  if (is.null(e)) return(list(path = p, ok = FALSE, why = "not readable as a raster or a vector layer"))
+  w <- e$ext[2] - e$ext[1]; h <- e$ext[4] - e$ext[3]; ok <- if (e$ll) w >= 50 && h >= 20 else w >= 4e6 && h >= 2.4e6
+  list(path = p, ok = ok, why = if (ok) "" else if (e$ll) sprintf("%.0f by %.0f degrees", w, h) else sprintf("%.0f by %.0f km", w / 1000, h / 1000)) }
+
 run_dataset <- function(h, ctx, layout, check_only = FALSE) {
   t0 <- Sys.time(); col <- h$column; log <- ctx$log
   out <- function(status, files = NA_integer_, mb = NA_real_, nxt = NA_character_)
@@ -163,6 +177,19 @@ run_dataset <- function(h, ctx, layout, check_only = FALSE) {
       return(out("skipped", nrow(read_files(ctx$store)[Column == col]), nxt = sprintf("%s; new edition %s available: tick Fetch new editions to add it beside the first", held_in(where), h$version))) }
     ctx$store <- ed; where <- home_label(ctx$home, ed); up <- dataset_up_to_date(ed, col, ctx$region)
     log(sprintf("%s: new edition %s, into %s", h$name, h$version, where)) }
+  # the dataset's national file already at the top of the home, put there by hand and never recorded (national_by_hand): recorded
+  # as it is, as a national copy, and nothing is fetched; a regional download is then held by it like any other national copy
+  if (!up && !newer && is.null(h$by_hand) && !identical(read_manifest(ctx$home)[Column == col, Status], "done")) {
+    nb <- national_by_hand(ctx$home, layout[Column == col, HomePath])
+    if (!is.null(nb) && !nb$ok) log(sprintf("%s: %s is at the top of the home but is not the national file (%s): not taken", h$name, basename(nb$path), nb$why))
+    if (!is.null(nb) && nb$ok) { top <- home_label(ctx$home, ctx$home)
+      log(sprintf("%s: %s is already %s, put there by hand: recorded as it is, not fetched", h$name, basename(nb$path), held_in(top)))
+      if (check_only) return(out("would download", 1, 0, sprintf("%s, put there by hand: recorded on the next download, nothing fetched", held_in(top))))
+      c2 <- ctx; c2$store <- ctx$home; c2$dl <- file.path(ctx$home, ".downloads", col)
+      c2$region <- list(box = c(-2400000, 200000, 2300000, 3200000), poly = NULL, units = "CONUS", buffer_km = NA_real_)
+      src <- layout[Column == col]
+      return(record_dataset(h, c2, layout, col, nb$path, data.table::data.table(url = file.path(if ("Url" %in% names(src) && !is.na(src$Url)) src$Url else "by hand", "x"),
+                                                                                    note = "Put in place by hand, not fetched by a Data Download; taken as the version named here"), "by hand", top, log, out)) } }
   if (up && is.null(h$have)) { log(sprintf("%s: up to date in %s (manifest and files.csv)", h$name, where))
     return(out("skipped", nrow(read_files(ctx$store)[Column == col]), nxt = held_in(where))) }
   # a copy held elsewhere for this region (a clipped copy in the region folder of a dataset now kept whole, or a national copy)

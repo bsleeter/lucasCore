@@ -4,6 +4,10 @@ Changes to lucasCore by version. Version numbers follow [Semantic Versioning](ht
 
 ## Unreleased
 
+### Changed
+
+- Data Download takes a national file that is already in its place at the top of the data home, for every dataset kept as one file, not only the Cropland Data Layer. It checks that the file reads and spans the conterminous United States, records it as a national copy supplied by hand, and fetches nothing. Before, a file copied into place was asked for again, and the download failed when the source refused the request, as the Forest Service Research Data Archive now does for FSim burn probability and forest ownership.
+
 ## 2.7.1 - 2026-12-22
 
 ### Changed
